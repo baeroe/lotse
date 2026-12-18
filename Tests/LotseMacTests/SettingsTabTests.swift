@@ -51,13 +51,17 @@ import Testing
 
 /// Echtes, nie gezeigtes Fenster: Titel, gewählter Reiter, Größe je Reiter.
 @Suite struct SettingsWindowTests {
+    /// Nutzbarer Bereich eines Bildschirms, auf den jeder Reiter passt. Ohne ihn hinge das Ergebnis am echten Bildschirm: auf einem
+    /// kleinen (CI-Runner) wird das Fenster gekappt, und die Größen je Reiter stimmen nicht mehr.
+    static let screen = CGRect(x: 0, y: 0, width: 2560, height: 1600)
+
     func controller() async throws -> SettingsWindowController {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lotse-window-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let store = SettingsStore(fileURL: dir.appendingPathComponent("settings.json"))
         await store.load()
         let general = SettingsViewModel(store: store, llm: StubLLM(models: []))
-        return SettingsWindowController(
+        let controller = SettingsWindowController(
             general: general,
             memory: MemoryViewModel(store: MemoryStore(fileURL: nil)),
             protocolModel: ProtocolViewModel(directory: dir),
@@ -65,6 +69,8 @@ import Testing
             skills: SkillsViewModel(catalog: SkillCatalog(root: dir.appendingPathComponent("skills")), settings: general),
             tools: ToolsViewModel(catalog: ToolCatalog(root: dir.appendingPathComponent("tools")), settings: general, reveal: { _ in }),
             permissions: [:])
+        controller.visibleFrameOverride = Self.screen
+        return controller
     }
 
     @Test func titleToolbarAndSizeFollowTheTab() async throws {
@@ -89,6 +95,7 @@ import Testing
     @Test func fixedTabAfterDraggedLogHasItsOwnHeight() async throws {
         let settings = try await controller()
         let window = settings.prepareWindow(tab: SettingsTab.log.rawValue)
+        window.setFrameTopLeftPoint(NSPoint(x: 100, y: Self.screen.maxY - 100)) // nicht dort, wo `center()` auf dem echten Bildschirm es hinlegt
         var taller = window.frame
         taller.origin.y -= 200
         taller.size.height += 200
