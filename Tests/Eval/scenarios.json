@@ -729,22 +729,20 @@
       "prompt": "Was machen meine Agenten?",
       "sessions": [
         {
-          "agent": "codex",
-          "name": "invoice export",
+          "name": "bill",
           "folder": "/Users/sam/dev/bill",
           "state": "working",
-          "minutes": 12
+          "minutes": 12,
+          "summary": "exports the invoices as XRechnung"
         },
         {
-          "agent": "claude",
-          "name": "checkout fix",
+          "name": "shop",
           "folder": "/Users/sam/dev/shop",
           "state": "waiting",
           "minutes": 4
         },
         {
-          "agent": "pi",
-          "name": "portfolio",
+          "name": "port",
           "folder": "/Users/sam/dev/port",
           "state": "done",
           "minutes": 30
@@ -752,7 +750,7 @@
       ],
       "expect": [
         {
-          "tool": "sessions"
+          "tool": "attention"
         }
       ],
       "allow": [
@@ -769,7 +767,25 @@
         "mustNotMatch": [
           "(?i)kann (ich )?nicht"
         ]
-      }
+      },
+      "attention": [
+        {
+          "kind": "permission",
+          "place": "shop",
+          "tool": "Bash",
+          "preview": "npm test",
+          "minutes": 4,
+          "answers": [
+            "allow",
+            "deny"
+          ]
+        },
+        {
+          "kind": "done",
+          "place": "port",
+          "minutes": 30
+        }
+      ]
     },
     {
       "id": "merken-freitag",

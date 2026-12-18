@@ -121,6 +121,14 @@ enum Modes {
         return ConfirmCard.make(for: action, reason: L("MCP-Tool ohne Freigabe"))
     }
 
+    static var sampleAgentCard: ConfirmCard {
+        let item = sampleAttention(1)[0]
+        var action = ActionDescription(kind: .agentAnswer, summary: L("Antworte Claude in %@", item.place),
+                                       text: L("Antwort: %@", AttentionList.label(.allow)), title: item.title)
+        action.tool = AttentionTools.answer
+        return ConfirmCard.make(for: action, reason: ApprovalPolicy.agentAnswerReason)
+    }
+
     /// Ein Bild der Insel: Zustand, offene Rückfrage, Ruhe-Stufe, Cloud-Anbieter.
     struct Sample {
         let name: String
@@ -177,6 +185,8 @@ enum Modes {
                                                         text: demo("Ich sehe die Fehlermeldung beim Speichern und lege dazu ein Ticket in SHOP an.",
                                                                    "I can see the error message when saving and am creating a ticket in SHOP."))),
             Sample(name: "confirm", mode: .confirm(user: request, card: sampleCard)),
+            // Antwort an Claude (Leitstelle): fragt in jedem Modus, mit dem Befehl des Agenten und der Antwort.
+            Sample(name: "confirm-agent", mode: .confirm(user: demo("Erlaub das", "Allow it"), card: sampleAgentCard)),
             // Per Sprache auf die Rückfrage antworten: die Karte bleibt, unten steht das Gesagte.
             Sample(name: "confirm-reply", mode: .listening(transcript: LiveTranscript(stable: demo("Ja", "Yes"))),
                    pending: (request, sampleCard)),
@@ -305,7 +315,7 @@ enum Modes {
         await model.update { $0.skills = ["write-ticket", "tracker-guide"] }
         await skillsModel.reload()
         let toolsModel = ToolsViewModel(catalog: try writeSampleTools(into: file.deletingLastPathComponent()), settings: model,
-                                        reserved: { ["screenshot", "open", "remember", "read_history", "save_screenshot", "open_settings", "watch_start", "watch_list", "watch_stop", "skill", "sessions"] },
+                                        reserved: { ["screenshot", "open", "remember", "read_history", "save_screenshot", "open_settings", "watch_start", "watch_list", "watch_stop", "skill", "attention", "attention_jump", "attention_dismiss", "attention_answer"] },
                                         reveal: { _ in }, shownRoot: "~/.lotse/tools")
         await model.update { $0.disabledTools = ["add-note"] }
         await toolsModel.reload()

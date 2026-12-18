@@ -38,8 +38,8 @@ public struct ApprovalPolicy: Sendable {
     /// Adresse (Pfad und Query tragen Daten), `remember` (stünde in jedem Prompt). Nach Fremdinhalt fragt „Auto“ dort immer.
     public static func goesOutside(_ kind: ActionKind) -> Bool {
         switch kind {
-        case .mcp, .script, .openURL, .remember, .shell: true
-        case .look, .skill, .invalid, .openApp, .save, .watch: false
+        case .mcp, .script, .openURL, .remember, .shell, .agentAnswer: true
+        case .look, .skill, .invalid, .openApp, .save, .watch, .attention: false
         }
     }
 
@@ -47,6 +47,9 @@ public struct ApprovalPolicy: Sendable {
     public static func goesOutside(_ a: ActionDescription) -> Bool {
         a.kind == .shell ? a.shell?.network ?? true : goesOutside(a.kind)
     }
+
+    /// Grund der Rückfrage vor einer Antwort an einen Agenten.
+    public static var agentAnswerReason: String { L("Antwort an Claude, nur mit deinem Ja") }
 
     /// Grund einer Rückfrage nach Fremdinhalt.
     static func afterForeign(_ kind: ActionKind) -> String {
@@ -74,6 +77,8 @@ public struct ApprovalPolicy: Sendable {
 
     /// `readOnly`: das Werkzeug ändert laut Angabe nichts (`ToolSpec.readOnly`: MCP mit `readOnlyHint`, Skript-Tool mit `readonly`).
     public func risk(for a: ActionDescription, tainted: Bool, spoken: String = "", readOnly: Bool = false) -> Risk {
+        // Antworten an Agenten gibt nur der Nutzer: in jedem Modus, auch „Bypass“, ohne Prüfer.
+        if a.kind == .agentAnswer { return .confirm(reason: Self.agentAnswerReason) }
         let auto = autoRisk(a, tainted: tainted, spoken: spoken, readOnly: readOnly)
         switch approvals.level {
         case .auto: return auto
@@ -87,8 +92,10 @@ public struct ApprovalPolicy: Sendable {
         switch a.kind {
         case .look, .skill, .invalid:
             return .free
-        case .openApp, .save, .watch:
+        case .openApp, .save, .watch, .attention:
             return .announce
+        case .agentAnswer:
+            return .confirm(reason: Self.agentAnswerReason)
         case .mcp:
             if a.mcpAutoApproved { return .free }  // „Ja, immer“ des Nutzers gilt in jedem Zug
             if tainted { return .confirm(reason: Self.afterForeign(a.kind)) }
@@ -125,7 +132,8 @@ public struct ApprovalPolicy: Sendable {
         case .shell: return a.shell?.isPure == true ? .free : .confirm(reason: reason)
         case .mcp: return a.mcpAutoApproved ? .free : .confirm(reason: reason)
         case .script: return readOnly && !tainted ? .free : .confirm(reason: reason)
-        case .openApp, .openURL, .remember, .save, .watch: return .confirm(reason: reason)
+        case .openApp, .openURL, .remember, .save, .watch, .attention: return .confirm(reason: reason)
+        case .agentAnswer: return .confirm(reason: Self.agentAnswerReason)
         }
     }
 }

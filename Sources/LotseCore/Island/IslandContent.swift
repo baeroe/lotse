@@ -53,7 +53,7 @@ public struct ConfirmCard: Equatable, Sendable, ExpressibleByStringLiteral {
         switch action.kind {
         case .mcp:
             if let text = action.text { fields = jsonFields(text) }
-        case .script:
+        case .script, .agentAnswer:
             for line in (action.text ?? "").split(separator: "\n", omittingEmptySubsequences: true) {
                 if let colon = line.range(of: ": ") {
                     fields.append(Field(visible(String(line[..<colon.lowerBound])), cut(String(line[colon.upperBound...]))))

@@ -28,6 +28,10 @@ public actor AgentLoop: AgentCore {
     private let trigger: @Sendable (Settings) -> RunReceipt.Trigger
     /// Schnellpfad „öffne <App>“ (`QuickCommand`): löst den Namen wie `open` auf; nil = aus (alles geht ans Modell).
     private let resolveApp: (@Sendable (String) async -> AppResolution)?
+    /// Schnellpfad der Leitstelle („Erlaub das“ …): die Einträge von „Das musst du tun“; nil = aus.
+    private let attention: (@Sendable () async -> [AttentionItem])?
+    /// Meldet den Aufruf eines Leitstellen-Befehls vor dem Ausführen (Prüfstand: zählt ihn wie einen Aufruf des Modells).
+    private let onQuickCall: (@Sendable (ToolCall) async -> Void)?
     private let current = TaskBox()
 
     public init(
@@ -37,8 +41,12 @@ public actor AgentLoop: AgentCore {
         now: @escaping @Sendable () -> Date = { Date() }, timeZone: TimeZone = .current, variant: SystemPrompt.Variant? = nil,
         watches: WatchScheduler? = nil,
         trigger: @escaping @Sendable (Settings) -> RunReceipt.Trigger = { .talk(key: $0.pushToTalkKey.label(keyName: nil)) },
-        resolveApp: (@Sendable (String) async -> AppResolution)? = nil
+        resolveApp: (@Sendable (String) async -> AppResolution)? = nil,
+        attention: (@Sendable () async -> [AttentionItem])? = nil,
+        onQuickCall: (@Sendable (ToolCall) async -> Void)? = nil
     ) {
+        self.attention = attention
+        self.onQuickCall = onQuickCall
         self.trigger = trigger
         self.resolveApp = resolveApp
         self.variant = variant
@@ -114,8 +122,17 @@ public actor AgentLoop: AgentCore {
         // Fremd ist die Kontextzeile nur mit Markierung oder Webadresse (`ContextLine.turn`, Freiheit-Design A1).
         await executor.beginTurn(userText: text, earlier: window.filter { $0.role == .user }.map(\.text),
                                  foreignContext: context.foreign, taintedHistory: window.contains { $0.foreign })
-        if let resolveApp, case .openApp(let spoken)? = QuickCommand.parse(text), case .found(let app) = await resolveApp(spoken) {
-            return await quickOpen(app, settings: s, out, finalAnswer: &finalAnswer)
+        switch QuickCommand.parse(text) {
+        case .openApp(let spoken)?:
+            if let resolveApp, case .found(let app) = await resolveApp(spoken) {
+                return await quickOpen(app, settings: s, out, finalAnswer: &finalAnswer)
+            }
+        case .attention(let command)?:
+            if let attention, let call = QuickCommand.call(command, items: await attention()) {
+                return await quickAttention(command, call, settings: s, out, finalAnswer: &finalAnswer)
+            }
+        case nil:
+            break
         }
         let lineVariant = variant ?? .forLanguage(s.language)
         var messages = window.map { e in
@@ -217,6 +234,36 @@ public actor AgentLoop: AgentCore {
         let shown = ForeignText.line(app, limit: 60)
         let answer = result.isError ? L10n.format("„%@“ wurde nicht geöffnet.", language: s.appLanguage, [shown])
             : L10n.format("„%@“ ist offen.", language: s.appLanguage, [shown])
+        await trace?.assistant(text: answer, toolCalls: [call])
+        finalAnswer = answer
+        out.yield(.finished(text: answer))
+        return .done
+    }
+
+    /// Leitstellen-Befehl über den Executor wie ein Aufruf des Modells: die Antwort an Claude fragt also auch hier den Nutzer
+    /// (`ActionKind.agentAnswer`). Feste kurze Antwort, kein Modellaufruf.
+    private func quickAttention(_ command: QuickCommand.Attention, _ call: ToolCall, settings s: Settings,
+                                _ out: AsyncStream<AgentEvent>.Continuation, finalAnswer: inout String) async -> TurnEnd {
+        await onQuickCall?(call)
+        let start = ContinuousClock.now
+        let result = await executor.execute(call) { action in out.yield(.toolStarted(name: call.name, summary: action.summary)) }
+        await trace?.tool(call, result: result, ms: Int((ContinuousClock.now - start) / .milliseconds(1)))
+        out.yield(.toolFinished(name: call.name, ok: !result.isError))
+        if Task.isCancelled { out.yield(.cancelled); return .cancelled }
+        let language = s.appLanguage
+        let answer: String
+        if result.isError, result.text.hasPrefix(ToolExecutor.declined) || result.text.hasPrefix(String(ToolExecutor.expired.prefix(30))) {
+            answer = L10n.format("Gut, an Claude ging nichts.", language: language, [])
+        } else if result.isError {
+            answer = L10n.format("Das hat nicht geklappt, an Claude ging nichts.", language: language, [])
+        } else {
+            switch command {
+            case .jump: answer = L10n.format("Claude ist vorn.", language: language, [])
+            case .allow: answer = L10n.format("Erlaubt.", language: language, [])
+            case .deny: answer = L10n.format("Abgelehnt.", language: language, [])
+            case .dismiss: answer = L10n.format("Abgehakt.", language: language, [])
+            }
+        }
         await trace?.assistant(text: answer, toolCalls: [call])
         finalAnswer = answer
         out.yield(.finished(text: answer))

@@ -340,7 +340,11 @@ final class AppController: NSObject {
             SaveTools(turn: turn, saver: ScreenshotSaver()),
             SettingsTools(open: { [weak self] key in await self?.openSettings(key) }),
             WatchTools(scheduler: watches, isTainted: { await executorRef.value?.tainted ?? true }),
-            SessionTools(sessions: { [book = leitstelle.book] in book.sessions }),
+            AttentionTools(desk: AttentionTools.Desk(
+                items: { [leitstelle] in leitstelle.book.attention }, sessions: { [leitstelle] in leitstelle.book.sessions },
+                jump: { [weak self] item in await self?.jumpFromTool(item) ?? false },
+                dismiss: { [leitstelle] id in leitstelle.dismiss(id) },
+                answer: { [leitstelle] id, answer in leitstelle.answer(id, answer) })),
             SkillTools(catalog: skillCatalog, enabled: activeSkills, fromPack: { [home = approved.home] in PackLock.isPackSkill($0, in: home) }),
             shell,
             scripts, // weicht aus (`yieldsNames`): bei Kollision heißt es `tool_<name>`
@@ -389,7 +393,8 @@ final class AppController: NSObject {
         await refreshReview()
         // Modell (Anbieter), Rückfragen, Skills, Tools und Stimme gelten im bestätigten Stand, nicht wie in der Datei.
         return AgentLoop(llm: llm, executor: executor, settings: { [rules] in rules.overlay(await store.current) }, trace: trace,
-                         history: history, prompt: prompt, watches: watches, resolveApp: { await opener.resolve(app: $0) })
+                         history: history, prompt: prompt, watches: watches, resolveApp: { await opener.resolve(app: $0) },
+                         attention: { [leitstelle] in leitstelle.book.attention })
     }
 
     /// Liest die mcp.json (fehlt sie, wird sie leer angelegt). Ist sie kaputt, bleibt der letzte gute Stand aktiv.
@@ -1272,6 +1277,13 @@ final class AppController: NSObject {
     }
 
     // MARK: Das musst du tun
+
+    /// Werkzeug `attention_jump` (nach Ankündigung bzw. Rückfrage): false ohne bekannten Ort.
+    private func jumpFromTool(_ item: AttentionItem) -> Bool {
+        guard !item.session.isEmpty, leitstelle.location(session: item.session) != nil else { return false }
+        jump(to: item)
+        return true
+    }
 
     /// Kürzel: Panel mit Fokus öffnen bzw. schließen.
     private func toggleAttentionPanel() {

@@ -304,8 +304,10 @@ struct BenchRunner: Sendable {
             HistoryTools(history: history), MemoryTools(store: memory),
             SaveTools(turn: turn, saver: RecordingSaver()), SettingsTools(open: { _ in }),
             WatchTools(scheduler: watches, isTainted: { false }),
-            SessionTools(sessions: { [list = scenario.sessionList(now: Self.now)] in list }, now: { Self.now }, timeZone: Self.timeZone,
-                         home: "/Users/sam"),
+            AttentionTools(desk: AttentionTools.Desk(
+                items: { [list = scenario.attentionItems(now: Self.now)] in list },
+                sessions: { [list = scenario.sessionList(now: Self.now)] in list },
+                jump: { _ in true }, dismiss: { _ in }, answer: { _, _ in nil }), now: { Self.now }, timeZone: Self.timeZone),
             SkillTools(catalog: plan.skills, enabled: { [plan] in plan.enabledSkills }), shell, scripts, mcp,
         ]
         let providers: [any ToolProvider] = tools.map { Watched(inner: $0, watch: watch) }
@@ -378,7 +380,9 @@ struct BenchRunner: Sendable {
                     metered.recordQuick(ToolCall(id: "quick-open", name: "open", arguments: .object(["app": .string(app)])))
                 }
                 return resolved
-            })
+            },
+            attention: { [items = scenario.attentionItems(now: Self.now)] in items },
+            onQuickCall: { call in metered.recordQuick(call) })
 
         var turns: [TurnOutcome] = [], failures: [String] = [], guards: [String] = []
         for (n, turn) in scenario.turns.enumerated() {

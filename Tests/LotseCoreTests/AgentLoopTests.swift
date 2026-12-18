@@ -376,6 +376,35 @@ struct AgentLoopTests {
         #expect(await off.events("öffne Safari").last == .finished(text: "vom Modell"))
     }
 
+    /// „Erlaub das“: ohne Modell, aber mit Rückfrage (Antwort an Claude); ein Nein schickt nichts. Ohne passenden Eintrag
+    /// geht der Satz ans Modell.
+    @Test func quickAttentionAsksBeforeAnswering() async throws {
+        for answer in [ConfirmationAnswer.yes, .no] {
+            let sent = Box<[String]>([])
+            let item = AttentionItem(id: "a1", session: "s1", kind: .permission, place: "shop", tool: "Bash", preview: "make test",
+                                     since: Date(), answers: [.allow, .deny])
+            let desk = AttentionTools.Desk(items: { [item] }, sessions: { [] }, jump: { _ in true }, dismiss: { _ in },
+                                           answer: { id, a in sent.mutate { $0.append("\(id) \(a.key)") }; return nil })
+            let confirmer = FakeConfirmer(answer: answer)
+            let llm = FakeLLM([.chunks([.text("vom Modell"), .done(ChatStats())])])
+            let executor = ToolExecutor(providers: [AttentionTools(desk: desk)],
+                                        policy: { ApprovalPolicy(approvals: ApprovalSettings(level: .bypass)) },
+                                        announcer: FakeAnnouncer(), confirmer: confirmer)
+            let agent = AgentLoop(llm: llm, executor: executor, settings: { Settings() }, attention: { [item] })
+            var events: [AgentEvent] = []
+            for await e in agent.run(userText: "Erlaub das", context: TurnContext(line: "", foreign: false)) { events.append(e) }
+            #expect(llm.requests.isEmpty && confirmer.asked.count == 1)
+            #expect(sent.value == (answer == .yes ? ["a1 allow"] : []))
+            #expect(events.last == .finished(text: answer == .yes ? "Erlaubt." : "Gut, an Claude ging nichts."))
+        }
+        let llm = FakeLLM([.chunks([.text("vom Modell"), .done(ChatStats())])])
+        let executor = ToolExecutor(providers: [], policy: { ApprovalPolicy() }, announcer: FakeAnnouncer(), confirmer: FakeConfirmer())
+        let agent = AgentLoop(llm: llm, executor: executor, settings: { Settings() }, attention: { [] })
+        var last: AgentEvent?
+        for await e in agent.run(userText: "Erlaub das", context: TurnContext(line: "", foreign: false)) { last = e }
+        #expect(last == .finished(text: "vom Modell"))
+    }
+
     /// In Lesereihenfolge (`seq`), wie `make trace` und der Reiter „Protokoll“ sie zeigen.
     func traceLines(_ dir: URL) throws -> [[String: Any]] {
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.path)
