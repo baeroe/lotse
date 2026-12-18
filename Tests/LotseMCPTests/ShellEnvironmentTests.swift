@@ -29,10 +29,14 @@ struct ShellEnvironmentTests {
 }
 
 extension ShellEnvironmentTests {
+    /// Eine frisch geschriebene ausführbare Datei prüft macOS bei ihrem ersten Start (rund 0,2 s, unter der Last paralleler Tests
+    /// mehr als 0,5 s). Ein Probelauf mit `--warm-up` endet sofort; danach misst ein kurzes Zeitlimit nur noch das Skript.
     private func script(_ body: String) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("lotse-sh-\(UUID().uuidString).sh")
-        try ("#!/bin/sh\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)
+        try ("#!/bin/sh\n[ \"$1\" = --warm-up ] && exit 0\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        let warmUp = try Process.run(url, arguments: ["--warm-up"])
+        warmUp.waitUntilExit()
         return url
     }
 
