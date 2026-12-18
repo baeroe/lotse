@@ -1,0 +1,9 @@
+.build/
+build/
+*.actual.png
+.DS_Store
+Tests/Eval/private/
+Tests/STT/private/
+Tests/STT/demo/*.wav
+Tests/STT/demo/*.txt
+Tests/STT/demo/.generated

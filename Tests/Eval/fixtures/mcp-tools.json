@@ -1,0 +1,2677 @@
+{
+ "servers": [
+  {
+   "name": "daybook",
+   "tools": [
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "Today"
+     },
+     "description": "The briefing of the start page: appointments today and tomorrow, due tickets, overdue invoices and quotes about to expire, monitors with an outage, new meeting transcripts of the last seven days, unassigned items and broken connections.",
+     "inputSchema": {
+      "properties": {},
+      "type": "object"
+     },
+     "name": "today",
+     "title": "Today"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "List Mails"
+     },
+     "description": "Mails from the selected mailboxes, newest first, without text (get-mail has it). Filters: customer, project, only unassigned, text in subject, sender or body.",
+     "inputSchema": {
+      "properties": {
+       "customerId": {
+        "description": "Only mails of this customer",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page, from 1",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "projectId": {
+        "description": "Only mails of this project",
+        "type": "string"
+       },
+       "query": {
+        "description": "Text in subject, sender or body (full text)",
+        "type": "string"
+       },
+       "unassigned": {
+        "description": "Only mails without a customer",
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "name": "list-mails",
+     "title": "List Mails"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "Get Mail"
+     },
+     "description": "One mail with its body as plain text, 8000 characters per page.",
+     "inputSchema": {
+      "properties": {
+       "id": {
+        "description": "ID of the mail",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page of the body, from 1",
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id"
+      ],
+      "type": "object"
+     },
+     "name": "get-mail",
+     "title": "Get Mail"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "List Events"
+     },
+     "description": "Appointments from the selected calendars in a period (without one: today and the next 14 days), by start. Filters: customer, project (also assigned through the series).",
+     "inputSchema": {
+      "properties": {
+       "customerId": {
+        "description": "Only appointments of this customer",
+        "type": "string"
+       },
+       "from": {
+        "description": "First day, YYYY-MM-DD; today if missing",
+        "format": "date",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page, from 1",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "projectId": {
+        "description": "Only appointments of this project",
+        "type": "string"
+       },
+       "to": {
+        "description": "Last day, YYYY-MM-DD; 14 days after from if missing",
+        "format": "date",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "list-events",
+     "title": "List Events"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "Get Event"
+     },
+     "description": "One appointment with attendees, description, assignment and its meetings (without transcript, get-meeting has it).",
+     "inputSchema": {
+      "properties": {
+       "id": {
+        "description": "ID of the appointment",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id"
+      ],
+      "type": "object"
+     },
+     "name": "get-event",
+     "title": "Get Event"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "List Work Items"
+     },
+     "description": "Tickets from the tracker by key. Filters: project, only open ones.",
+     "inputSchema": {
+      "properties": {
+       "open": {
+        "description": "Only open tickets (backlog, planned, in progress)",
+        "type": "boolean"
+       },
+       "page": {
+        "description": "Page, from 1",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "projectId": {
+        "description": "Only tickets of this project",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "list-work-items",
+     "title": "List Work Items"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "Search"
+     },
+     "description": "Searches everything like the quick search of the app: customers, contacts, projects, invoices, appointments, meetings (also in the transcript) and mails (also in the body). At most five hits per group.",
+     "inputSchema": {
+      "properties": {
+       "query": {
+        "description": "Search term",
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "name": "search",
+     "title": "Search"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "List Meetings"
+     },
+     "description": "Recorded meetings, newest first, without archived ones and without transcript (get-meeting has it). Filters: customer, project, text in the title or the transcript.",
+     "inputSchema": {
+      "properties": {
+       "customerId": {
+        "description": "Only meetings of this customer",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page, from 1",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "projectId": {
+        "description": "Only meetings of this project",
+        "type": "string"
+       },
+       "query": {
+        "description": "Text in the title or the transcript (full text)",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "list-meetings",
+     "title": "List Meetings"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": false,
+      "title": "Send Bot"
+     },
+     "description": "Sends the note-taker bot into a video meeting: into the link of an appointment or a given link. The meeting shows up in the daybook right away; the import adds the transcript and the end.",
+     "inputSchema": {
+      "properties": {
+       "eventId": {
+        "description": "ID of the appointment whose link the bot takes",
+        "type": "string"
+       },
+       "reason": {
+        "description": "Why you change this, one sentence; goes into the activity log",
+        "type": "string"
+       },
+       "url": {
+        "description": "Link of the meeting, without an appointment",
+        "type": "string"
+       }
+      },
+      "required": [
+       "reason"
+      ],
+      "type": "object"
+     },
+     "name": "send-bot",
+     "title": "Send Bot"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "List Monitors"
+     },
+     "description": "Uptime and server monitors with their status, by name. Filters: status, project.",
+     "inputSchema": {
+      "properties": {
+       "page": {
+        "description": "Page, from 1",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "projectId": {
+        "description": "Only monitors of this project",
+        "type": "string"
+       },
+       "status": {
+        "enum": [
+         "up",
+         "down",
+         "paused",
+         "pending",
+         "unknown"
+        ],
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "list-monitors",
+     "title": "List Monitors"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true,
+      "title": "List Projects"
+     },
+     "description": "Projects from the tracker by key, running ones first. Filters: customer, text in key or name.",
+     "inputSchema": {
+      "properties": {
+       "customerId": {
+        "description": "Only projects of this customer",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page, from 1",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "query": {
+        "description": "Text in key or name",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "list-projects",
+     "title": "List Projects"
+    }
+   ]
+  },
+  {
+   "name": "tracker",
+   "tools": [
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Work items"
+     },
+     "description": "Reads work items: lists by a view and the short form `filter`, queries by a body, groups and counts, one item with what it embeds, its history and its watchers. An item is named by `item` (ULID or key, also a former one).",
+     "inputSchema": {
+      "$defs": {
+       "Filter": {
+        "description": "A filter: every condition has to hold. Fields are the core fields or `property:<key>` of a property. Values: ULIDs (`me` for `assignee` and `created_by` and people properties), the words of the state categories and priorities, days `YYYY-MM-DD` or `today`, `this_week`, `this_month`, `{relative: \"+7d\"}`, `true`/`false`, a text of 1–255 characters, a number. `in`/`not_in` take a list of 1–100, `between` two values, `is_empty`, `is_not_empty` and `overdue` none.",
+        "properties": {
+         "conditions": {
+          "items": {
+           "properties": {
+            "field": {
+             "anyOf": [
+              {
+               "enum": [
+                "project",
+                "type",
+                "state",
+                "assignee",
+                "created_by",
+                "parent",
+                "state_category",
+                "priority",
+                "label",
+                "start_date",
+                "due_date",
+                "deferred_until",
+                "created_at",
+                "updated_at",
+                "closed_at",
+                "has_children",
+                "blocked",
+                "blocking",
+                "archived",
+                "epic",
+                "subscribed",
+                "title"
+               ],
+               "type": "string"
+              },
+              {
+               "pattern": "^property:",
+               "type": "string"
+              }
+             ],
+             "description": "A core field or a property, `property:<key>`."
+            },
+            "op": {
+             "enum": [
+              "is",
+              "is_not",
+              "in",
+              "not_in",
+              "is_empty",
+              "is_not_empty",
+              "before",
+              "after",
+              "between",
+              "contains",
+              "gt",
+              "lt",
+              "overdue"
+             ],
+             "type": "string"
+            },
+            "value": {
+             "anyOf": [
+              {
+               "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "description": "Days or weeks from today, `+7d`, `-2w`, `0d` (date fields).",
+               "properties": {
+                "relative": {
+                 "pattern": "^[+-]?\\d{1,5}[dw]$",
+                 "type": "string"
+                }
+               },
+               "required": [
+                "relative"
+               ],
+               "type": "object"
+              },
+              {
+               "items": {
+                "anyOf": [
+                 {
+                  "type": [
+                   "string",
+                   "number",
+                   "boolean"
+                  ]
+                 },
+                 {
+                  "description": "Days or weeks from today, `+7d`, `-2w`, `0d` (date fields).",
+                  "properties": {
+                   "relative": {
+                    "pattern": "^[+-]?\\d{1,5}[dw]$",
+                    "type": "string"
+                   }
+                  },
+                  "required": [
+                   "relative"
+                  ],
+                  "type": "object"
+                 }
+                ]
+               },
+               "maxItems": 100,
+               "type": "array"
+              }
+             ],
+             "description": "Left out (or `null`) for an operator without a value."
+            }
+           },
+           "required": [
+            "field",
+            "op"
+           ],
+           "type": "object"
+          },
+          "maxItems": 50,
+          "type": "array"
+         },
+         "version": {
+          "const": 1,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "version",
+         "conditions"
+        ],
+        "type": "object"
+       },
+       "SortSpec": {
+        "description": "The order of a list. Items of equal value follow their manual order (`rank`); `rank` alone is the manual order.",
+        "properties": {
+         "direction": {
+          "enum": [
+           "asc",
+           "desc"
+          ],
+          "type": "string"
+         },
+         "field": {
+          "anyOf": [
+           {
+            "enum": [
+             "rank",
+             "priority",
+             "due_date",
+             "start_date",
+             "created_at",
+             "updated_at",
+             "key",
+             "state_category"
+            ],
+            "type": "string"
+           },
+           {
+            "description": "A property of the types number, date, text or address.",
+            "pattern": "^property:",
+            "type": "string"
+           }
+          ]
+         }
+        },
+        "required": [
+         "field",
+         "direction"
+        ],
+        "type": "object"
+       }
+      },
+      "properties": {
+       "action": {
+        "description": "What to do:\n- `list`: A page of items (lean unless `lean` is 0).\n- `query`: A page of items by a filter in `input`.\n- `groups`: The groups of a query and their numbers. Needs `input`.\n- `counts`: The number of items of each named filter. Needs `input`.\n- `get`: One item; `include` embeds more. The items of `relations` come lean (without description and rich text values); `get` of one reads it whole. Needs `item`.\n- `history`: The history of an item, oldest first. Needs `item`.\n- `subscribers`: Who watches an item. Needs `item`.",
+        "enum": [
+         "list",
+         "query",
+         "groups",
+         "counts",
+         "get",
+         "history",
+         "subscribers"
+        ],
+        "type": "string"
+       },
+       "cursor": {
+        "description": "`meta.next_cursor` or `meta.prev_cursor` of the page before; one of another list or sort is 422 at `cursor`.",
+        "type": "string"
+       },
+       "filter": {
+        "properties": {
+         "archived": {
+          "description": "Only archived (`true`) or only not archived (`false`) items.",
+          "enum": [
+           "true",
+           "false"
+          ],
+          "type": "string"
+         },
+         "assignee": {
+          "description": "`me`, `none` or ULIDs.",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "created_by": {
+          "description": "`me`, `none` or ULIDs.",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "label": {
+          "description": "Label ULIDs.",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "parent": {
+          "description": "The parent: ULID or key (one the account does not see is 404).",
+          "type": "string"
+         },
+         "priority": {
+          "description": "Priorities (`urgent`, `high`, `medium`, `low`, `none`).",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "project": {
+          "description": "The project: ULID, identifier or a former identifier (one the account does not see is 404).",
+          "type": "string"
+         },
+         "q": {
+          "description": "Words of the title, or the key of an item the account sees.",
+          "type": "string"
+         },
+         "state": {
+          "description": "State ULIDs.",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "state_category": {
+          "description": "State categories (`backlog`, `unstarted`, `started`, `completed`, `canceled`).",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "type": {
+          "description": "Type ULIDs.",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       },
+       "include": {
+        "description": "What to embed: `children`, `type`, `workflow`, `relations`, `attachments`, `links`, `bot`. `children` holds the first 100 children in manual order, archived ones included; `children_progress.total` counts them all; the item list with the item as parent, archived ones included, has the rest in the same order.",
+        "items": {
+         "enum": [
+          "children",
+          "type",
+          "workflow",
+          "relations",
+          "attachments",
+          "links",
+          "bot"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "include_archived": {
+        "description": "Archived items and items of archived projects too (`1`).",
+        "enum": [
+         1,
+         0
+        ],
+        "type": "integer"
+       },
+       "input": {
+        "anyOf": [
+         {
+          "description": "A read through a body (a read-only token may send it): the same page of items as `GET /work-items`. The filter, the short form, the search and the view all hold together. Any other key is 422 `field.query.unknown`.",
+          "properties": {
+           "cursor": {
+            "description": "`meta.next_cursor` of the page before (a list read by POST has no `links.next`).",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "filter": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/Filter"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "group": {
+            "description": "Only the items of this group of `group_by` (a key of `POST /work-items/groups`).",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "group_by": {
+            "description": "The grouping (`group` needs it).",
+            "enum": [
+             "state",
+             "category",
+             "assignee",
+             "priority",
+             "type",
+             "label",
+             "project",
+             "parent",
+             "none",
+             null
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "hide_blocked": {
+            "description": "Leaves out the items an open blocker holds up; by default as the view, else `false`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "include_archived": {
+            "description": "Archived items and items of archived projects too.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "lean": {
+            "default": true,
+            "description": "Lean items: without `description`, `description_json` and `values_markdown`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "per_page": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "q": {
+            "description": "Words of the title, or a key (not together with `shorthand.q`).",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "shorthand": {
+            "description": "The short form of `filter[…]` of `GET /work-items` as an object of texts: several values are one text separated by commas, never a list.",
+            "properties": {
+             "archived": {
+              "description": "Only archived (`true`) or only not archived (`false`) items.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "assignee": {
+              "description": "`me`, `none` or ULIDs.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "created_by": {
+              "description": "`me`, `none` or ULIDs.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "label": {
+              "description": "Label ULIDs.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "parent": {
+              "description": "The parent: ULID or key (one the account does not see is 404).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "priority": {
+              "description": "Priorities (`urgent`, `high`, `medium`, `low`, `none`).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "project": {
+              "description": "The project: ULID, identifier or a former identifier (one the account does not see is 404).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "q": {
+              "description": "Words of the title, or the key of an item the account sees.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "state": {
+              "description": "State ULIDs.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "state_category": {
+              "description": "State categories (`backlog`, `unstarted`, `started`, `completed`, `canceled`).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "type": {
+              "description": "Type ULIDs.",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            },
+            "type": [
+             "object",
+             "null"
+            ]
+           },
+           "show_deferred": {
+            "description": "Deferred items too; by default as the view, else `true`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "show_sub_items": {
+            "description": "Whether items with a parent show; by default as the view says, else `true`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "sort": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/SortSpec"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "view_id": {
+            "description": "A view by its ULID; an unknown one is 404.",
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "title": "query",
+          "type": "object"
+         },
+         {
+          "description": "The groups of a query and their numbers (a read). Any other key (the short form, `group`, a page, `lean`) is 422 `field.query.unknown`.",
+          "properties": {
+           "filter": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/Filter"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "group_by": {
+            "description": "The grouping (`group` needs it).",
+            "enum": [
+             "state",
+             "category",
+             "assignee",
+             "priority",
+             "type",
+             "label",
+             "project",
+             "parent",
+             "none",
+             null
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "hide_blocked": {
+            "description": "Leaves out the items an open blocker holds up; by default as the view, else `false`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "include_archived": {
+            "description": "Archived items and items of archived projects too.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "q": {
+            "description": "Words of the title, or a key (not together with `shorthand.q`).",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "show_deferred": {
+            "description": "Deferred items too; by default as the view, else `true`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "show_sub_items": {
+            "description": "Whether items with a parent show; by default as the view says, else `true`.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           },
+           "sort": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/SortSpec"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "view_id": {
+            "description": "A view by its ULID; an unknown one is 404.",
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "group_by"
+          ],
+          "title": "groups",
+          "type": "object"
+         },
+         {
+          "description": "The number of items of each named filter (a read). A filter on something the account does not see counts 0.",
+          "properties": {
+           "filters": {
+            "additionalProperties": {
+             "$ref": "#/$defs/Filter"
+            },
+            "description": "1–50 filters by name (letters, digits, `_`, `.`, `:`, `-`; at most 64 characters), with at most 500 conditions over all of them together (else 422 `field.filters.too_many` at `filters`).",
+            "maxProperties": 50,
+            "minProperties": 1,
+            "propertyNames": {
+             "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+            },
+            "type": "object"
+           },
+           "include_archived": {
+            "description": "For every filter: archived items and items of archived projects too.",
+            "enum": [
+             true,
+             false,
+             1,
+             0,
+             "1",
+             "0",
+             null
+            ],
+            "type": [
+             "boolean",
+             "integer",
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "filters"
+          ],
+          "title": "counts",
+          "type": "object"
+         }
+        ],
+        "type": "object"
+       },
+       "item": {
+        "description": "The work item: its ULID (any case) or its key (`SHOP-12`, any case, also with a former identifier of its project).",
+        "type": "string"
+       },
+       "lean": {
+        "default": 1,
+        "description": "Lean items (`1`): without `description`, `description_json` and `values_markdown`.",
+        "enum": [
+         1,
+         0
+        ],
+        "type": "integer"
+       },
+       "per_page": {
+        "default": 25,
+        "description": "The rows per page.",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "show_sub_items": {
+        "description": "Whether items with a parent show (`1`) or not (`0`); by default as the view says, else `1`.",
+        "enum": [
+         1,
+         0
+        ],
+        "type": "integer"
+       },
+       "sort": {
+        "description": "The order: `rank`, `priority`, `due_date`, `start_date`, `created_at`, `updated_at`, `key`, `state_category` or `property:<key>` (number, date, text, address); `-` before it sorts descending (`-due_date`). Default: the sort of the view, else `rank`.",
+        "type": "string"
+       },
+       "view": {
+        "description": "A view by its ULID: its filter, sort and sub-items apply, the rest narrows them.",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "type": "object"
+     },
+     "name": "work-items",
+     "title": "Work items"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Manage work items"
+     },
+     "description": "Changes work items. An item is named by `item` (ULID or key); a description sent with `base_description_version` is refused with 409 and the current item when someone changed it since.",
+     "inputSchema": {
+      "$defs": {
+       "RichTextDocument": {
+        "description": "Rich text as Tiptap JSON (`{type: \"doc\", content: [...]}`); the same text is also given as Markdown.",
+        "properties": {
+         "content": {
+          "items": {
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "type": {
+          "const": "doc",
+          "type": "string"
+         }
+        },
+        "required": [
+         "type"
+        ],
+        "type": "object"
+       }
+      },
+      "properties": {
+       "action": {
+        "description": "What to do:\n- `create`: Creates an item. Needs `input`.\n- `update`: Changes the keys of `input`. Needs `item`, `input`.\n- `transition`: Moves an item to another state. Needs `item`, `input`.\n- `change-type`: Gives an item another type. Needs `item`, `input`.\n- `archive`: Archives a closed item. Needs `item`.\n- `restore`: Restores an archived item. Needs `item`.\n- `delete`: Deletes an item for good. Needs `item`.\n- `bulk-update`: One patch for many items. Needs `input`.\n- `subscribe`: Watches an item. Needs `item`.\n- `unsubscribe`: Stops watching an item. Needs `item`.",
+        "enum": [
+         "create",
+         "update",
+         "transition",
+         "change-type",
+         "archive",
+         "restore",
+         "delete",
+         "bulk-update",
+         "subscribe",
+         "unsubscribe"
+        ],
+        "type": "string"
+       },
+       "input": {
+        "anyOf": [
+         {
+          "description": "A new work item in a project (every member with `item.create`). Keys left out or `null` take their default. Every field error comes in one 422; a required property without a value is 422 at `values.<key>`.",
+          "properties": {
+           "assignee_id": {
+            "description": "Who works on it: an active member of the project (or an org admin person).",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "description": {
+            "description": "The description as Markdown (`@handle` mentions, `SHOP-12` references). Send it or `description_json`, not both; `null` is none.",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "description_json": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/RichTextDocument"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "The description as Tiptap JSON."
+           },
+           "due_date": {
+            "description": "The due day.",
+            "format": "date",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label_ids": {
+            "description": "Existing labels, each once.",
+            "items": {
+             "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+             "type": "string"
+            },
+            "type": [
+             "array",
+             "null"
+            ]
+           },
+           "parent_id": {
+            "description": "The epic of the same project it belongs to: ULID or key. An epic has no parent (two levels).",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "priority": {
+            "description": "By default `none`.",
+            "enum": [
+             "urgent",
+             "high",
+             "medium",
+             "low",
+             "none",
+             null
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "project_id": {
+            "description": "The project: its ULID, identifier or a former identifier.",
+            "type": "string"
+           },
+           "start_date": {
+            "description": "The start day, not after the due date.",
+            "format": "date",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "state_id": {
+            "description": "The state it starts in: by default the initial state of the workflow; another one is a move from there (409 `transition_not_allowed` when the workflow forbids it).",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "template_id": {
+            "description": "A template of the project the item is made from. It fills no field (the title stays required): the server only copies the images of its texts, and the item keeps the template and the event names it.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "title": {
+            "description": "Trimmed.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+           },
+           "type_id": {
+            "description": "The type: switched on in the project and active (the project names them with include `types`). By default the default type of the project.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "values": {
+            "additionalProperties": {
+             "anyOf": [
+              {
+               "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              {
+               "$ref": "#/$defs/RichTextDocument"
+              }
+             ]
+            },
+            "description": "The values of the properties of the type, property key → value; a property left out takes its default. A value by the field type of the property: a text, a number, `true`/`false`, a day `YYYY-MM-DD`, an address, the ULID of an option or an account (a list of them for a multiple choice), rich text as Markdown or Tiptap JSON. `null` or an empty value removes it (a required property cannot be emptied).",
+            "maxItems": 0,
+            "type": [
+             "object",
+             "array",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "project_id",
+           "title"
+          ],
+          "title": "create",
+          "type": "object"
+         },
+         {
+          "description": "Only the keys that are sent change; `null` clears what can be empty. With `base_description_version` a description saved by someone else meanwhile is 409 `description_conflict` with `current` (the item as it is now); without it the last one wins. `state_id` and `resolution_id` are a move like `POST /work-items/{item}/transition`. An archived item is read-only (409 `archived`).",
+          "properties": {
+           "assignee_id": {
+            "description": "Who works on it; `null` nobody.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "base_description_version": {
+            "description": "The `description_version` the new description was written on.",
+            "minimum": 1,
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "comment": {
+            "description": "A comment as Markdown, saved with the change or neither.",
+            "type": "string"
+           },
+           "comment_json": {
+            "allOf": [
+             {
+              "$ref": "#/$defs/RichTextDocument"
+             }
+            ],
+            "description": "The comment as Tiptap JSON."
+           },
+           "deferred_until": {
+            "description": "Out of lists until this day (after today); `null` ends it.",
+            "format": "date",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "description": {
+            "description": "The description as Markdown (`@handle` mentions, `SHOP-12` references). Send it or `description_json`, not both; `null` is none.",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "description_json": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/RichTextDocument"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "The description as Tiptap JSON."
+           },
+           "due_date": {
+            "description": "The due day.",
+            "format": "date",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label_ids": {
+            "description": "All labels of the item (replaces them); `null` removes all.",
+            "items": {
+             "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+             "type": "string"
+            },
+            "type": [
+             "array",
+             "null"
+            ]
+           },
+           "parent_id": {
+            "description": "The epic it belongs to (ULID or key); `null` none.",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "priority": {
+            "description": "The priority (`none` for none).",
+            "enum": [
+             "urgent",
+             "high",
+             "medium",
+             "low",
+             "none"
+            ],
+            "type": "string"
+           },
+           "rank": {
+            "description": "The place in the manual order (a fractional index, compared byte by byte).",
+            "maxLength": 128,
+            "type": "string"
+           },
+           "resolution_id": {
+            "description": "For a closed state: the resolution (`null` is none chosen: the one it has or the default).",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "start_date": {
+            "description": "The start day, not after the due date.",
+            "format": "date",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "state_id": {
+            "description": "A state of the workflow of the project.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+           },
+           "title": {
+            "description": "Trimmed.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+           },
+           "values": {
+            "additionalProperties": {
+             "anyOf": [
+              {
+               "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              {
+               "$ref": "#/$defs/RichTextDocument"
+              }
+             ]
+            },
+            "description": "Only the properties sent change. A value by the field type of the property: a text, a number, `true`/`false`, a day `YYYY-MM-DD`, an address, the ULID of an option or an account (a list of them for a multiple choice), rich text as Markdown or Tiptap JSON. `null` or an empty value removes it (a required property cannot be emptied).",
+            "maxItems": 0,
+            "type": [
+             "object",
+             "array"
+            ]
+           }
+          },
+          "title": "update",
+          "type": "object"
+         },
+         {
+          "description": "Moves the item to a state of its workflow. A state outside the workflow is 422 at `state_id`; a move the workflow forbids is 409 `transition_not_allowed`.",
+          "properties": {
+           "resolution_id": {
+            "description": "For a closed state (completed, canceled): the resolution; `null` keeps the one of the same category or takes the default.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to_state_id": {
+            "description": "The new state.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+           }
+          },
+          "required": [
+           "to_state_id"
+          ],
+          "title": "transition",
+          "type": "object"
+         },
+         {
+          "description": "Changes the type. Values of properties the new type does not have go; the required ones of the new type come in `values`. An item with children stays an epic, an item with a parent cannot become one (422 at `type_id`).",
+          "properties": {
+           "type_id": {
+            "description": "The new type: switched on in the project and active (the project names them with include `types`).",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+           },
+           "values": {
+            "additionalProperties": {
+             "anyOf": [
+              {
+               "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              {
+               "$ref": "#/$defs/RichTextDocument"
+              }
+             ]
+            },
+            "description": "Values for the properties of the new type. A value by the field type of the property: a text, a number, `true`/`false`, a day `YYYY-MM-DD`, an address, the ULID of an option or an account (a list of them for a multiple choice), rich text as Markdown or Tiptap JSON. `null` or an empty value removes it (a required property cannot be emptied).",
+            "maxItems": 0,
+            "type": [
+             "object",
+             "array",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "type_id"
+          ],
+          "title": "change-type",
+          "type": "object"
+         },
+         {
+          "description": "One patch for up to 100 items. The form of the patch is checked once (a wrong one is 422 at `patch.<field>` and changes nothing); then every item on its own: a refused item is a line of `rejected`, the others change.",
+          "properties": {
+           "ids": {
+            "description": "The items: ULIDs or keys, the same item twice counts once.",
+            "items": {
+             "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+           },
+           "patch": {
+            "additionalProperties": false,
+            "description": "What changes, at least one key; any other key is 422 `field.patch.invalid` (no rich text).",
+            "minProperties": 1,
+            "properties": {
+             "add_label_ids": {
+              "description": "Labels to add (existing ones).",
+              "items": {
+               "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+               "type": "string"
+              },
+              "type": [
+               "array",
+               "null"
+              ]
+             },
+             "archived": {
+              "description": "`true` archives after the patch (only closed items), `false` restores before it.",
+              "type": "boolean"
+             },
+             "assignee_id": {
+              "description": "Who works on them; `null` nobody.",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "due_date": {
+              "description": "The due day.",
+              "format": "date",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "label_ids": {
+              "description": "All labels (replaces them).",
+              "items": {
+               "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+               "type": "string"
+              },
+              "type": [
+               "array",
+               "null"
+              ]
+             },
+             "priority": {
+              "description": "The priority.",
+              "enum": [
+               "urgent",
+               "high",
+               "medium",
+               "low",
+               "none"
+              ],
+              "type": "string"
+             },
+             "remove_label_ids": {
+              "description": "Labels to remove.",
+              "items": {
+               "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+               "type": "string"
+              },
+              "type": [
+               "array",
+               "null"
+              ]
+             },
+             "resolution_id": {
+              "description": "For a closed state: the resolution.",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "start_date": {
+              "description": "The start day.",
+              "format": "date",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "state_id": {
+              "description": "A state of the workflow of each item.",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            },
+            "type": "object"
+           }
+          },
+          "required": [
+           "ids",
+           "patch"
+          ],
+          "title": "bulk-update",
+          "type": "object"
+         }
+        ],
+        "type": "object"
+       },
+       "item": {
+        "description": "The work item: its ULID (any case) or its key (`SHOP-12`, any case, also with a former identifier of its project).",
+        "type": "string"
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "type": "object"
+     },
+     "name": "manage-work-items",
+     "title": "Manage work items"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Search"
+     },
+     "description": "Searches work items, wiki pages, projects, people and views at once (GET /search); every word has to hit, a key (`SHOP-47`) puts its item first. `type_id`, `state_category`, `assignee_id` (`none` alone: without assignee) and `label_id` narrow the items. Hits are lean; read an item or page with its own tool.",
+     "inputSchema": {
+      "properties": {
+       "assignee_id": {
+        "description": "Only items assigned to one of these accounts (ULIDs), or `none` alone for items without an assignee; `none` next to an account is 422.",
+        "items": {
+         "anyOf": [
+          {
+           "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+           "type": "string"
+          },
+          {
+           "enum": [
+            "none"
+           ],
+           "type": "string"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       "include_archived": {
+        "description": "Archived items and projects, and items and pages of archived projects too (`1`).",
+        "enum": [
+         1,
+         0
+        ],
+        "type": "integer"
+       },
+       "label_id": {
+        "description": "Only items with any of these labels (ULIDs).",
+        "items": {
+         "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "limit": {
+        "default": 20,
+        "description": "The most hits of each kind.",
+        "maximum": 50,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "q": {
+        "description": "The words to find; every word has to hit (the last one as a prefix). Trimmed. A key (`shop-47`, also a former one) puts that item first and names it in `key_match`.",
+        "maxLength": 255,
+        "minLength": 1,
+        "type": "string"
+       },
+       "state_category": {
+        "description": "Only items whose status is of one of these categories.",
+        "items": {
+         "enum": [
+          "backlog",
+          "unstarted",
+          "started",
+          "completed",
+          "canceled"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "type_id": {
+        "description": "Only items of these types (ULIDs).",
+        "items": {
+         "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "types": {
+        "description": "The kinds to search; by default all. An unknown name, and a `types` that names no kind (`,`), is 422 at `types`.",
+        "items": {
+         "enum": [
+          "items",
+          "pages",
+          "projects",
+          "people",
+          "views"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "q"
+      ],
+      "type": "object"
+     },
+     "name": "search",
+     "title": "Search"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Bots"
+     },
+     "description": "Reads runners, bot configurations, MCP servers (org admins), bot runs with their logs (who sees the project), code hosting, repository, MCP servers, variables and bot settings of a project, working rules.",
+     "inputSchema": {
+      "properties": {
+       "action": {
+        "description": "What to do:\n- `list-runners`: A page of the runners.\n- `get-runner`: One runner with its places, load, CLIs and equipment. Needs `runner`.\n- `list-runs`: A page of the runs, newest first; `filter.work_item_id` or `filter.runner_id` narrows them.\n- `get-run`: One run. Needs `run`.\n- `run-events`: The log of a run in the order it came. Needs `run`.\n- `get-config`: The configuration of a bot. Needs `bot`.\n- `list-mcp-servers`: A page of the MCP servers, without address, arguments or values.\n- `list-project-mcp-servers`: The MCP servers of a project with `enabled`. Needs `project`.\n- `list-project-variables`: The names of the variables of a project; never a value. Needs `project`.\n- `get-code-hosting`: The code hosting connections (one per account), installations and repositories with their project; never a key.\n- `get-repository`: The repository of a project with base branch, ruleset hint and merge guard; `data` null without one. Needs `project`.\n- `list-rules`: The working rules of the organization per kind of run, each with the contract of the kind.\n- `get-project-bots`: The bot settings of a project: review bot, text for bots, models, brakes, switches. Needs `project`.",
+        "enum": [
+         "list-runners",
+         "get-runner",
+         "list-runs",
+         "get-run",
+         "run-events",
+         "get-config",
+         "list-mcp-servers",
+         "list-project-mcp-servers",
+         "list-project-variables",
+         "get-code-hosting",
+         "get-repository",
+         "list-rules",
+         "get-project-bots"
+        ],
+        "type": "string"
+       },
+       "bot": {
+        "description": "The ULID of the user (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       },
+       "cursor": {
+        "description": "`meta.next_cursor` or `meta.prev_cursor` of the page before; one of another list or sort is 422 at `cursor`.",
+        "type": "string"
+       },
+       "filter": {
+        "anyOf": [
+         {
+          "properties": {
+           "bot_id": {
+            "description": "Only rows that match the text.",
+            "type": "string"
+           },
+           "project_id": {
+            "description": "Only rows that match the text.",
+            "type": "string"
+           },
+           "runner_id": {
+            "description": "Only rows that match the text.",
+            "type": "string"
+           },
+           "status": {
+            "description": "Only rows with one of the values.",
+            "items": {
+             "enum": [
+              "queued",
+              "waiting",
+              "running",
+              "canceling",
+              "succeeded",
+              "failed",
+              "canceled",
+              "timed_out",
+              "lost"
+             ],
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "type": {
+            "description": "Only rows with one of the values.",
+            "items": {
+             "enum": [
+              "work",
+              "review"
+             ],
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "work_item_id": {
+            "description": "Only rows that match the text.",
+            "type": "string"
+           }
+          },
+          "title": "list-runs",
+          "type": "object"
+         },
+         {
+          "properties": {
+           "after": {
+            "description": "Only the lines after this line (its ULID).",
+            "type": "string"
+           }
+          },
+          "title": "run-events",
+          "type": "object"
+         }
+        ]
+       },
+       "per_page": {
+        "default": 25,
+        "description": "The rows per page.",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "project": {
+        "description": "The project: its ULID (any case), its identifier (`SHOP`) or a former identifier.",
+        "type": "string"
+       },
+       "run": {
+        "description": "The ULID of the run (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       },
+       "runner": {
+        "description": "The ULID of the runner (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       },
+       "sort": {
+        "anyOf": [
+         {
+          "description": "The order: `name`, `created_at`, several separated by commas; `-` before a name sorts descending. Rows of equal value follow their ULID. Default: `name`.",
+          "title": "list-runners, list-mcp-servers",
+          "type": "string"
+         },
+         {
+          "description": "The order: `created_at`, several separated by commas; `-` before a name sorts descending. Rows of equal value follow their ULID. Default: `-created_at`.",
+          "title": "list-runs",
+          "type": "string"
+         }
+        ]
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "type": "object"
+     },
+     "name": "agents",
+     "title": "Bots"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Comments"
+     },
+     "description": "Reads the comments of a work item, oldest first, with their reactions; the text as Markdown.",
+     "inputSchema": {
+      "properties": {
+       "action": {
+        "description": "What to do:\n- `list`: A page of the comments of an item. Needs `item`.\n- `get`: One comment. Needs `comment`.",
+        "enum": [
+         "list",
+         "get"
+        ],
+        "type": "string"
+       },
+       "comment": {
+        "description": "The ULID of the comment (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       },
+       "cursor": {
+        "description": "`meta.next_cursor` or `meta.prev_cursor` of the page before; one of another list or sort is 422 at `cursor`.",
+        "type": "string"
+       },
+       "item": {
+        "description": "The work item: its ULID (any case) or its key (`SHOP-12`, any case, also with a former identifier of its project).",
+        "type": "string"
+       },
+       "per_page": {
+        "default": 25,
+        "description": "The rows per page.",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "type": "object"
+     },
+     "name": "comments",
+     "title": "Comments"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Manage comments"
+     },
+     "description": "Writes comments of work items. `input.body` is Markdown: `@handle` mentions, `SHOP-12` references, `![alt](attachment:<id>)` a picture uploaded through `get-upload-url`. Only the author edits a comment.",
+     "inputSchema": {
+      "$defs": {
+       "RichTextDocument": {
+        "description": "Rich text as Tiptap JSON (`{type: \"doc\", content: [...]}`); the same text is also given as Markdown.",
+        "properties": {
+         "content": {
+          "items": {
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "type": {
+          "const": "doc",
+          "type": "string"
+         }
+        },
+        "required": [
+         "type"
+        ],
+        "type": "object"
+       }
+      },
+      "properties": {
+       "action": {
+        "description": "What to do:\n- `add`: Comments on an item. Needs `item`, `input`.\n- `edit`: Replaces the text of the own comment. Needs `comment`, `input`.\n- `delete`: Deletes a comment (its author or a project admin). Needs `comment`.\n- `react`: Adds the own reaction. Needs `comment`, `input`.\n- `unreact`: Takes the own reaction back. Needs `comment`, `input`.",
+        "enum": [
+         "add",
+         "edit",
+         "delete",
+         "react",
+         "unreact"
+        ],
+        "type": "string"
+       },
+       "comment": {
+        "description": "The ULID of the comment (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       },
+       "input": {
+        "anyOf": [
+         {
+          "description": "The text of the comment: `body` (Markdown) or `body_json` (Tiptap JSON), exactly one of them (both is 422 `field.rich_text.both`, neither or a text with nothing in it 422 at `body`). `@handle` mentions and references (`SHOP-12`) are read as the writer may use them; a mention of someone who cannot take work in the project and a reference to an item the writer does not see stay text.",
+          "oneOf": [
+           {
+            "required": [
+             "body"
+            ]
+           },
+           {
+            "required": [
+             "body_json"
+            ]
+           }
+          ],
+          "properties": {
+           "body": {
+            "description": "The text as Markdown.",
+            "type": "string"
+           },
+           "body_json": {
+            "$ref": "#/$defs/RichTextDocument",
+            "description": "The text as Tiptap JSON."
+           }
+          },
+          "title": "add, edit",
+          "type": "object"
+         },
+         {
+          "description": "The reaction (`emoji` is required, else 422 at `emoji`): one emoji (one grapheme of at most 64 bytes; 👍 and 👍🏽 are two). Anyone who may comment can react; the same emoji twice changes nothing, and only the own one is taken back.",
+          "properties": {
+           "emoji": {
+            "description": "The emoji.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+           }
+          },
+          "title": "react",
+          "type": "object"
+         },
+         {
+          "description": "Takes back the own reaction: `emoji`: one emoji of at most 64 bytes. One that is not there changes nothing.",
+          "properties": {
+           "emoji": {
+            "description": "The emoji.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+           }
+          },
+          "title": "unreact",
+          "type": "object"
+         }
+        ],
+        "type": "object"
+       },
+       "item": {
+        "description": "The work item: its ULID (any case) or its key (`SHOP-12`, any case, also with a former identifier of its project).",
+        "type": "string"
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "type": "object"
+     },
+     "name": "manage-comments",
+     "title": "Manage comments"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Projects"
+     },
+     "description": "Reads projects: the ones the account sees, one project, its members and the own favorites. Lists take `filter`, `sort`, `cursor` and `per_page`; a project is named by `project` (ULID, identifier or a former identifier). `include: [\"types\"]` names the types a project switched on (name, `is_epic`; new items only with `archived_at: null`); `default_type_id` is the default.",
+     "inputSchema": {
+      "properties": {
+       "action": {
+        "description": "What to do:\n- `list`: The projects of the account (`filter.member` only the ones it is a member of; `include` `members`, `types`).\n- `get`: One project; `include` `types` names its types. Needs `project`.\n- `members`: The members of a project, people and bots with their role. Needs `project`.\n- `favorites`: The own favorites, projects and views in one order.",
+        "enum": [
+         "list",
+         "get",
+         "members",
+         "favorites"
+        ],
+        "type": "string"
+       },
+       "cursor": {
+        "description": "`meta.next_cursor` or `meta.prev_cursor` of the page before; one of another list or sort is 422 at `cursor`.",
+        "type": "string"
+       },
+       "filter": {
+        "anyOf": [
+         {
+          "properties": {
+           "lead_id": {
+            "description": "Only rows that match the text.",
+            "type": "string"
+           },
+           "member": {
+            "description": "Only rows where it is true (`1`) or false (`0`).",
+            "enum": [
+             1,
+             0
+            ],
+            "type": "integer"
+           },
+           "visibility": {
+            "description": "Only rows with one of the values.",
+            "items": {
+             "enum": [
+              "public",
+              "private"
+             ],
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "workflow_id": {
+            "description": "Only rows that match the text.",
+            "type": "string"
+           }
+          },
+          "title": "list",
+          "type": "object"
+         },
+         {
+          "properties": {
+           "type": {
+            "description": "Only rows with one of the values.",
+            "items": {
+             "enum": [
+              "person",
+              "bot"
+             ],
+             "type": "string"
+            },
+            "type": "array"
+           }
+          },
+          "title": "members",
+          "type": "object"
+         }
+        ]
+       },
+       "include": {
+        "anyOf": [
+         {
+          "description": "Relations to load with each row.",
+          "items": {
+           "enum": [
+            "members",
+            "types"
+           ],
+           "type": "string"
+          },
+          "title": "list",
+          "type": "array"
+         },
+         {
+          "description": "What to embed: `types`, the types the project switched on (catalog order, as `GET /work-item-types/{workItemType}` gives them: name, `is_epic`, the IDs of the properties they ask for and which are required). Archived ones that stay switched on come too; only a type with `archived_at: null` takes new items.",
+          "items": {
+           "enum": [
+            "types"
+           ],
+           "type": "string"
+          },
+          "title": "get",
+          "type": "array"
+         }
+        ]
+       },
+       "include_archived": {
+        "description": "Archived projects too (`1`); without it only the active ones.",
+        "enum": [
+         1,
+         0
+        ],
+        "type": "integer"
+       },
+       "per_page": {
+        "default": 25,
+        "description": "The rows per page.",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "project": {
+        "description": "The project: its ULID (any case), its identifier (`SHOP`) or a former identifier.",
+        "type": "string"
+       },
+       "sort": {
+        "anyOf": [
+         {
+          "description": "The order: `name`, `identifier`, `created_at`, several separated by commas; `-` before a name sorts descending. Rows of equal value follow their ULID. Default: `name`.",
+          "title": "list",
+          "type": "string"
+         },
+         {
+          "description": "The order: `name`, several separated by commas; `-` before a name sorts descending. Rows of equal value follow their ULID. Default: the ULID.",
+          "title": "members",
+          "type": "string"
+         }
+        ]
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "type": "object"
+     },
+     "name": "projects",
+     "title": "Projects"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Get upload URL"
+     },
+     "description": "An address to upload a file to; never send file contents as an argument. Post the file with `curl -F file=@<path>` to `url` (no bearer token; at most 15 minutes, after a break again with the same url). It answers the attachment; then write `![alt](attachment:<id>)` (picture) or `[name](attachment:<id>)` (file) into a Markdown text. `input`: `project_id`, `kind` (`inline` for a text, `file` for the file list of `work_item_id`).",
+     "inputSchema": {
+      "properties": {
+       "input": {
+        "anyOf": [
+         {
+          "description": "Where the file goes; checked now as the upload checks it, again when the file comes.",
+          "properties": {
+           "kind": {
+            "description": "`inline` for a picture or file in a text, `file` for the file list of an item (needs `work_item_id`).",
+            "enum": [
+             "inline",
+             "file"
+            ],
+            "type": "string"
+           },
+           "project_id": {
+            "description": "The project: ULID, identifier or a former identifier.",
+            "type": "string"
+           },
+           "work_item_id": {
+            "description": "For `file`: the item of the same project, ULID or key.",
+            "type": "string"
+           }
+          },
+          "required": [
+           "project_id",
+           "kind"
+          ],
+          "title": "call",
+          "type": "object"
+         }
+        ],
+        "type": "object"
+       }
+      },
+      "required": [
+       "input"
+      ],
+      "type": "object"
+     },
+     "name": "get-upload-url",
+     "title": "Get upload URL"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Manage attachments"
+     },
+     "description": "Deletes a file of the list of a work item or an own upload no text names yet; one inside a text goes with the text.",
+     "inputSchema": {
+      "properties": {
+       "attachment": {
+        "description": "The ULID of the attachment (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       }
+      },
+      "required": [
+       "attachment"
+      ],
+      "type": "object"
+     },
+     "name": "manage-attachments",
+     "title": "Manage attachments"
+    },
+    {
+     "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Attachments"
+     },
+     "description": "Reads an attachment (a picture or file of a text, a file of the list of an item). `content` gives a picture as an image, a text file as text.",
+     "inputSchema": {
+      "properties": {
+       "action": {
+        "default": "get",
+        "description": "What to do:\n- `get`: The data of an attachment. Needs `attachment`.\n- `content`: Its content: a picture as an image, a text as text. Needs `attachment`.",
+        "enum": [
+         "get",
+         "content"
+        ],
+        "type": "string"
+       },
+       "attachment": {
+        "description": "The ULID of the attachment (any case).",
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+        "type": "string"
+       }
+      },
+      "required": [
+       "attachment"
+      ],
+      "type": "object"
+     },
+     "name": "attachments",
+     "title": "Attachments"
+    }
+   ]
+  },
+  {
+   "name": "smarthome",
+   "tools": [
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Turns on, opens or presses a device or entity; for locks this locks. Use it for requests like 'turn on', 'activate', 'enable' or 'lock'.",
+     "inputSchema": {
+      "properties": {
+       "area": {
+        "type": "string"
+       },
+       "device_class": {
+        "items": {
+         "enum": [
+          "identify",
+          "restart",
+          "update",
+          "awning",
+          "blind",
+          "curtain",
+          "damper",
+          "door",
+          "garage",
+          "gate",
+          "shade",
+          "shutter",
+          "window",
+          "tv",
+          "speaker",
+          "receiver",
+          "projector",
+          "outlet",
+          "switch",
+          "water",
+          "gas"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "domain": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "floor": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "TurnOn",
+     "title": "Turn on"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Turns off or closes a device or entity; for locks this unlocks. Use it for requests like 'turn off', 'deactivate', 'disable' or 'unlock'.",
+     "inputSchema": {
+      "properties": {
+       "area": {
+        "type": "string"
+       },
+       "device_class": {
+        "items": {
+         "enum": [
+          "identify",
+          "restart",
+          "update",
+          "awning",
+          "blind",
+          "curtain",
+          "damper",
+          "door",
+          "garage",
+          "gate",
+          "shade",
+          "shutter",
+          "window",
+          "tv",
+          "speaker",
+          "receiver",
+          "projector",
+          "outlet",
+          "switch",
+          "water",
+          "gas"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "domain": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "floor": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "TurnOff",
+     "title": "Turn off"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "Gives the CURRENT state, value or mode of devices, sensors, entities or areas. Use it 1. to answer questions about current conditions (e.g. 'Is the light on?') and 2. as the first step of conditional actions (e.g. 'If it rains, turn off the sprinklers' needs the weather first). Filter devices by name, domain and area, also combined; prefer the domain when looking for several devices of one kind.",
+     "inputSchema": {
+      "properties": {
+       "area": {
+        "description": "Filter entities by area name or alias (case-insensitive).",
+        "type": "string"
+       },
+       "domain": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         }
+        ],
+        "description": "Filter entities by domain (e.g. 'light', 'sensor'). Takes one domain or a list."
+       },
+       "name": {
+        "description": "Filter entities by name or alias (case-insensitive).",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "GetLiveContext",
+     "title": "Get live context"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Sets the target temperature of a climate device or entity.",
+     "inputSchema": {
+      "properties": {
+       "area": {
+        "type": "string"
+       },
+       "floor": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "temperature": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "temperature"
+      ],
+      "type": "object"
+     },
+     "name": "SetTemperature",
+     "title": "Set temperature"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Starts the vacuum robot, in the whole home or in one area.",
+     "inputSchema": {
+      "properties": {
+       "area": {
+        "description": "Only clean this area",
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "StartVacuum",
+     "title": "Start vacuum"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Sends the vacuum robot back to its dock.",
+     "inputSchema": {
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "name": "ReturnVacuumToBase",
+     "title": "Return vacuum to base"
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "Reads a to-do list. Use it for questions like 'What is on my task list?' or 'Read my shopping list'. Filters items by status (needs_action, completed, all).",
+     "inputSchema": {
+      "properties": {
+       "status": {
+        "default": "needs_action",
+        "description": "Filter returned items by status; by default the open ones",
+        "enum": [
+         "needs_action",
+         "completed",
+         "all"
+        ],
+        "type": "string"
+       },
+       "todo_list": {
+        "enum": [
+         "Shopping list"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "todo_list"
+      ],
+      "type": "object"
+     },
+     "name": "GetTodoItems",
+     "title": "Get to-do list items"
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Adds an item to a to-do list.",
+     "inputSchema": {
+      "properties": {
+       "item": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "item",
+       "name"
+      ],
+      "type": "object"
+     },
+     "name": "AddTodoItem",
+     "title": "Add to-do list item"
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Announces a message on the speakers in the home.",
+     "inputSchema": {
+      "properties": {
+       "message": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "message"
+      ],
+      "type": "object"
+     },
+     "name": "Broadcast",
+     "title": "Broadcast message"
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "Gives the current date and time.",
+     "inputSchema": {
+      "properties": {},
+      "type": "object"
+     },
+     "name": "GetDateTime",
+     "title": "Get date and time"
+    }
+   ]
+  }
+ ]
+}

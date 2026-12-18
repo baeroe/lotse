@@ -1,0 +1,293 @@
+/* Lotse – Insel, Entwurf. Farben wie EcholotPalette (Sources/LotseMac/Island/Echolot.swift), dazu die Farben der Kugel in indicators.js. */
+
+:root {
+  --fg: #F2F5F9;
+  --muted: #97A1AE;
+  --glass: rgba(20, 24, 32, 0.62);
+  --line: rgba(255, 255, 255, 0.10);
+  --edge: rgba(255, 255, 255, 0.14);
+  --accent: #A6E8D0;
+  --amber: #FFB54D;
+  --red: #FF6B5E;
+  --key: rgba(255, 255, 255, 0.08);
+  --shadow: rgba(0, 0, 0, 0.34);
+
+  --page: #1b1c1f;
+  --page-fg: #e6e7ea;
+  --page-muted: #8d9098;
+  --page-line: rgba(255, 255, 255, 0.10);
+  --page-ctl: rgba(255, 255, 255, 0.07);
+  --page-on: rgba(255, 255, 255, 0.20);
+
+  --bar: 37px; /* Höhe der Menüleiste: 37 mit Notch, 24 ohne */
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --fg: #0E1116;
+  --muted: #5A616B;
+  --glass: rgba(252, 252, 253, 0.72);
+  --line: rgba(12, 20, 36, 0.10);
+  --edge: rgba(12, 20, 36, 0.12);
+  --accent: #1C6A4E;
+  --amber: #9A5200;
+  --red: #C62F23;
+  --key: #FFFFFF;
+  --shadow: rgba(20, 30, 50, 0.20);
+
+  --page: #ececee;
+  --page-fg: #1d1d1f;
+  --page-muted: #6e6e73;
+  --page-line: rgba(0, 0, 0, 0.10);
+  --page-ctl: rgba(0, 0, 0, 0.05);
+  --page-on: #ffffff;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--page);
+  color: var(--page-fg);
+  font: 13px/18px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ───────── Bühne ───────── */
+
+.stage {
+  position: relative;
+  height: 470px;
+  max-width: 1280px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--page-line);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.stage[data-notch="0"] { --bar: 24px; }
+
+.wallpaper {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(90% 120% at 12% 0%, #1d5566 0%, transparent 58%),
+    radial-gradient(70% 110% at 92% 18%, #3b2f73 0%, transparent 60%),
+    radial-gradient(60% 80% at 55% 110%, #0f4a48 0%, transparent 62%),
+    linear-gradient(#0b1422, #05080d);
+}
+:root[data-theme="light"] .wallpaper {
+  background:
+    radial-gradient(90% 120% at 12% 0%, #a8dcd9 0%, transparent 58%),
+    radial-gradient(70% 110% at 92% 18%, #f1cfae 0%, transparent 60%),
+    radial-gradient(60% 80% at 55% 110%, #b9cdf0 0%, transparent 62%),
+    linear-gradient(#e8f0f4, #d6e0ea);
+}
+
+.menubar {
+  position: absolute; left: 0; right: 0; top: 0; height: var(--bar);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px;
+  font-size: 13px; color: var(--fg);
+  background: rgba(20, 24, 32, 0.30);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+:root[data-theme="light"] .menubar { background: rgba(255, 255, 255, 0.40); }
+.menubar div { display: flex; gap: 18px; }
+.menubar b { font-weight: 600; }
+
+.notch {
+  position: absolute; left: 50%; top: 0; width: 186px; height: 37px; margin-left: -93px;
+  background: #000; border-radius: 0 0 10px 10px;
+}
+.stage[data-notch="0"] .notch { display: none; }
+
+.window {
+  position: absolute; left: 50%; top: 92px; width: 640px; margin-left: -390px; height: 420px;
+  border-radius: 12px; overflow: hidden;
+  background: #1f2228; color: #d8dbe1;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 30px 60px rgba(0, 0, 0, 0.45);
+}
+:root[data-theme="light"] .window { background: #fbfbfc; color: #2a2d33; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.10), 0 30px 60px rgba(30, 40, 60, 0.22); }
+.window-bar { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: rgba(127, 127, 127, 0.14); font-size: 13px; font-weight: 600; }
+.window-bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.window-bar i:nth-child(2) { background: #febc2e; }
+.window-bar i:nth-child(3) { background: #28c840; }
+.window-bar span { margin-left: 12px; opacity: 0.8; }
+.window-body { padding: 22px 28px; display: grid; gap: 16px; }
+.window .banner { padding: 9px 12px; border-radius: 8px; background: rgba(255, 69, 58, 0.18); color: #ff6b5e; font-weight: 600; }
+:root[data-theme="light"] .window .banner { color: #b3261e; background: rgba(255, 69, 58, 0.12); }
+.window .field { display: grid; gap: 6px; }
+.window .field b { font-size: 12px; font-weight: 500; opacity: 0.6; }
+.window .field u { display: block; height: 28px; border-radius: 7px; background: rgba(127, 127, 127, 0.16); }
+.window .button { justify-self: start; padding: 6px 16px; border-radius: 7px; background: #0a84ff; color: #fff; font-weight: 500; }
+
+/* ───────── Insel ─────────
+   Anker oben in der Mitte. Kugel und Punkt sitzen fest unter der Notch, die Textblase hängt darunter.
+   Größe und Lage der Blase kommen aus der Feder in island.js (--w, --h, --r, --top), --p ist die Kugel (0 Ruhe … 1 da). */
+
+.island { --p: 0; --w: 40; --h: 14; --r: 7; --top: 100; position: absolute; left: 50%; top: 0; width: 0; height: 0; }
+
+/* Ruhe-Punkt; „ohne Rückfragen“ in Bernstein wie die Rückfrage */
+.dot {
+  position: absolute; left: -4px; top: calc(var(--bar) + 2px); width: 8px; height: 8px; border-radius: 50%;
+  opacity: calc(1 - var(--p));
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.island[data-hint="amber"] .dot { background: color-mix(in srgb, var(--amber) 35%, var(--glass)); box-shadow: inset 0 0 0 1.5px var(--amber); }
+
+/* Die Kugel: frei, ohne Fläche dahinter. Zeichenfläche 260 × 140, die Kugel beginnt 26 pt unter ihrem oberen Rand. */
+.orb {
+  position: absolute; left: -130px; top: calc(var(--bar) - 20px); width: 260px; height: 140px;
+  opacity: var(--p); pointer-events: none; z-index: 2;
+}
+
+/* Pills der Agenten-Sitzungen (Design-Nachtrag Sitzungen): Reihen zentriert, höchstens 540 breit, 10 pt unter der Kugel bzw.
+   angetippt 14 pt unter der Leiste. Wartende Bernstein mit Schein, arbeitende Akzent, fertige blass, bereit gedämpft, nur als
+   Prozess bekannte mit Ring. Höchstens sechs, dann „+N“. Ein Klick springt zur Sitzung (herdr-Pane, sonst Terminal-App). */
+.pills { position: absolute; left: -270px; width: 540px; top: calc(var(--pills-top) * 1px); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pill-rows { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 9px; border-radius: 13px; border: 0;
+  font: 500 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: var(--fg);
+  background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px var(--line), 0 6px 20px var(--shadow); cursor: pointer; white-space: nowrap;
+}
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.pill b { width: 12px; text-align: center; color: var(--muted); font-weight: 700; font-size: 11px; }
+.pill[data-state="waiting"] { font-weight: 600; background: color-mix(in srgb, var(--amber) 14%, var(--glass)); box-shadow: inset 0 0 0 1.5px var(--amber), 0 0 18px color-mix(in srgb, var(--amber) 55%, transparent); }
+.pill[data-state="waiting"] i { background: var(--amber); }
+.pill[data-state="working"] i { background: var(--accent); }
+.pill[data-state="done"] { opacity: 0.55; }
+.pill[data-state="done"] i { background: var(--accent); }
+.pill[data-state="unknown"] i { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.pill.more { color: var(--muted); cursor: default; padding: 0 10px; }
+.pill-hint { margin: 0; max-width: 340px; padding: 6px 12px; border-radius: 12px; text-align: center; font: 12px/16px -apple-system, system-ui, sans-serif; color: var(--muted); background: var(--glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Die Textblase: Glas, nur solange Text da ist */
+.bubble {
+  position: absolute; z-index: 1;
+  left: calc(var(--w) * -0.5px); top: calc(var(--top) * 1px);
+  width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
+  border-radius: calc(var(--r) * 1px);
+  overflow: hidden;
+  color: var(--fg);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(30px) saturate(1.7);
+  backdrop-filter: blur(30px) saturate(1.7);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--edge), 0 18px 50px var(--shadow), 0 2px 6px rgba(0, 0, 0, 0.10);
+  font: 15px/21px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  opacity: 0; visibility: hidden; transition: opacity 0.14s ease-out, visibility 0s 0.14s;
+}
+.bubble.on { opacity: 1; visibility: visible; transition: opacity 0.18s ease-out; }
+
+/* Der Inhalt hat seine natürliche Größe (höchstens 420 breit); die Blase schneidet ihn zu, während sie hinterherfedert. */
+.content {
+  position: absolute; left: 0; top: 0; width: max-content; max-width: 420px;
+  padding: 12px 16px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.content p, .content dl { margin: 0; }
+
+.meta { display: flex; align-items: flex-start; gap: 12px; }
+.meta-text { flex: 1; min-width: 0; font-size: 12px; line-height: 16px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.meta > kbd, .meta > .cloud, .meta > .stop { flex: none; }
+.meta > kbd { color: var(--muted); }
+.meta:has(.stop:not([hidden])) { align-items: center; }
+.cloud { font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
+
+kbd {
+  display: inline-block; font: 500 11px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  padding: 0 6px; border-radius: 5px; color: var(--fg);
+  background: var(--key); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line);
+  white-space: nowrap;
+}
+
+/* Zwischentext: höchstens drei Zeilen, die neuesten Worte bleiben unten sichtbar */
+.transcript { max-height: 69px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.transcript.over { -webkit-mask-image: linear-gradient(transparent, #000 46%); mask-image: linear-gradient(transparent, #000 46%); }
+.transcript p { font-size: 17px; line-height: 23px; }
+.volatile { color: var(--muted); }
+.island[data-kind="recognizing"] .transcript .stable { color: var(--muted); }
+
+.status { font-size: 15px; line-height: 21px; color: var(--muted); white-space: nowrap; }
+.answer { font-size: var(--answer-size, 15px); line-height: var(--answer-line, 21px); overflow-wrap: break-word; white-space: pre-wrap; }
+.answer.cut { overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.cutnote { font-size: 12px; line-height: 16px; color: var(--muted); }
+
+/* Vorschau eines Screenshots: das Fenster im Hintergrund, verkleinert (640 × 420 → 190 × 125), im Kasten wie die Argumente */
+.shot { position: relative; width: 190px; height: 125px; margin-top: 2px !important; border-radius: 8px; overflow: hidden; }
+.shot .window { position: absolute; left: 0; top: 0; margin: 0; transform: scale(0.2976); transform-origin: 0 0; border-radius: 0; box-shadow: none; }
+.shot::after { content: ''; position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+
+.alert { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; line-height: 21px; }
+.alert svg { flex: none; margin-top: 4px; color: var(--red); }
+.notice { display: flex; gap: 7px; align-items: flex-start; font-size: 12px; line-height: 16px; color: var(--muted); padding-top: 2px; }
+.notice svg { flex: none; margin-top: 2px; color: var(--red); }
+
+.confirm { display: grid; gap: 3px; }
+.confirm-title { font-size: 15px; line-height: 20px; font-weight: 600; }
+.confirm-meta { font-size: 12px; line-height: 16px; color: var(--muted); }
+.args { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; margin-top: 5px !important; padding: 7px 10px; border-radius: 8px; background: var(--key); box-shadow: inset 0 0 0 1px var(--line); }
+.args dt { font: 11px/16px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
+.args dd { margin: 0; font-size: 12px; line-height: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+.hints, .reply { box-sizing: border-box; height: 31px; margin-top: 6px !important; padding-top: 10px; border-top: 1px solid var(--line); }
+.hints { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
+.reply { font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.stop {
+  font: 500 12px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: var(--fg);
+  padding: 3px 13px; border: 0; border-radius: 6px; cursor: default;
+  background: var(--key); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line);
+}
+.stop:hover { background: color-mix(in srgb, var(--fg) 14%, var(--key)); }
+.stop:active { background: color-mix(in srgb, var(--fg) 22%, var(--key)); }
+.stop:focus-visible, .dev button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Neu eingeblendete Teile: nur Deckkraft, wie `.transition(.opacity)` in SwiftUI */
+@keyframes enter { from { opacity: 0; } to { opacity: 1; } }
+.enter { animation: enter 0.22s ease-out both; }
+.swap { animation: enter 0.15s ease-out both; }
+:root[data-reduce="1"] .enter, :root[data-reduce="1"] .swap { animation-duration: 0.12s; }
+
+/* ───────── Werkzeugleiste ───────── */
+
+.dev { max-width: 1280px; margin: 14px auto 0; display: grid; gap: 9px; }
+.dev .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.dev .cap { color: var(--page-muted); font-size: 12px; min-width: 76px; }
+.dev .row .seg + .cap { margin-left: 10px; min-width: 0; }
+.dev button { font: inherit; font-size: 12px; line-height: 16px; color: var(--page-fg); border: 0; cursor: default; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--page-ctl); }
+.seg button { padding: 3px 9px; border-radius: 6px; background: transparent; }
+.seg button:hover { background: var(--page-ctl); }
+.seg button[aria-pressed="true"] { background: var(--page-on); box-shadow: 0 0 0 0.5px var(--page-line), 0 1px 2px rgba(0, 0, 0, 0.12); }
+.seg em { font-style: normal; color: var(--page-muted); margin-left: 3px; }
+.act { padding: 5px 12px; border-radius: 7px; background: var(--page-ctl); box-shadow: inset 0 0 0 0.5px var(--page-line); }
+.act:hover { background: var(--page-on); }
+.act.primary { background: #0a84ff; color: #fff; box-shadow: none; }
+.act.primary:hover { background: #2b95ff; }
+.act.held { background: #0a84ff; color: #fff; }
+.dev kbd { color: inherit; background: var(--page-ctl); box-shadow: inset 0 0 0 1px var(--page-line); margin-left: 4px; }
+.check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; margin-left: 6px; }
+.readout { margin-left: 6px; font-size: 12px; color: var(--page-muted); font-variant-numeric: tabular-nums; }
+.meter { width: 70px; height: 4px; border-radius: 2px; background: var(--page-ctl); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: #34c759; }
+.msg { font-size: 12px; color: var(--page-muted); }
+
+.strip { display: flex; flex-wrap: wrap; gap: 6px 4px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--page-line); }
+.strip figure { margin: 0; display: grid; justify-items: center; gap: 2px; }
+.strip .pair { display: flex; align-items: center; }
+.strip canvas { display: block; }
+.strip figcaption { font-size: 11px; color: var(--page-muted); }
+
+.note { margin: 2px 0 0; max-width: 76ch; font-size: 12px; color: var(--page-muted); }
+.note code { font: 11px ui-monospace, "SF Mono", Menlo, monospace; }

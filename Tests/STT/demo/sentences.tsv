@@ -1,0 +1,35 @@
+# Synthetische Proben für `make stt-bench` (Grundlinie, nur Demo-Inhalte). `make stt-demo` erzeugt daraus <name>.wav und <name>.txt.
+# Spalten mit Tab getrennt: name, Stimme (`say -v`), Tempo (Wörter je Minute), Text. Name mit `en-` vorn: Sprache Englisch.
+screenshot-schreibtisch	Anna (Deutsch (Deutschland))	180	Mach einen Screenshot von Safari und leg ihn auf meinen Schreibtisch.
+screenshot-ablage	Eddy (Deutsch (Deutschland))	200	Kopier mir das Fenster als Bild in die Zwischenablage.
+einstellungen-tools	Flo (Deutsch (Deutschland))	190	Öffne die Einstellungen für meine eigenen Tools.
+ticket-shop	Sandy (Deutsch (Deutschland))	175	Mach ein Ticket in SHOP: Warenkorb zeigt falsche Summe.
+ticket-bill	Reed (Deutsch (Deutschland))	210	Leg ein Ticket in BILL an: Rechnungsexport hängt seit gestern.
+ticket-ada	Shelley (Deutsch (Deutschland))	185	Gib Ada das Ticket mit dem Rechnungsexport in BILL.
+ticket-stand	Rocko (Deutsch (Deutschland))	220	Was ist der Stand von SHOP-59?
+ticket-skill	Grandpa (Deutsch (Deutschland))	165	Nimm die Skill write-ticket für das neue Ticket in PORT.
+wache-wasser	Grandma (Deutsch (Deutschland))	160	Erinner mich alle 20 Minuten ans Wassertrinken.
+wache-mail	Anna (Deutsch (Deutschland))	230	Sag mir Bescheid, wenn die Mail von Jana zur Rechnung da ist, schau alle 5 Minuten.
+wache-stopp	Eddy (Deutsch (Deutschland))	180	Hör mit der Erinnerung ans Wasser auf.
+mails-nacht	Flo (Deutsch (Deutschland))	215	Welche Mails kamen heute Nacht?
+mail-jana	Sandy (Deutsch (Deutschland))	190	Fass mir die letzte Mail von Jana zusammen.
+termine	Reed (Deutsch (Deutschland))	170	Was hab ich übermorgen nach 14 Uhr?
+licht-buero	Shelley (Deutsch (Deutschland))	200	Mach das Licht im Büro aus.
+heizung	Rocko (Deutsch (Deutschland))	185	Stell die Heizung im Wohnzimmer auf 21 Grad.
+sauger	Grandpa (Deutsch (Deutschland))	195	Schick den Saugroboter in die Küche.
+merken	Grandma (Deutsch (Deutschland))	175	Merk dir, dass ich freitags keine Meetings will.
+verlauf-pr	Anna (Deutsch (Deutschland))	205	Was hatte ich dich vorhin zu dem Pull Request gefragt?
+herdr-status	Eddy (Deutsch (Deutschland))	190	Was machen die Agenten in herdr gerade?
+herdr-claude	Flo (Deutsch (Deutschland))	180	Öffne in herdr einen neuen Tab mit Claude im Repo shop-web.
+herdr-tests	Sandy (Deutsch (Deutschland))	225	Sag dem Claude-Agenten im zweiten Pane, er soll die Tests laufen lassen.
+pr-bill-api	Reed (Deutsch (Deutschland))	185	Schau, ob der Pull Request für bill-api schon gemergt ist.
+mcp-server	Shelley (Deutsch (Deutschland))	170	Zeig mir die MCP-Server, die gerade verbunden sind.
+ollama-modell	Rocko (Deutsch (Deutschland))	200	Welches Modell läuft gerade in Ollama?
+wetter	Grandma (Deutsch (Deutschland))	190	Wie wird das Wetter morgen in München?
+notiz	Grandpa (Deutsch (Deutschland))	180	Leg eine wichtige Notiz an: Zahnarzt anrufen.
+dringend	Anna (Deutsch (Deutschland))	195	Gibt's was Dringendes?
+en-ticket	Samantha	185	Create a ticket in SHOP: login button cut off on mobile.
+en-light	Daniel	175	Turn off the light in the office.
+en-herdr	Karen	190	Ask the Claude agent in herdr to open a pull request for shop-web.
+en-mail	Moira	180	Summarize the last email from Jana.
+en-ollama	Reed (Englisch (USA))	200	Which models are installed in Ollama, and is the MCP server running?

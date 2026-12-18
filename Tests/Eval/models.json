@@ -1,0 +1,15 @@
+[
+  {"name": "qwen4-128k", "model": "qwen4-128k", "think": ["Niedrig", "Aus"], "default": true},
+  {"name": "inkling-2-mini", "model": "inkling-2-mini-128k", "think": ["Aus", "Niedrig"]},
+  {"name": "qwen3.8:27b", "model": "qwen3.8-27b-128k", "think": ["Aus", "Niedrig"]},
+  {"name": "gemma4:26b", "model": "gemma4-26b-128k", "think": ["Aus", "An"]},
+  {"name": "claude-haiku-5-5", "model": "anthropic/claude-haiku-5-5", "think": ["Niedrig", "Aus"]},
+  {"name": "claude-sonnet-5-5", "model": "anthropic/claude-sonnet-5-5", "think": ["Niedrig", "Aus"]},
+  {"name": "gpt-6.2-sol", "model": "openai/gpt-6.2-sol", "think": ["Niedrig", "Aus"]},
+  {"name": "gpt-6.3-astra", "model": "openai/gpt-6.3-astra", "think": ["Niedrig"]},
+  {"name": "gpt-6.2-astra", "model": "openai/gpt-6.2-astra", "think": ["Niedrig"]},
+  {"name": "gpt-6.1-terra", "model": "openai/gpt-6.1-terra", "think": ["Niedrig", "Aus"]},
+  {"name": "gpt-6-luna", "model": "openai/gpt-6-luna", "think": ["Aus"]},
+  {"name": "gemini-4-hydrogen", "model": "google/gemini-4-hydrogen", "think": ["Niedrig", "Aus"]},
+  {"name": "gemini-4-neon", "model": "google/gemini-4-neon", "think": ["Niedrig"]}
+]

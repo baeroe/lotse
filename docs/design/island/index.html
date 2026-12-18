@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotse – Insel, Entwurf</title>
+<link rel="stylesheet" href="island.css">
+</head>
+<body>
+
+<!-- Bühne: oberer Bildschirmrand eines Macs, 1 CSS-Pixel = 1 Punkt -->
+<main class="stage" id="stage" data-notch="1">
+  <div class="wallpaper" aria-hidden="true"></div>
+
+  <!-- Fenster im Hintergrund, damit das Glas der Insel etwas zum Weichzeichnen hat -->
+  <div class="window" aria-hidden="true">
+    <div class="window-bar"><i></i><i></i><i></i><span>SHOP – Profil bearbeiten</span></div>
+    <div class="window-body">
+      <div class="banner">Speichern fehlgeschlagen (Fehler 500)</div>
+      <div class="field"><b>Name</b><u style="width:46%"></u></div>
+      <div class="field"><b>E-Mail</b><u style="width:62%"></u></div>
+      <div class="field"><b>Lieferadresse</b><u style="width:78%"></u></div>
+      <div class="field"><b>Telefon</b><u style="width:38%"></u></div>
+      <div class="button">Speichern</div>
+    </div>
+  </div>
+
+  <div class="menubar" aria-hidden="true">
+    <div><b>Safari</b><span>Ablage</span><span>Bearbeiten</span><span>Darstellung</span><span>Verlauf</span></div>
+    <div><span>Do. 17. Dez.</span><span>14:32</span></div>
+  </div>
+  <div class="notch" aria-hidden="true"></div>
+
+  <!-- Die Insel: oben mittig die frei schwebende Kugel, darunter die Textblase, die es nur mit Text gibt -->
+  <section class="island" id="island" data-kind="idle" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <canvas class="orb" id="indicator" aria-hidden="true"></canvas>
+    <!-- Pills der Agenten-Sitzungen: beim Halten der Sprechtaste unter dem Gesicht, angetippt 3 s unter dem Punkt -->
+    <div class="pills" id="pills" hidden><div class="pill-rows" id="pillrows"></div><p class="pill-hint" id="pillhint" hidden></p></div>
+    <div class="bubble" id="bubble">
+      <div class="content" id="content">
+        <div class="meta" id="meta" hidden>
+          <span class="meta-text" id="metatext"></span>
+          <kbd id="esc" hidden>esc</kbd>
+          <span class="cloud" id="cloud" hidden></span>
+          <button class="stop" id="stop" type="button" hidden>Stopp</button>
+        </div>
+        <div class="transcript" id="transcript" hidden><p><span class="stable"></span><span class="volatile"></span></p></div>
+        <div class="confirm" id="confirm" hidden>
+          <p class="confirm-title" id="confirm-title"></p>
+          <p class="confirm-meta" id="confirm-meta"></p>
+          <dl class="args" id="args"></dl>
+        </div>
+        <p class="status" id="status" hidden></p>
+        <div class="shot" id="shot" hidden aria-hidden="true"></div>
+        <p class="answer" id="answer" hidden></p>
+        <p class="cutnote" id="cutnote" hidden>Antwort gekürzt</p>
+        <p class="alert" id="alert" hidden>
+          <svg width="15" height="14" viewBox="0 0 13 12" aria-hidden="true"><path d="M6.5 1 12 11H1Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 5v2.6M6.5 9.2v.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span></span>
+        </p>
+        <p class="notice" id="notice" hidden>
+          <svg width="13" height="12" viewBox="0 0 13 12" aria-hidden="true"><path d="M6.5 1 12 11H1Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.5 5v2.6M6.5 9.2v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span></span>
+        </p>
+        <div class="hints" id="hints" hidden><kbd>⌥ rechts</kbd><span>halten und „ja“ sagen</span><span class="sep">·</span><kbd>esc</kbd><span>abbrechen</span></div>
+        <p class="reply" id="reply" hidden><span class="stable"></span><span class="volatile"></span></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Werkzeugleiste, gehört nicht zur Insel -->
+<aside class="dev" aria-label="Werkzeugleiste des Entwurfs">
+  <div class="row">
+    <button class="act primary" id="play" type="button">Ablauf abspielen</button>
+    <button class="act" id="ptt" type="button">Sprechen (halten) <kbd>⌥ rechts</kbd></button>
+    <span class="readout" id="readout"></span>
+    <span class="meter" aria-hidden="true"><i id="meter"></i></span>
+  </div>
+
+  <div class="row">
+    <span class="cap">Zustand</span>
+    <div class="seg" id="states">
+      <button data-scene="idle">Bereit</button>
+      <button data-scene="idleNoQ">Bereit, ohne Rückfragen</button>
+      <button data-scene="listening">Hört zu</button>
+      <button data-scene="recognizing">Erkennt</button>
+      <button data-scene="working">Arbeitet</button>
+      <button data-scene="workingText">Arbeitet, Zwischentext</button>
+      <button data-scene="workingShot">Arbeitet, Screenshot</button>
+      <button data-scene="confirm">Rückfrage</button>
+      <button data-scene="answer">Antwort</button>
+      <button data-scene="answerCloud">Antwort, Cloud</button>
+      <button data-scene="answerNotice">Antwort, Vorlesen gescheitert</button>
+      <button data-scene="error">Fehler</button>
+      <button data-scene="watch">Wache</button>
+      <button data-scene="pills1">Pills, 1 Sitzung</button>
+      <button data-scene="pills3">Pills, 3 beim Sprechen</button>
+      <button data-scene="pills8">Pills, 8 (sechs und +2)</button>
+      <button data-scene="pillsTap">Pills, angetippt</button>
+      <button data-scene="pillsHint">Pills, Vorführung</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <span class="cap">Stimme</span>
+    <div class="seg" data-opt="source">
+      <button data-val="sim">Simuliert</button>
+      <button data-val="mic">Mikrofon</button>
+    </div>
+    <span class="cap">Pegel</span>
+    <div class="seg" data-opt="rate">
+      <button data-val="12">12/s wie heute</button>
+      <button data-val="47">47/s</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <span class="cap">Zwischentext</span>
+    <div class="seg" data-opt="interim">
+      <button data-val="endpoint">Endpunkt, alle 0,8 s</button>
+      <button data-val="apple">Apple, laufend</button>
+      <button data-val="none">keiner (Endpunkt heute)</button>
+    </div>
+    <span class="cap">Antwort</span>
+    <div class="seg" data-opt="answer">
+      <button data-val="short">kurz</button>
+      <button data-val="long">lang</button>
+      <button data-val="xlong">sehr lang</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <span class="cap">Darstellung</span>
+    <div class="seg" data-opt="theme">
+      <button data-val="auto">System</button>
+      <button data-val="light">Hell</button>
+      <button data-val="dark">Dunkel</button>
+    </div>
+    <label class="check"><input type="checkbox" data-opt="notch" checked> Notch</label>
+    <label class="check"><input type="checkbox" data-opt="reduce"> Bewegung reduzieren</label>
+    <label class="check"><input type="checkbox" data-opt="slow"> Zeitlupe für Text</label>
+    <span class="msg" id="msg" role="status"></span>
+  </div>
+
+  <div class="strip" id="strip" aria-label="Indikator in allen Zuständen, groß und klein"></div>
+
+  <p class="note">
+    Der Indikator schwebt frei unter der Notch, 68 pt beim Zuhören, sonst 48 pt, ohne Linie oder Ringe darunter. Die Textblase gibt es nur mit Text: höchstens 420 pt breit und
+    280 pt hoch. Antwort 15 pt, schrumpft bei voller Höhe in ganzen Schritten bis 12 pt, danach wird sie am Ende ausgeblendet.
+    Der Text beim Zuhören ist Demo-Text, im Browser läuft keine Spracherkennung; mit Mikrofon rückt er nur vor, solange du sprichst.
+    Nach einem Screenshot steht 1,8 s (oder bis zum nächsten Text, Werkzeug oder Zustand) eine kleine Vorschau unter der Statuszeile, höchstens 200 × 125 pt.
+    <kbd>esc</kbd> schließt die Insel. Machbarkeit in Swift: <code>SWIFT.md</code> im selben Ordner.
+  </p>
+</aside>
+
+<script src="indicators.js"></script>
+<script src="island.js"></script>
+</body>
+</html>

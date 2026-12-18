@@ -1,0 +1,7 @@
+{
+  "name": "shop-demo",
+  "description": "Demo pack: look up orders of the SHOP demo store by voice. Shows one script tool and one skill.",
+  "version": "1.0.0",
+  "minLotse": "0.1.0",
+  "contents": ["tools/shop-order", "skills/shop-orders"]
+}

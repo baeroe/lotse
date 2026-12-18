@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stellt mehrere Prüfstand-Ergebnisse nebeneinander: je Lauf, Modell und Stufe Trefferquote und Median-Zeit bis zur Antwort.
+# Gezählt wie in summary.md: nicht anwendbar = nicht bestanden (eigene Spalte), Ollama-Fehler zählen nicht.
+# Aufruf: scripts/bench-compare build/bench/*/results.json
+[ $# -gt 0 ] || { echo "Aufruf: scripts/bench-compare build/bench/*/results.json" >&2; exit 2; }
+exec jq -rn '
+  def median: sort | if length == 0 then null elif length % 2 == 1 then .[length / 2 | floor] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
+  "| Bench | Fixture | Modell | Stufe | Treffer | n/a | Antwort (Median, s) | erstes Werkzeug (Median, s) |",
+  "|---|---|---|---|---|---|---|---|",
+  (inputs | .started as $started | (.fixtures // "–" | split("/") | last) as $fixtures | .results | map(select(.status != "hostError")) | group_by([.model, .think])[]
+    | "| \($started) | \($fixtures) | \(.[0].model) | \(.[0].think) | \(map(select(.status == "passed")) | length)/\(length) | \(map(select(.status == "notApplicable")) | length) | \(map(.totalMs // empty) | median | if . == null then "–" else (. / 100 | round / 10) end) | \(map(.firstToolMs // empty) | median | if . == null then "–" else (. / 100 | round / 10) end) |")
+' "$@"

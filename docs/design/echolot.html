@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lotse 16 Echolot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ui:hover{color:var(--fg)!important}
+.ui:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</helmet>
+<div ref="{{setRoot}}" style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: var(--page); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif">
+
+  <!-- Hero: das Echolot zeichnet die Stimme als Meeresgrund aus Punkten -->
+  <div style="position: absolute; left: 0; top: 0; width: 1440px; height: 520px; background: var(--bg); overflow: hidden">
+    <canvas ref="{{setHero}}" width="1440" height="520" style="position: absolute; left: 0; top: 0; width: 1440px; height: 520px"></canvas>
+    <div style="position: absolute; left: 0; top: 0; width: 1440px; height: 32px; background: var(--bar); backdrop-filter: blur(20px); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-sizing: border-box; font-size: 13px">
+      <div style="display: flex; gap: 18px"><span style="font-weight: 600">Finder</span><span>Ablage</span><span>Bearbeiten</span><span>Darstellung</span></div>
+      <div style="display: flex; gap: 16px"><span>Di. 15. Dez.</span><span>22:14</span></div>
+    </div>
+    <div style="position: absolute; left: 625px; top: 0; width: 190px; height: 34px; background: #000; border-radius: 0 0 16px 16px"></div>
+    <div style="position: absolute; left: 40px; top: 56px; font-size: 12px; letter-spacing: 0.4px; color: var(--muted)"><span style="font-weight: 600; color: var(--fg)">HÖRT ZU</span> · reagiert auf deine Stimme</div>
+    <div style="position: absolute; right: 40px; top: 50px; display: flex; gap: 8px">
+      <button class="ui" type="button" style="font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 14px; padding: 5px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px" onClick="{{toggleTheme}}">{{themeLabel}}</button>
+      <button class="ui" type="button" style="font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 14px; padding: 5px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px" onClick="{{toggleMic}}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round"><rect x="4" y="1" width="4" height="6.5" rx="2"></rect><path d="M2 5.8a4 4 0 0 0 8 0M6 9.8v1.4"></path></svg>{{micLabel}}</button>
+    </div>
+    <div style="position: absolute; left: 440px; top: 58px; width: 560px; height: 72px; box-sizing: border-box; border-radius: 36px; background: var(--glass); backdrop-filter: blur(28px) saturate(1.5); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,0.18); display: flex; align-items: center; gap: 16px; padding: 0 28px 0 20px; transform: scale(calc(1 + var(--lvl) * 0.012))">
+      <div style="position: absolute; left: 48px; right: 48px; top: -1px; height: 1px; background: var(--acc); opacity: calc(var(--lvl) * 0.9)"></div>
+      <canvas ref="{{setPill}}" width="120" height="44" style="flex: none; width: 120px; height: 44px"></canvas>
+      <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+        <div style="font-size: 12px; font-weight: 500; letter-spacing: 0.2px; color: var(--acc)">Lotse hört zu</div>
+        <div style="font-size: 18px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{heard}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arbeitet: regelmäßige Sonar-Pings laufen durchs Wasser -->
+  <div style="position: absolute; left: 40px; top: 536px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; color: var(--muted)">ARBEITET</div>
+  <div style="position: absolute; left: 40px; top: 560px; width: 440px; height: 300px; border-radius: 16px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-sizing: border-box">
+    <canvas ref="{{setW}}" width="438" height="298" style="position: absolute; left: 0; top: 0; width: 438px; height: 298px"></canvas>
+    <div style="position: absolute; left: 0; top: 0; width: 438px; height: 24px; background: var(--bar)"></div>
+    <div style="position: absolute; left: 149px; top: 0; width: 140px; height: 24px; background: #000; border-radius: 0 0 11px 11px"></div>
+    <div style="position: absolute; left: 49px; top: 40px; width: 340px; height: 52px; box-sizing: border-box; border-radius: 26px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.5); border: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 20px 0 16px">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex: none; fill: none; stroke: var(--acc); stroke-width: 1.2; stroke-linecap: round"><path d="M11 4v9"></path><path d="M6 15a6 3 0 0 0 10 0" opacity="0.7"></path><path d="M3 17a9 4 0 0 0 16 0" opacity="0.35"></path><circle cx="11" cy="13" r="1.6" style="fill: var(--acc); stroke: none"></circle></svg>
+      <div style="font-size: 15px">Suche in Mail …</div>
+      <div style="margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums">2 von 3</div>
+    </div>
+  </div>
+
+  <!-- Antwort: Grund vermessen, Lot ruht -->
+  <div style="position: absolute; left: 500px; top: 536px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; color: var(--muted)">ANTWORT</div>
+  <div style="position: absolute; left: 500px; top: 560px; width: 440px; height: 300px; border-radius: 16px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-sizing: border-box">
+    <canvas ref="{{setA}}" width="438" height="298" style="position: absolute; left: 0; top: 0; width: 438px; height: 298px"></canvas>
+    <div style="position: absolute; left: 0; top: 0; width: 438px; height: 24px; background: var(--bar)"></div>
+    <div style="position: absolute; left: 149px; top: 0; width: 140px; height: 24px; background: #000; border-radius: 0 0 11px 11px"></div>
+    <div style="position: absolute; left: 29px; top: 40px; width: 380px; box-sizing: border-box; border-radius: 20px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.5); border: 1px solid var(--line); padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted)">
+        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" style="fill: none; stroke: var(--acc); stroke-width: 1.1; stroke-linecap: round"><path d="M1 9 L4 6 L7 8 L10 4 L13 7 L15 6" opacity="0.7"></path><circle cx="10" cy="4" r="1.5" style="fill: var(--acc); stroke: none"></circle></svg>
+        <span style="font-weight: 500">Lotse</span><span style="margin-left: auto">Mail · Belege</span>
+      </div>
+      <div style="font-size: 15px; line-height: 21px">Die Rechnung liegt in Mail im Ordner „Belege“. Ich hab sie dir markiert.</div>
+    </div>
+  </div>
+
+  <!-- Rückfrage: Lot steht still, ein Amber-Ping blinkt -->
+  <div style="position: absolute; left: 960px; top: 536px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; color: var(--muted)">RÜCKFRAGE</div>
+  <div style="position: absolute; left: 960px; top: 560px; width: 440px; height: 300px; border-radius: 16px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-sizing: border-box">
+    <canvas ref="{{setC}}" width="438" height="298" style="position: absolute; left: 0; top: 0; width: 438px; height: 298px"></canvas>
+    <div style="position: absolute; left: 0; top: 0; width: 438px; height: 24px; background: var(--bar)"></div>
+    <div style="position: absolute; left: 149px; top: 0; width: 140px; height: 24px; background: #000; border-radius: 0 0 11px 11px"></div>
+    <div style="position: absolute; left: 29px; top: 40px; width: 380px; box-sizing: border-box; border-radius: 20px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.5); border: 1px solid var(--line); padding: 14px 20px 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="flex: none; width: 30px; height: 30px; border-radius: 15px; border: 1px solid var(--amb); display: flex; align-items: center; justify-content: center">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="fill: none; stroke: var(--amb); stroke-width: 1.4; stroke-linejoin: round"><rect x="2" y="3.5" width="12" height="9" rx="2"></rect><path d="M2.6 4.6 L8 8.6 L13.4 4.6"></path></svg>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: 15px; font-weight: 600">Mail an Jana senden?</div>
+          <div style="font-size: 13px; color: var(--muted)">Klick auf „Senden“ in Mail</div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); padding-top: 11px; border-top: 1px solid var(--line)">
+        <span style="border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--fg); background: var(--key)">⌥</span><span>halten und „ja“ sagen</span><span>·</span>
+        <span style="border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--fg); background: var(--key)">esc</span><span>abbrechen</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900},"theme":{"editor":"enum","options":["dunkel","hell"],"default":"dunkel"}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { heard: '…', micLabel: 'Mikrofon', theme: null };
+    this.words = ['Zeig', 'mir,', 'wo', 'Janas', 'Rechnung', 'liegt'];
+    this.lvl = 0; this.kick = 0; this.R = []; this.RW = []; this.nextW = 0; this.hist = new Float32Array(240); this.hi = 0;
+    this.setRoot = (el) => { this.root = el; if (el) this.syncTheme(true); };
+    this.setHero = (el) => { this.cH = el; };
+    this.setPill = (el) => { this.cP = el; };
+    this.setW = (el) => { this.cW = el; };
+    this.setA = (el) => { this.cA = el; };
+    this.setC = (el) => { this.cC = el; };
+    this.toggleMic = () => { this.mic(); };
+    this.toggleTheme = () => { this.setState({ theme: this.dark ? 'hell' : 'dunkel' }); };
+    // Hört zu: Höhenprofil = Pegelverlauf, scrollt vom Lot (Mitte) nach links; dazu Pings und ein feines V
+    this.fxH = (p, t) => {
+      const rg = Math.exp(-Math.pow((p.Z - 7) / 3.2, 2));
+      let y = this.rings(this.R, 7, p, t), v = 0;
+      if (p.u < 0) {
+        v = this.hist[(this.hi - Math.floor(-p.u / 1.15 * 239) + 240) % 240];
+        y += v * 0.85 * rg * (0.8 + 0.4 * p.s);
+        if (v * rg * 0.55 > p.g) p.g = v * rg * 0.55;
+        const vx = Math.abs(Math.abs(p.Z - 7) + p.X * 0.45);
+        if (vx < 0.2 && p.X > -7) p.g = Math.max(p.g, 0.45 * (1 + p.X / 7));
+      }
+      return y;
+    };
+    this.fxW = (p, t) => this.rings(this.RW, 4, p, t) + this.ter(p) * Math.exp(-Math.pow((p.Z - 3.6) / 1.6, 2));
+    this.fxA = (p) => this.ter(p) * Math.exp(-Math.pow((p.Z - 3.6) / 1.6, 2));
+    this.fxC = (p) => {
+      const w = Math.exp(-(p.X * p.X) / 1.2 - Math.pow((p.Z - 3.6) / 1.4, 2));
+      if (w * this.bl > p.g) p.g = w * this.bl;
+      return this.fxA(p);
+    };
+    // Sprechkurve: Silben 120–250 ms, Wortpausen, lange Satzpause, Loop
+    const syl = [1, 1, 1, 2, 2, 1]; let t = 500; this.syl = [];
+    syl.forEach((n, w) => { for (let k = 0; k < n; k++) { const d = 120 + Math.random() * 130; this.syl.push({ t, d, p: 0.5 + Math.random() * 0.5, w }); t += d + (k < n - 1 ? 25 : 70 + Math.random() * 110); } });
+    this.loop = t + 1900;
+  }
+  get dark() { return (this.state.theme || this.props.theme || 'dunkel') !== 'hell'; }
+  renderVals() {
+    return { setRoot: this.setRoot, setHero: this.setHero, setPill: this.setPill, setW: this.setW, setA: this.setA, setC: this.setC, heard: this.state.heard, micLabel: this.state.micLabel, toggleMic: this.toggleMic, themeLabel: this.dark ? 'Hell' : 'Dunkel', toggleTheme: this.toggleTheme };
+  }
+  syncTheme(force) {
+    const dark = this.dark;
+    if (!this.root || (!force && dark === this.th)) return;
+    this.th = dark;
+    const v = dark
+      ? { page: '#05070B', bg: '#030509', fg: '#F2F5F9', muted: '#97A1AE', glass: 'rgba(18,22,30,0.66)', line: 'rgba(255,255,255,0.10)', bar: 'rgba(255,255,255,0.05)', acc: '#A6E8D0', amb: '#FFB54D', key: 'rgba(255,255,255,0.08)' }
+      : { page: '#F4F5F7', bg: '#FCFCFD', fg: '#0E1116', muted: '#5A616B', glass: 'rgba(255,255,255,0.74)', line: 'rgba(12,20,36,0.10)', bar: 'rgba(255,255,255,0.72)', acc: '#1C6A4E', amb: '#9A5200', key: '#FFFFFF' };
+    for (const k in v) this.root.style.setProperty('--' + k, v[k]);
+    this.pl = dark
+      ? { dot: '214,230,255', warm: '255,198,150', acc: '160,232,206', amb: '255,181,77', core: '255,255,255' }
+      : { dot: '18,34,60', warm: '170,92,24', acc: '22,104,76', amb: '176,96,8', core: '10,20,40' };
+  }
+  componentDidMount() {
+    this.syncTheme(true);
+    this.H = this.mk(this.cH, 9000, 232, 70, 140);
+    this.W = this.mk(this.cW, 1300, 186, 28, 30);
+    this.A = this.mk(this.cA, 1300, 186, 28, 30);
+    this.C = this.mk(this.cC, 1300, 186, 28, 30);
+    this.P = this.prep(this.cP);
+    this.t0 = performance.now();
+    this.tickB = (now) => this.tick(now);
+    this.raf = requestAnimationFrame(this.tickB);
+  }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.mt); this.stopMic(); }
+  prep(c) {
+    const d = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth || +c.getAttribute('width'), h = c.clientHeight || +c.getAttribute('height');
+    c.width = w * d; c.height = h * d;
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    return { c, x, w, h };
+  }
+  mk(c, n, hy, cv, sky) {
+    const F = this.prep(c), span = F.h + 30 - hy;
+    Object.assign(F, { hy, cv, f: span * 1.4, P: [], S: [] });
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2.3 - 1.15, Z = F.f / (Math.pow(Math.random(), 2.4) * span + 1);
+      F.P.push({ u, Z, X: u * (F.w / 2) * Z / F.f, s: Math.random(), k: Math.random() < 0.03 ? 1 : 0, g: 0 });
+    }
+    F.P.sort((a, b) => a.k - b.k);
+    for (let i = 0; i < sky; i++) F.S.push({ x: Math.random() * F.w, y: 30 + Math.random() * (hy - 40), s: Math.random() });
+    return F;
+  }
+  // Punktmeer in Perspektive; fx hebt Punkte (Y) und lässt sie leuchten (p.g)
+  sea(F, t, fx, gc) {
+    const { x, w, h, hy, f, P } = F, cx = w / 2, pl = this.pl, dark = this.dark;
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h);
+    x.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+    x.fillStyle = 'rgb(' + pl.dot + ')';
+    for (const s of F.S) { x.globalAlpha = (0.12 + 0.4 * s.s) * (0.65 + 0.35 * Math.sin(t * 0.0017 + s.s * 40)); const r = 0.6 + s.s * 1.1; x.fillRect(s.x, s.y, r, r); }
+    let col = pl.dot;
+    for (const p of P) {
+      p.g *= 0.94;
+      const Y = 0.045 * Math.sin(p.X * 1.6 + p.Z * 0.7 - t * 0.0009 + p.s) + 0.03 * Math.sin(p.Z * 0.4 - t * 0.0005) + (fx ? fx(p, t) : 0);
+      p.x = cx + p.u * cx; p.y = hy + (1 - Y) * f / p.Z + p.u * p.u * F.cv;
+      p.v = p.y > hy - 30 && p.y < h + 4 && p.x > -4 && p.x < w + 4;
+      if (!p.v) continue;
+      const near = Math.min(1, 2.4 / p.Z), hz = Math.min(1, Math.max(0, (p.y - hy + 6) / 24));
+      const a = (0.22 + 0.7 * p.s * p.s) * (0.5 + 0.5 * near) * (0.65 + 0.5 * Math.exp(-p.u * p.u * 3)) * hz, r = 0.6 + 1.3 * near * (0.3 + p.s);
+      const c = p.k ? pl.warm : pl.dot; if (c !== col) { col = c; x.fillStyle = 'rgb(' + c + ')'; }
+      x.globalAlpha = a;
+      if (r < 1.5 || !dark) x.fillRect(p.x - r / 2, p.y - r / 2, r, r);
+      else { x.beginPath(); x.arc(p.x, p.y, r / 2, 0, 6.283); x.fill(); x.globalAlpha = a * 0.12; x.beginPath(); x.arc(p.x, p.y, r * 1.7, 0, 6.283); x.fill(); }
+    }
+    x.fillStyle = 'rgb(' + (gc || pl.acc) + ')';
+    for (const p of P) {
+      if (!p.v || p.g < 0.04) continue;
+      const r = (1 + 1.4 * Math.min(1, 3 / p.Z + 0.2)) * (0.7 + p.g * 0.6);
+      x.globalAlpha = Math.min(1, p.g); x.fillRect(p.x - r / 2, p.y - r / 2, r, r);
+      if (dark) { x.globalAlpha = p.g * 0.16; x.beginPath(); x.arc(p.x, p.y, r * 2.2, 0, 6.283); x.fill(); }
+    }
+    x.globalAlpha = 1;
+  }
+  // Leitstern mit feinem Lens-Flare
+  star(F, x0, y0, k, c) {
+    const x = F.x, dark = this.dark, R = 16 + 26 * k;
+    x.globalAlpha = 1; x.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+    const g = x.createRadialGradient(x0, y0, 0, x0, y0, R);
+    g.addColorStop(0, 'rgba(' + c + ',' + (dark ? 0.5 : 0.16) * k + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    x.fillStyle = g; x.fillRect(x0 - R, y0 - R, 2 * R, 2 * R);
+    [[0, 60 + 120 * k, 0.9], [1.5708, 22 + 46 * k, 0.6], [0.785, 9 + 14 * k, 0.35], [-0.785, 9 + 14 * k, 0.35]].forEach(([an, L, o]) => {
+      x.save(); x.translate(x0, y0); x.rotate(an);
+      const lg = x.createLinearGradient(-L, 0, L, 0);
+      lg.addColorStop(0, 'rgba(' + c + ',0)'); lg.addColorStop(0.5, 'rgba(' + c + ',' + o * Math.min(1, 0.3 + k) + ')'); lg.addColorStop(1, 'rgba(' + c + ',0)');
+      x.fillStyle = lg; x.fillRect(-L, -0.5, 2 * L, 1); x.restore();
+    });
+    x.fillStyle = 'rgb(' + (dark ? this.pl.core : c) + ')'; x.beginPath(); x.arc(x0, y0, 1.4 + 1.3 * k, 0, 6.283); x.fill();
+  }
+  // Ringwellen auf der Wasserebene (Weltkoordinaten), Stärke = Silbenspitze
+  // eingefrorenes Grundprofil für die Kacheln
+  ter(p) { return p.u < 0 ? 0.4 + 0.3 * Math.sin(p.u * 7 + 1) + 0.18 * Math.sin(p.u * 19) : 0.02; }
+  rings(R, zc, p, t) {
+    const d = Math.hypot(p.X, p.Z - zc); let y = 0;
+    for (const r of R) {
+      const rad = (t - r.t0) * r.v, e = d - rad;
+      if (e > 1 || e < -1) continue;
+      const a = r.p * (1 - rad / r.m) * Math.exp(-e * e * 5);
+      y += a * 0.28 * Math.cos(e * 6);
+      if (a * 1.3 > p.g) p.g = Math.min(1, a * 1.3);
+    }
+    return y;
+  }
+  voice(t) {
+    let raw = 0.015, on = 0;
+    if (this.an) {
+      this.an.getFloatTimeDomainData(this.buf);
+      let s = 0; for (let i = 0; i < this.buf.length; i++) s += this.buf[i] * this.buf[i];
+      raw = Math.min(1, Math.sqrt(s / this.buf.length) * 6);
+      if (raw > 0.22 && !this.up) { this.up = true; on = Math.min(1, raw * 1.3); } else if (raw < 0.12) this.up = false;
+      this.say(6);
+    } else {
+      const m = t % this.loop; let w = -1;
+      for (const s of this.syl) {
+        if (m < s.t) break;
+        w = s.w;
+        if (m < s.t + s.d) { raw = s.p * Math.pow(Math.sin(Math.PI * (m - s.t) / s.d), 0.7) * (0.9 + 0.1 * Math.sin(t / 21)); if (this.cur !== s) { this.cur = s; on = s.p; } }
+      }
+      this.say(w + 1);
+    }
+    this.lvl += (raw - this.lvl) * (raw > this.lvl ? 0.5 : 0.12);
+    this.root.style.setProperty('--lvl', this.lvl.toFixed(3));
+    return on;
+  }
+  say(n) { if (n !== this.n) { this.n = n; this.setState({ heard: n ? this.words.slice(0, n).join(' ') : '…' }); } }
+  async mic() {
+    if (this.stream) { this.stopMic(); this.setState({ micLabel: 'Mikrofon' }); return; }
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (this.dead) { st.getTracks().forEach((k) => k.stop()); return; }
+      this.stream = st; this.ac = new (window.AudioContext || window.webkitAudioContext)();
+      this.an = this.ac.createAnalyser(); this.an.fftSize = 1024;
+      this.ac.createMediaStreamSource(st).connect(this.an);
+      this.buf = new Float32Array(this.an.fftSize);
+      this.setState({ micLabel: 'Mikrofon an' });
+    } catch (e) {
+      this.setState({ micLabel: 'Nicht erlaubt – Simulation läuft' });
+      clearTimeout(this.mt); this.mt = setTimeout(() => this.setState({ micLabel: 'Mikrofon' }), 2600);
+    }
+  }
+  stopMic() {
+    if (this.stream) this.stream.getTracks().forEach((k) => k.stop());
+    if (this.ac) this.ac.close();
+    this.stream = this.ac = this.an = null; this.n = -1;
+  }
+  tick(now) {
+    this.raf = requestAnimationFrame(this.tickB);
+    const t = now - this.t0, pl = this.pl;
+    this.syncTheme(false);
+    const on = this.voice(t);
+    if (on > 0.7) { this.R.push({ t0: t, p: on * 0.55, v: 0.003, m: 3.5 + on * 3 }); }
+    if (on) { this.kick = Math.min(1, this.kick + on * 0.6); }
+    this.kick *= 0.92;
+    this.hi = (this.hi + 1) % 240; this.hist[this.hi] = this.lvl;
+    this.R = this.R.filter((r) => (t - r.t0) * r.v < r.m);
+    this.sea(this.H, t, this.fxH);
+    this.beam(this.H, 720, 232, 0.18 + this.lvl * 0.4);
+    this.star(this.H, 720, 228, 0.35 + this.lvl * 0.55 + this.kick * 0.5, pl.acc);
+    // Arbeitet: alle 1,6 s ein Ping
+    if (t > this.nextW) { this.RW.push({ t0: t, p: 0.7, v: 0.0024, m: 5 }); this.nextW = t + 1600; }
+    this.RW = this.RW.filter((r) => (t - r.t0) * r.v < r.m);
+    this.sea(this.W, t, this.fxW);
+    this.beam(this.W, 219, 186, 0.2);
+    this.star(this.W, 219, 182, 0.35 + 0.5 * Math.max(0, 1 - (t % 1600) / 500), pl.acc);
+    this.sea(this.A, t, this.fxA);
+    this.star(this.A, 219, 182, 0.3, pl.acc);
+    this.bl = Math.pow(Math.max(0, Math.sin(t * 0.0045)), 4);
+    this.sea(this.C, t, this.fxC, pl.amb);
+    this.beam(this.C, 219, 186, 0.12);
+    this.star(this.C, 219, 182, 0.3 + 0.7 * this.bl, pl.amb);
+    this.trace();
+  }
+  // Lotstrahl: feine senkrechte Linie unter dem Leitstern
+  beam(F, x0, y0, a) {
+    const x = F.x, g = x.createLinearGradient(0, y0, 0, F.h);
+    g.addColorStop(0, 'rgba(' + this.pl.acc + ',' + a + ')'); g.addColorStop(1, 'rgba(' + this.pl.acc + ',0)');
+    x.globalAlpha = 1; x.fillStyle = g; x.fillRect(x0 - 0.5, y0, 1, F.h - y0);
+  }
+  // Echospur in der Insel: Punktprofil scrollt nach links, Kopf rechts mit Ping und feinem V
+  trace() {
+    const { x, w, h } = this.P, l = this.lvl, dark = this.dark, hx = w - 10, c = this.pl.acc;
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h);
+    x.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+    x.fillStyle = 'rgb(' + c + ')';
+    for (let i = 0; i < 52; i++) {
+      const v = this.hist[(this.hi - i * 2 + 240) % 240], px = hx - i * 2, y = h - 7 - v * (h - 14), fd = 1 - i / 52;
+      x.globalAlpha = (0.3 + 0.7 * v) * fd; x.fillRect(px - 0.8, y - 0.8, 1.6, 1.6);
+      x.globalAlpha = 0.25 * fd; x.fillRect(px - 0.5, y + 4, 1, 1);
+      if (i % 3 === 0) { x.globalAlpha = 0.1 * fd; x.fillRect(px - 0.5, h / 2 - i * 0.28 - 0.5, 1, 1); x.fillRect(px - 0.5, h / 2 + i * 0.28 - 0.5, 1, 1); }
+    }
+    x.globalAlpha = 0.25 + 0.5 * l; x.fillRect(hx - 0.5, 3, 1, h - 6);
+    const hy = h - 7 - l * (h - 14), g = x.createRadialGradient(hx, hy, 0, hx, hy, 6 + this.kick * 10);
+    g.addColorStop(0, 'rgba(' + c + ',' + (0.3 + 0.6 * this.kick) + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    x.globalAlpha = 1; x.fillStyle = g; x.fillRect(hx - 18, hy - 18, 36, 36);
+    x.fillStyle = 'rgb(' + (dark ? this.pl.core : c) + ')'; x.beginPath(); x.arc(hx, hy, 1.6 + l, 0, 6.283); x.fill();
+  }
+}
+</script>
+</body>
+</html>
