@@ -23,6 +23,25 @@ public enum ProcessScan {
         return out
     }
 
+    /// Terminal des Prozesses (`/dev/ttys012`) oder nil (keins, Prozess weg).
+    public static func tty(of pid: Int32) -> String? {
+        guard pid > 0, let info = bsdInfo(pid) else { return nil }
+        let dev = dev_t(bitPattern: info.e_tdev)
+        guard dev != 0, dev != -1, let name = devname(dev, S_IFCHR) else { return nil }
+        let tty = "/dev/" + String(cString: name)
+        return SessionLocation.validTTY(tty) ? tty : nil
+    }
+
+    /// Umgebung eines eigenen Prozesses (`KERN_PROCARGS2`); nil, wenn sie sich nicht lesen lässt.
+    public static func environment(of pid: Int32) -> [String: String]? {
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size = 0
+        guard pid > 0, sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0 else { return nil }
+        return parseProcArgs(Array(buffer.prefix(size)))?.environment
+    }
+
     // MARK: libproc
 
     static func bsdInfo(_ pid: Int32) -> proc_bsdinfo? {
@@ -38,10 +57,11 @@ public enum ProcessScan {
         guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
         var buffer = [UInt8](repeating: 0, count: size)
         guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0 else { return nil }
-        return parseProcArgs(Array(buffer.prefix(size)))
+        return parseProcArgs(Array(buffer.prefix(size))).map { ($0.executable, $0.argv) }
     }
 
-    static func parseProcArgs(_ bytes: [UInt8]) -> (executable: String, argv: [String])? {
+    /// argc, Pfad, Füllnullen, argv, dann die Umgebung (`NAME=wert`, bis zu einem leeren Eintrag).
+    static func parseProcArgs(_ bytes: [UInt8]) -> (executable: String, argv: [String], environment: [String: String])? {
         guard bytes.count > 4 else { return nil }
         let argc = Int(bytes[0]) | Int(bytes[1]) << 8 | Int(bytes[2]) << 16 | Int(bytes[3]) << 24
         guard argc > 0, argc < 4096 else { return nil }
@@ -56,6 +76,16 @@ public enum ProcessScan {
             argv.append(String(decoding: bytes[i..<end], as: UTF8.self))
             i = end + 1
         }
-        return argv.isEmpty ? nil : (exe, argv)
+        var environment: [String: String] = [:]
+        while i < bytes.count, environment.count < 4096 {
+            let end = bytes[i...].firstIndex(of: 0) ?? bytes.count
+            guard end > i else { break }
+            let entry = String(decoding: bytes[i..<end], as: UTF8.self)
+            if let eq = entry.firstIndex(of: "="), eq != entry.startIndex, environment[String(entry[..<eq])] == nil {
+                environment[String(entry[..<eq])] = String(entry[entry.index(after: eq)...])
+            }
+            i = end + 1
+        }
+        return argv.isEmpty ? nil : (exe, argv, environment)
     }
 }

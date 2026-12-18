@@ -3,9 +3,10 @@ import os
 
 /// Unix-Socket für `Lotse notify` (Design-Nachtrag Meldungen): `~/.lotse/state/notify.sock`, Ordner 0700, Socket 0600, nur
 /// Gegenstellen mit derselben Nutzer-ID (`getpeereid`). Je Verbindung eine JSON-Zeile (`title`, `text`, `priority`, `source`,
-/// `url`; höchstens `maxBytes`), Antwort `{"ok":true}` oder `{"error":"…"}`. Nie ein TCP-Port. Dieselbe Zeile als
-/// `{"session": {…}}` ist eine Sitzungsmeldung von `Lotse session` (Design-Nachtrag Sitzungen). Ist eine Art abgeschaltet
-/// (Closure nil), antwortet der Server mit einem Fehler.
+/// `url`; höchstens `maxBytes`), Antwort `{"ok":true}` oder `{"error":"…"}`. Nie ein TCP-Port. Eine Zeile `{"claude": {…}}` ist
+/// ein Hook-Ereignis von Claude Code (`Lotse hook claude`, Design-Nachtrag Leitstelle, höchstens `maxClaudeBytes`); hält der
+/// Hook (`hold`), bleibt die Verbindung offen und die Antwort kommt später über den `ClaudeResponder`. Ist eine Art
+/// abgeschaltet (Closure nil), antwortet der Server mit einem Fehler.
 public final class NoticeSocketServer: @unchecked Sendable {
     public enum Failure: Error, Equatable {
         case pathTooLong
@@ -17,11 +18,12 @@ public final class NoticeSocketServer: @unchecked Sendable {
     }
 
     public static let maxBytes = 16 * 1024
+    public static let maxClaudeBytes = 160 * 1024
     public static func path(in home: LotseHome) -> URL { home.stateDirectory.appendingPathComponent("notify.sock") }
 
     private let path: URL
     private let onNotice: (@Sendable (Notice.Draft) -> Void)?
-    private let onSession: (@Sendable (SessionReport) -> Void)?
+    private let onClaude: (@Sendable (ClaudeHookEvent, ClaudeResponder?) -> Void)?
     private let lock = NSLock()
     private var fd: Int32 = -1
     private var source: DispatchSourceRead?
@@ -30,10 +32,12 @@ public final class NoticeSocketServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.hauss.lotse.notify")
     private static let log = Logger(subsystem: "dev.hauss.lotse", category: "notices")
 
-    public init(path: URL, onNotice: (@Sendable (Notice.Draft) -> Void)?, onSession: (@Sendable (SessionReport) -> Void)? = nil) {
+    /// `onClaude` bekommt bei einem haltenden Hook den `ClaudeResponder`, sonst nil (die Antwort `{"ok":true}` ist dann schon raus).
+    public init(path: URL, onNotice: (@Sendable (Notice.Draft) -> Void)?,
+                onClaude: (@Sendable (ClaudeHookEvent, ClaudeResponder?) -> Void)? = nil) {
         self.path = path
         self.onNotice = onNotice
-        self.onSession = onSession
+        self.onClaude = onClaude
     }
 
     /// `sockaddr_un` für den Pfad; nil, wenn er nicht hineinpasst.
@@ -118,7 +122,8 @@ public final class NoticeSocketServer: @unchecked Sendable {
     deinit { stop() }
 
     private func serve(_ c: Int32) {
-        defer { close(c) }
+        var keep = false
+        defer { if !keep { close(c) } }
         var one: Int32 = 1
         setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
         var tv = timeval(tv_sec: 2, tv_usec: 0)
@@ -135,31 +140,39 @@ public final class NoticeSocketServer: @unchecked Sendable {
             let n = read(c, &buf, buf.count)
             guard n > 0 else { break }
             data.append(contentsOf: buf[..<n])
-            if data.count > Self.maxBytes { reply(#"{"error":"too large"}"#); return }
+            if data.count > Self.maxClaudeBytes { reply(#"{"error":"too large"}"#); return }
         }
         guard !data.isEmpty else { return } // Probe („läuft Lotse?“) oder abgebrochen: keine Antwort
         let line = data.split(separator: 10, maxSplits: 1, omittingEmptySubsequences: false).first ?? Data()
         switch Self.message(Data(line)) {
         case .success(.notice(let draft)):
+            guard line.count <= Self.maxBytes else { reply(#"{"error":"too large"}"#); return }
             guard let onNotice else { reply(#"{"error":"notices are turned off in Lotse"}"#); return }
             onNotice(draft)
             reply(#"{"ok":true}"#)
-        case .success(.session(let report)):
-            guard let onSession else { reply(#"{"error":"agent sessions are turned off in Lotse"}"#); return }
-            onSession(report)
-            reply(#"{"ok":true}"#)
+        case .success(.claude(let event)):
+            guard let onClaude else { reply(#"{"error":"Claude Code sessions are turned off in Lotse"}"#); return }
+            if event.hold {
+                keep = true
+                var forever = timeval(tv_sec: 0, tv_usec: 0)
+                setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &forever, socklen_t(MemoryLayout<timeval>.size))
+                onClaude(event, ClaudeResponder(fd: c))
+            } else {
+                reply(#"{"ok":true}"#)
+                onClaude(event, nil)
+            }
         case .failure(let problem):
             reply(#"{"error":""# + problem.text + #""}"#)
         }
     }
 
-    enum Message: Equatable { case notice(Notice.Draft), session(SessionReport) }
+    enum Message: Equatable { case notice(Notice.Draft), claude(ClaudeHookEvent) }
 
-    /// Meldung oder (mit einzigem Feld `session`) Sitzungsmeldung.
+    /// Meldung oder (mit einzigem Feld `claude`) Hook-Ereignis von Claude Code.
     static func message(_ data: Data) -> Result<Message, Problem> {
-        if case .object(let o)? = try? JSONValue.parse(data), o.keys.contains("session") {
-            guard o.count == 1, let inner = o["session"] else { return .failure(Problem(text: "session must be the only field")) }
-            return SessionReport.parse(inner).map(Message.session)
+        if case .object(let o)? = try? JSONValue.parse(data), o.keys.contains("claude") {
+            guard o.count == 1, let inner = o["claude"] else { return .failure(Problem(text: "claude must be the only field")) }
+            return ClaudeHookEvent.parse(inner).map(Message.claude)
         }
         return parse(data).map(Message.notice)
     }
@@ -205,6 +218,60 @@ public final class NoticeSocketServer: @unchecked Sendable {
     }
 }
 
+/// Die offene Verbindung eines haltenden Hooks (`PermissionRequest` der Hauptsitzung). Genau eine Antwortzeile, dann zu; wird
+/// der Responder freigegeben, ohne zu antworten, schließt die Verbindung (der Hook gibt `{}` aus). Merkt, wenn der Hook vorher
+/// geht (Claude Code hat ihn beendet).
+public final class ClaudeResponder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var fd: Int32
+    private var source: DispatchSourceRead?
+
+    init(fd: Int32) { self.fd = fd }
+
+    public var isOpen: Bool { lock.withLock { fd >= 0 } }
+
+    /// Schreibt die Zeile und schließt; false, wenn die Verbindung schon zu ist.
+    @discardableResult
+    public func reply(_ line: String) -> Bool {
+        let (c, src) = lock.withLock { () -> (Int32, DispatchSourceRead?) in
+            defer { fd = -1; source = nil }
+            return (fd, source)
+        }
+        guard c >= 0 else { return false }
+        let d = Data((line + "\n").utf8)
+        let n = d.withUnsafeBytes { write(c, $0.baseAddress, d.count) }
+        if let src { src.cancel() } else { close(c) }
+        return n == d.count
+    }
+
+    /// Meldet einmal, wenn die Gegenstelle schließt, bevor geantwortet wurde.
+    public func watch(on queue: DispatchQueue, onGone: @escaping @Sendable () -> Void) {
+        lock.withLock {
+            guard fd >= 0, source == nil else { return }
+            let c = fd
+            let src = DispatchSource.makeReadSource(fileDescriptor: c, queue: queue)
+            src.setEventHandler { [weak self] in
+                var buf = [UInt8](repeating: 0, count: 1024)
+                let n = recv(c, &buf, buf.count, MSG_DONTWAIT)
+                guard n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) else { return } // Überzähliges verworfen
+                guard let self, self.lock.withLock({ () -> Bool in
+                    guard self.fd >= 0 else { return false }
+                    self.fd = -1
+                    self.source = nil
+                    return true
+                }) else { return }
+                src.cancel()
+                onGone()
+            }
+            src.setCancelHandler { close(c) }
+            source = src
+            src.resume()
+        }
+    }
+
+    deinit { reply(ClaudeHookReply.release) }
+}
+
 /// Seite von `Lotse notify`: eine Meldung an den laufenden Lotse.
 public enum NoticeSocketClient {
     public enum Result: Equatable, Sendable {
@@ -245,7 +312,11 @@ public enum NoticeSocketClient {
 
     public static func send(_ draft: Notice.Draft, to path: URL) -> Result { send(line: NoticeSocketServer.encode(draft), to: path) }
 
-    public static func send(_ report: SessionReport, to path: URL) -> Result { send(line: report.line, to: path) }
+    /// Für `Lotse hook claude`: Zeile schicken, Antwortzeile lesen (bis `timeout` Sekunden). nil: Lotse läuft nicht oder schweigt.
+    public static func request(_ line: Data, path: URL, timeout: Int) -> String? {
+        let answer = exchange(line, path: path, timeout: timeout)
+        return answer.isEmpty ? nil : answer
+    }
 
     static func send(line: Data, to path: URL) -> Result {
         guard let s = connect(path) else { return .notRunning }

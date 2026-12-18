@@ -45,12 +45,15 @@ import Testing
         #expect(root["model"] == .string("opus"))
         let hooks = try #require(root["hooks"]?.objectValue)
         #expect(hooks["PreToolUse"]?.arrayValue?.count == 1)
-        #expect(hooks["SessionStart"]?.arrayValue?.count == 2)  // herdr bleibt, eigener dazu
-        let notification = try #require(hooks["Notification"]?.arrayValue?.first)
-        #expect(notification["matcher"] == .string("permission_prompt|elicitation_dialog"))
-        let command = try #require(notification["hooks"]?.arrayValue?.first?["command"]?.stringValue)
-        #expect(command == #"[ -x '/Applications/Lotse'\''s.app/Contents/MacOS/Lotse' ] && '/Applications/Lotse'\''s.app/Contents/MacOS/Lotse' session --agent claude --state waiting --pid "$PPID" --hook-input >/dev/null 2>&1 || true # lotse-session-hook"#)
-        #expect(Set(hooks.keys) == ["SessionStart", "PreToolUse", "UserPromptSubmit", "PostToolUse", "Notification", "Stop", "SessionEnd"])
+        #expect(hooks["SessionStart"]?.arrayValue?.count == 2)  // fremder bleibt, eigener dazu
+        let request = try #require(hooks["PermissionRequest"]?.arrayValue?.first?["hooks"]?.arrayValue?.first)
+        #expect(request["command"]?.stringValue == #"if [ -x '/Applications/Lotse'\''s.app/Contents/MacOS/Lotse' ]; then '/Applications/Lotse'\''s.app/Contents/MacOS/Lotse' hook claude --event PermissionRequest 2>/dev/null; else echo '{}'; fi # lotse-session-hook"#)
+        #expect(request["timeout"] == .number(660))
+        let stop = try #require(hooks["Stop"]?.arrayValue?.first?["hooks"]?.arrayValue?.first)
+        #expect(stop["command"]?.stringValue?.hasSuffix("hook claude --event Stop 2>/dev/null; else true; fi # lotse-session-hook") == true)
+        #expect(stop["timeout"] == .number(10))
+        #expect(Set(hooks.keys) == ["SessionStart", "PreToolUse", "UserPromptSubmit", "PermissionRequest", "PostToolUse", "PostToolUseFailure",
+                                    "Stop", "StopFailure", "Interrupt", "SessionEnd"])
 
         // Zweites Einrichten: nichts geändert, keine zweite Sicherung.
         #expect(try f.installer.install(.claude) == .unchanged)
@@ -71,7 +74,19 @@ import Testing
         _ = try moved.install(.claude)
         #expect(moved.state(.claude).status == .on)
         let text = try String(contentsOf: moved.file(.claude), encoding: .utf8)
-        #expect(!text.contains("Lotse'\\''s") && text.components(separatedBy: "lotse-session-hook").count == 7)
+        #expect(!text.contains("Lotse'\\''s") && text.components(separatedBy: "lotse-session-hook").count == 10)
+    }
+
+    /// Alte Einträge (`Lotse session …`, bis 2026-12-18) gelten als veraltet und werden beim Einrichten ersetzt.
+    @Test func oldSessionHooksAreReplaced() throws {
+        let f = try fixture(); defer { try? FileManager.default.removeItem(at: f.root) }
+        let old = #"{"hooks":{"Notification":[{"matcher":"permission_prompt|elicitation_dialog","hooks":[{"type":"command","command":"[ -x '/x/Lotse' ] && '/x/Lotse' session --agent claude --state waiting --pid \"$PPID\" --hook-input >/dev/null 2>&1 || true # lotse-session-hook","timeout":10}]}]}}"#
+        try Data(old.utf8).write(to: f.installer.file(.claude))
+        #expect(f.installer.state(.claude).status == .outdated)
+        _ = try f.installer.install(.claude)
+        let root = try #require(JSONValue.parse(Data(contentsOf: f.installer.file(.claude))).objectValue)
+        #expect(root["hooks"]?.objectValue?["Notification"] == nil)
+        #expect(f.installer.state(.claude).status == .on)
     }
 
     @Test func brokenFilesAreNeverWritten() throws {
@@ -146,18 +161,22 @@ import Testing
         #expect(AgentDetection.userHome(environment: ["HOME": "relativ"]) == account)
     }
 
-    /// Der eingetragene Befehl läuft in sh ohne Fehler, auch wenn Lotse fehlt (ein Hook darf nie scheitern).
+    /// Der eingetragene Befehl läuft in sh ohne Fehler, auch wenn Lotse fehlt (ein Hook darf nie scheitern); `PermissionRequest`
+    /// gibt dann `{}` aus (keine Entscheidung), alle anderen nichts.
     @Test func commandNeverFails() throws {
         let f = try fixture(lotse: "/nirgends/Lotse"); defer { try? FileManager.default.removeItem(at: f.root) }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", f.installer.command(.claude, state: "done")]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = out
-        try p.run()
-        p.waitUntilExit()
-        #expect(p.terminationStatus == 0)
-        #expect(out.fileHandleForReading.readDataToEndOfFile().isEmpty)
+        func run(_ event: String) throws -> (Int32, String) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = ["-c", f.installer.command(.claude, event: event)]
+            let out = Pipe()
+            p.standardOutput = out
+            p.standardError = out
+            try p.run()
+            p.waitUntilExit()
+            return (p.terminationStatus, String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+        }
+        #expect(try run("Stop") == (0, ""))
+        #expect(try run("PermissionRequest") == (0, "{}\n"))
     }
 }

@@ -3,15 +3,11 @@ import LotseCore
 import LotseMac
 import os
 
-/// Meldungen von außen (Design-Nachtrag Meldungen) und Agenten-Sitzungen (Design-Nachtrag Leitstelle): startet und stoppt die
-/// Quellen nach `Settings.notices`/`sessions` (Socket für `Lotse notify` und die Hooks, ntfy), reicht alles durch das
-/// `NoticeCenter` bzw. das `SessionBook` und meldet Neues an die App. Meldungen zu Agenten entstehen aus Zustandswechseln im
-/// Buch. Startet nie einen Zug und ruft nie ein Werkzeug auf.
+/// Meldungen von außen (Design-Nachtrag Meldungen): startet und stoppt die Quellen nach `Settings.notices` (Socket für
+/// `Lotse notify` und die Hooks von Claude Code, ntfy), reicht Meldungen durch das `NoticeCenter` und meldet Neues an die App.
+/// Hook-Ereignisse gehen an die `Leitstelle` (Design-Nachtrag Leitstelle). Startet nie einen Zug und ruft nie ein Werkzeug auf.
 final class NoticeHub {
     let center = NoticeCenter()
-    let sessions = SessionBook()
-    /// Sitzungen geändert (Pills, Menü); auf dem Main Actor.
-    var onSessionsChanged: (() -> Void)?
     /// Neue Meldung zum Zeigen (Insel, Ton, Verlauf).
     var onShow: ((Notice) -> Void)?
     /// Liste geändert (Menü, Punkt in der Menüleiste).
@@ -20,49 +16,30 @@ final class NoticeHub {
     private let home: LotseHome
     private let log = Logger(subsystem: "dev.hauss.lotse", category: "notices")
     private var config = NoticeSettings()
-    private var sessionConfig = SessionSettings()
+    private var sessionsOn = false
     private var configured = false
-    /// Räumt Sitzungen beendeter Prozesse weg.
-    private var pruning: Task<Void, Never>?
     private var ntfy: Task<Void, Never>?
     private var socket: NoticeSocketServer?
-    /// Schalter „Wartet auf dich“/„Ist fertig“, gelesen bei jedem Wechsel (Umschalten ohne Neuverbinden).
-    private let sessionOptions = OSAllocatedUnfairLock(initialState: SessionChange.Options())
+    /// Bekommt die Hook-Ereignisse von Claude Code (beliebiger Thread).
+    private let claude: @Sendable (ClaudeHookEvent, ClaudeResponder?) -> Void
 
-    init(home: LotseHome) { self.home = home }
+    init(home: LotseHome, claude: @escaping @Sendable (ClaudeHookEvent, ClaudeResponder?) -> Void) {
+        self.home = home
+        self.claude = claude
+    }
 
     /// Nach jedem Laden der Einstellungen (wirksamer Stand: ein unbestätigter ntfy-Feed ist hier noch nicht drin).
     func apply(_ notices: NoticeSettings, sessions settings: SessionSettings) {
-        let old = config, oldSessions = sessionConfig
+        let old = config, oldSessions = sessionsOn
         config = notices
-        sessionConfig = settings
-        sessionOptions.withLock { $0 = SessionChange.Options(waiting: notices.agents.waiting, done: notices.agents.done) }
+        sessionsOn = settings.enabled
         defer { configured = true }
-        if pruning == nil {
-            let book = sessions, listed = sessionLister()
-            pruning = Task.detached {
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(30))
-                    book.prune(alive: ProcessScan.isAlive)
-                    listed()
-                }
-            }
-        }
-        if !configured || old.notify.enabled != notices.notify.enabled || oldSessions.hooks != settings.hooks {
+        if !configured || old.notify.enabled != notices.notify.enabled || oldSessions != settings.enabled {
             socket?.stop()
             socket = nil
-            if notices.notify.enabled || settings.hooks {
-                let book = self.sessions, changed = sessionChanger(), listed = sessionLister()
-                let onSession: (@Sendable (SessionReport) -> Void)?
-                if settings.hooks {
-                    onSession = { report in
-                        if let change = book.report(report) { changed(change) } else { listed() }
-                    }
-                } else {
-                    onSession = nil
-                }
+            if notices.notify.enabled || settings.enabled {
                 let server = NoticeSocketServer(path: NoticeSocketServer.path(in: home), onNotice: notices.notify.enabled ? deliverer() : nil,
-                                                onSession: onSession)
+                                                onClaude: settings.enabled ? claude : nil)
                 do {
                     try server.start()
                     socket = server
@@ -85,22 +62,6 @@ final class NoticeHub {
     /// Aus beliebigem Thread: weiter auf den Main Actor.
     private func deliverer() -> @Sendable (Notice.Draft) -> Void {
         { [weak self] draft in Task { @MainActor in self?.submit(draft) } }
-    }
-
-    /// Wechsel einer Sitzung: Meldung nach den Schaltern, dann Liste neu.
-    private func sessionChanger() -> @Sendable (SessionChange) -> Void {
-        let options = sessionOptions
-        return { [weak self] change in
-            let draft = change.notice(options.withLock { $0 })
-            Task { @MainActor in
-                if let draft { self?.submit(draft) }
-                self?.onSessionsChanged?()
-            }
-        }
-    }
-
-    private func sessionLister() -> @Sendable () -> Void {
-        { [weak self] in Task { @MainActor in self?.onSessionsChanged?() } }
     }
 
     /// Auch für die Probe-Meldung aus dem Reiter.
@@ -127,7 +88,6 @@ final class NoticeHub {
     }
 
     func stop() {
-        pruning?.cancel()
         ntfy?.cancel()
         socket?.stop()
         socket = nil

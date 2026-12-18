@@ -10,9 +10,10 @@ public enum HookAgent: String, CaseIterable, Sendable, Identifiable {
 
 /// Hooks für Claude Code einrichten und entfernen. Arbeitet immer auf dem übergebenen Home-Ordner (Tests: Temp-
 /// Ordner), sichert jede fremde Datei vor einer Änderung, ändert nichts, wenn schon alles stimmt, und entfernt nur eigene Einträge
-/// (Marke `lotse-session-hook`). Eine unlesbare oder kaputte Datei wird nie beschrieben.
+/// (Marke `lotse-session-hook`, auch die alten `Lotse session`-Einträge). Eine unlesbare oder kaputte Datei wird nie beschrieben.
 public struct HookInstaller: Sendable {
     public static let marker = "lotse-session-hook"
+    /// Zeitlimit aller Hooks außer `PermissionRequest` (der hält bis `ClaudeHookCommand.hookTimeout`).
     public static let timeout = 10
 
     public enum Status: Equatable, Sendable {
@@ -66,19 +67,20 @@ public struct HookInstaller: Sendable {
 
     public func file(_ agent: HookAgent) -> URL { configDirectory(agent).appendingPathComponent("settings.json") }
 
-    /// Ereignis → (Matcher, Zustand).
-    static func events(_ agent: HookAgent) -> [(event: String, matcher: String?, state: String)] {
-        [("SessionStart", nil, "idle"), ("UserPromptSubmit", nil, "working"), ("PostToolUse", nil, "working"),
-         ("Notification", "permission_prompt|elicitation_dialog", "waiting"), ("Stop", nil, "done"), ("SessionEnd", nil, "ended")]
+    /// Ereignisse mit Zeitlimit (Design-Nachtrag Leitstelle, Abschnitt 2).
+    static func events(_ agent: HookAgent) -> [(event: String, timeout: Int)] {
+        ClaudeHookEvent.Name.allCases.map { ($0.rawValue, $0 == .permissionRequest ? ClaudeHookCommand.hookTimeout : timeout) }
     }
 
     /// Einfache Anführungszeichen für POSIX-sh.
     static func shellQuoted(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
-    /// Befehl für ein Ereignis: läuft nie fehl, schreibt nichts (Exit 2 hieße bei `Stop` „weiterarbeiten“); `$PPID` ist der Agent.
-    public func command(_ agent: HookAgent, state: String) -> String {
+    /// Befehl für ein Ereignis: läuft nie fehl (Exit 2 hieße bei `Stop` „weiterarbeiten“); stdout ist nur die Antwort von Lotse,
+    /// stderr geht weg. Fehlt Lotse, gibt `PermissionRequest` `{}` aus (keine Entscheidung).
+    public func command(_ agent: HookAgent, event: String) -> String {
         let bin = Self.shellQuoted(lotse)
-        return "[ -x \(bin) ] && \(bin) session --agent \(agent.rawValue) --state \(state) --pid \"$PPID\" --hook-input >/dev/null 2>&1 || true # \(Self.marker)"
+        let fallback = event == ClaudeHookEvent.Name.permissionRequest.rawValue ? "echo '{}'" : "true"
+        return "if [ -x \(bin) ]; then \(bin) hook claude --event \(event) 2>/dev/null; else \(fallback); fi # \(Self.marker)"
     }
 
     // MARK: Status
@@ -91,7 +93,7 @@ public struct HookInstaller: Sendable {
         case .failure(let e): status = .broken(e.localized)
         case .success(let root):
             let ours = Self.ownCommands(root)
-            let wanted = Set(Self.events(agent).map { "\($0.event)|\($0.matcher ?? "")|\(command(agent, state: $0.state))" })
+            let wanted = Set(Self.events(agent).map { "\($0.event)||\(command(agent, event: $0.event))|\($0.timeout)" })
             status = ours.isEmpty ? .off : (ours == wanted ? .on : .outdated)
         }
         return State(agent: agent, status: status, file: f, notes: [])
@@ -108,10 +110,9 @@ public struct HookInstaller: Sendable {
         var next = Self.removingOwn(root)
         var hooks = next["hooks"]?.objectValue ?? [:]
         for e in Self.events(agent) {
-            var group: [String: JSONValue] = ["hooks": .array([.object([
-                "type": .string("command"), "command": .string(command(agent, state: e.state)), "timeout": .number(Double(Self.timeout)),
+            let group: [String: JSONValue] = ["hooks": .array([.object([
+                "type": .string("command"), "command": .string(command(agent, event: e.event)), "timeout": .number(Double(e.timeout)),
             ])])]
-            if let m = e.matcher { group["matcher"] = .string(m) }
             hooks[e.event] = .array((hooks[e.event]?.arrayValue ?? []) + [.object(group)])
         }
         next["hooks"] = .object(hooks)
@@ -133,7 +134,10 @@ public struct HookInstaller: Sendable {
         for (event, groups) in root["hooks"]?.objectValue ?? [:] {
             for g in groups.arrayValue ?? [] {
                 for h in g["hooks"]?.arrayValue ?? [] {
-                    if let c = h["command"]?.stringValue, c.contains(marker) { out.insert("\(event)|\(g["matcher"]?.stringValue ?? "")|\(c)") }
+                    if let c = h["command"]?.stringValue, c.contains(marker) {
+                        let t = h["timeout"]?.doubleValue.map { String(Int($0)) } ?? ""
+                        out.insert("\(event)|\(g["matcher"]?.stringValue ?? "")|\(c)|\(t)")
+                    }
                 }
             }
         }

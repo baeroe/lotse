@@ -111,10 +111,10 @@ public struct NoticesTab: View {
         Binding(get: { get(model.sessions) }, set: { v in Task { await model.updateSessions { set(&$0, v) } } })
     }
 
-    /// Abschnitt „Agenten“ (Design-Nachtrag Sitzungen): Quellen der Sitzungen, Meldungen bei Warten/Fertig, Pills, Hooks je Agent.
+    /// Abschnitt „Agenten“ (Design-Nachtrag Leitstelle): Sitzungen an/aus, Hooks für Claude Code einrichten.
     private var agentsSection: some View {
         Section {
-            Toggle(L("Hooks von Agenten annehmen"), isOn: sessionToggle({ $0.hooks }, { $0.hooks = $1 }))
+            Toggle(L("Claude-Code-Sitzungen"), isOn: sessionToggle({ $0.enabled }, { $0.enabled = $1 }))
             if model.hookStates.isEmpty {
                 Text(L("Claude Code nicht gefunden.")).foregroundStyle(.secondary)
             }
@@ -139,13 +139,13 @@ public struct NoticesTab: View {
                 }
             }
         } header: {
-            Text(L("Agenten erkennen"))
+            Text(L("Claude Code"))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(model.hookStates.flatMap(\.notes), id: \.message) { Text($0.localized).foregroundStyle(.secondary) }
                 if let message = model.hookMessage { Text(message).foregroundStyle(.secondary) }
                 if let error = model.hookError { FormError(error) }
-                Text(L("Hooks melden Lotse, wann ein Agent arbeitet, wartet oder fertig ist. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.",
+                Text(L("Lotse liest die laufenden Sitzungen über „claude agents“. Mit Hooks sieht Lotse auch, was genau ansteht, und du kannst Freigaben und Fragen von hier beantworten. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.",
                        "~/.lotse/backups/hooks"))
                     .foregroundStyle(.secondary)
                 Text(L("Gerade bekannt: %lld Sitzungen. Namen von Sitzungen kommen von außen und lösen nie etwas aus.", model.knownSessions))

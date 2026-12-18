@@ -7855,6 +7855,40 @@
         }
       }
     },
+    "Claude Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      }
+    },
     "Claude Code nicht gefunden.": {
       "localizations": {
         "de": {
@@ -7885,6 +7919,346 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code non trovato."
+          }
+        }
+      }
+    },
+    "Claude in %@ fragt: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ fragt: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ asks: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ pregunta: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ demande : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ chiede: %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ hat eine Frage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ hat eine Frage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ has a question"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ tiene una pregunta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ a une question"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ha una domanda"
+          }
+        }
+      }
+    },
+    "Claude in %@ ist fertig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ist fertig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ is done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ ha terminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ a terminé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ha finito"
+          }
+        }
+      }
+    },
+    "Claude in %@ ist mit einem Fehler stehen geblieben": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ist mit einem Fehler stehen geblieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ stopped with an error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ se detuvo con un error"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ s'est arrêté sur une erreur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ si è fermato con un errore"
+          }
+        }
+      }
+    },
+    "Claude in %@ wartet auf eine Freigabe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wartet auf eine Freigabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ is waiting for permission"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ espera una autorización"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ attend une autorisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ attende un'autorizzazione"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ abrufen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ abrufen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to fetch %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere obtener %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut récupérer %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole recuperare %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ ausführen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ ausführen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to run %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere ejecutar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut exécuter %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole eseguire %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ verwenden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to use %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere usar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut utiliser %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole usare %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ ändern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ ändern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to edit %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere modificar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut modifier %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole modificare %@"
+          }
+        }
+      }
+    },
+    "Claude-Code-Sitzungen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Code-Sitzungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones de Claude Code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions Claude Code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessioni di Claude Code"
           }
         }
       }
@@ -12207,74 +12581,6 @@
         }
       }
     },
-    "Hooks melden Lotse, wann ein Agent arbeitet, wartet oder fertig ist. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks melden Lotse, wann ein Agent arbeitet, wartet oder fertig ist. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks tell Lotse when an agent works, waits or is done. Before every change Lotse backs up the file to %@; Remove takes away only Lotse’s own entries."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los hooks avisan a Lotse cuando un agente trabaja, espera o termina. Antes de cada cambio Lotse guarda una copia del archivo en %@; Eliminar quita solo las entradas de Lotse."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les hooks indiquent à Lotse quand un agent travaille, attend ou a terminé. Avant chaque modification, Lotse sauvegarde le fichier dans %@ ; Supprimer n’enlève que les entrées de Lotse."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gli hook dicono a Lotse quando un agente lavora, aspetta o ha finito. Prima di ogni modifica Lotse salva il file in %@; Rimuovi toglie solo le voci di Lotse."
-          }
-        }
-      }
-    },
-    "Hooks von Agenten annehmen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks von Agenten annehmen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accept agent hooks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aceptar hooks de agentes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accepter les hooks des agents"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accetta gli hook degli agenti"
-          }
-        }
-      }
-    },
     "Ich komme nicht zum Ende (%lld Schritte).": {
       "localizations": {
         "de": {
@@ -14141,6 +14447,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lotse si è trasferito. Impostazioni, server MCP, istruzioni personali e memoria ora sono in %@."
+          }
+        }
+      }
+    },
+    "Lotse liest die laufenden Sitzungen über „claude agents“. Mit Hooks sieht Lotse auch, was genau ansteht, und du kannst Freigaben und Fragen von hier beantworten. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse liest die laufenden Sitzungen über „claude agents“. Mit Hooks sieht Lotse auch, was genau ansteht, und du kannst Freigaben und Fragen von hier beantworten. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse reads the running sessions with \"claude agents\". With hooks, Lotse also sees exactly what is pending, and you can answer permissions and questions from here. Before every change Lotse backs up the file to %@; removing only takes out Lotse's own entries."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse lee las sesiones en curso con «claude agents». Con hooks, Lotse también ve exactamente qué está pendiente y puedes responder autorizaciones y preguntas desde aquí. Antes de cada cambio, Lotse guarda una copia del archivo en %@; quitar solo elimina las entradas de Lotse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse lit les sessions en cours via « claude agents ». Avec les hooks, Lotse voit aussi exactement ce qui est en attente, et tu peux répondre aux autorisations et aux questions d'ici. Avant chaque modification, Lotse sauvegarde le fichier dans %@ ; la suppression ne retire que les entrées de Lotse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse legge le sessioni in corso tramite «claude agents». Con gli hook Lotse vede anche cosa è in sospeso e puoi rispondere ad autorizzazioni e domande da qui. Prima di ogni modifica Lotse salva il file in %@; la rimozione toglie solo le voci di Lotse."
           }
         }
       }

@@ -73,6 +73,6 @@ import Testing
         #expect(m.hookStates.first?.status == .off)
         await m.updateSessions { $0.pills = false }
         let saved = try Settings.decode(Data(contentsOf: dir.appendingPathComponent("settings.json")))
-        #expect(!saved.sessions.pills && saved.sessions.hooks)
+        #expect(!saved.sessions.pills && saved.sessions.enabled)
     }
 }

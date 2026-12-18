@@ -76,7 +76,7 @@ final class AppController: NSObject {
     /// Reiter „Meldungen“; die Probe-Meldung läuft durch dieselbe Anzeige wie echte (Insel, Ton, Menü, Verlauf).
     private lazy var noticesModel: NoticesViewModel = {
         let m = NoticesViewModel(settings: settingsModel, waitingFeed: { [rules] in rules.pending?.noticeFeed },
-                                 hooks: Modes.hookInstaller(), sessionCount: { [weak self] in self?.notices.sessions.sessions.count ?? 0 })
+                                 hooks: Modes.hookInstaller(), sessionCount: { [weak self] in self?.leitstelle.book.sessions.count ?? 0 })
         m.onReview = { [weak self] in self?.showReview() }
         m.onTest = { [weak self] in
             self?.notices.submit(Notice.Draft(source: "lotse", title: L("Probe-Meldung"), text: L("So sieht eine Meldung aus.")))
@@ -170,17 +170,23 @@ final class AppController: NSObject {
     }
     /// Meldungen von außen (Agenten, `Lotse notify`, ntfy): Quellen nach `Settings.notices`, Liste fürs Menü.
     private lazy var notices: NoticeHub = {
-        let hub = NoticeHub(home: approved.home)
+        let hub = NoticeHub(home: approved.home) { [leitstelle] event, responder in leitstelle.receive(event, responder: responder) }
         hub.onShow = { [weak self] notice in self?.enqueue(.notice(notice)) }
         hub.onListChanged = { [weak self] in self?.refreshNoticeMenu() }
-        // Pills in der Insel und der Zähler im Reiter.
-        hub.onSessionsChanged = { [weak self] in
-            guard let self else { return }
-            model.sessions = notices.sessions.sessions
-            noticesModel.sessionsChanged()
-        }
         return hub
     }()
+    /// Claude-Code-Sitzungen und „Das musst du tun“ (Design-Nachtrag Leitstelle).
+    private lazy var leitstelle = Leitstelle(home: AgentDetection.userHome(), onChanged: { [weak self] in
+        Task { @MainActor in self?.sessionsChanged() }
+    }, onNotice: { [weak self] draft in
+        Task { @MainActor in self?.notices.submit(draft) }
+    })
+
+    /// Pills in der Insel und der Zähler im Reiter.
+    private func sessionsChanged() {
+        model.sessions = leitstelle.book.sessions
+        noticesModel.sessionsChanged()
+    }
     /// Untermenü „Meldungen (N)“, nur sichtbar, wenn eine in der Liste steht.
     private var noticeMenuItem: NSMenuItem?
     /// Zuletzt an die Wachen gemeldet: läuft ein Nutzer-Zug? Mit Nummer, damit eine späte Meldung keine neuere überholt.
@@ -319,7 +325,7 @@ final class AppController: NSObject {
             SaveTools(turn: turn, saver: ScreenshotSaver()),
             SettingsTools(open: { [weak self] key in await self?.openSettings(key) }),
             WatchTools(scheduler: watches, isTainted: { await executorRef.value?.tainted ?? true }),
-            SessionTools(sessions: { [book = notices.sessions] in book.sessions }),
+            SessionTools(sessions: { [book = leitstelle.book] in book.sessions }),
             SkillTools(catalog: skillCatalog, enabled: activeSkills, fromPack: { [home = approved.home] in PackLock.isPackSkill($0, in: home) }),
             shell,
             scripts, // weicht aus (`yieldsNames`): bei Kollision heißt es `tool_<name>`
@@ -788,6 +794,7 @@ final class AppController: NSObject {
     func stop() {
         cancelTurn()
         notices.stop() // Socket weg, Verbindungen zu
+        leitstelle.stop() // gehaltene Hooks frei: das Terminal fragt weiter
     }
 
     // MARK: Wachen
@@ -1225,7 +1232,9 @@ final class AppController: NSObject {
 
     /// Quellen der Meldungen und Sitzungen nach dem wirksamen Stand; Pills nach `Settings.sessions.pills`.
     private func applyNotices(_ settings: LotseCore.Settings) {
-        notices.apply(rules.overlay(settings).notices, sessions: settings.sessions)
+        let effective = rules.overlay(settings)
+        leitstelle.apply(enabled: settings.sessions.enabled, agents: effective.notices.agents)
+        notices.apply(effective.notices, sessions: settings.sessions)
         model.pillsEnabled = settings.sessions.pills
     }
 
@@ -1234,6 +1243,7 @@ final class AppController: NSObject {
         if machine.state == .recording { drive(.otherKey) }
         model.endTap()
         SessionJump.perform(session)
+        leitstelle.jumped(session: session.id)
     }
 
     /// Schritt „Agenten“: Hooks je Agent per Schalter; „Fertig“ führt die Pills einmal vor.

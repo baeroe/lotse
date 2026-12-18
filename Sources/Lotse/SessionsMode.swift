@@ -2,18 +2,30 @@ import Foundation
 import LotseCore
 
 extension Modes {
-    /// `session` als erstes Argument: Zustand einer Agenten-Sitzung an den laufenden Lotse (`SessionCommand`), ohne Oberfläche,
-    /// Ausgabe englisch, nie auf stdout (Hooks).
+    /// `session` als erstes Argument: Befehl der alten Sitzungs-Hooks, tut nichts mehr (`SessionCommand`), Exit 0.
     static func isSessionCommand(_ arguments: [String]) -> Bool { arguments.dropFirst().first == "session" }
 
     static func runSessionCommand(_ arguments: [String]) -> Never {
-        L10n.language = .en
-        let path = NoticeSocketServer.path(in: LotseHome.current)
-        let out = SessionCommand.run(Array(arguments.dropFirst(2)),
-                                     stdin: { FileHandle.standardInput.readData(upToCount: SessionCommand.maxHookInput + 1) }) { NoticeSocketClient.send($0, to: path) }
-        FileHandle.standardOutput.write(Data(out.stdout.utf8))
+        let out = SessionCommand.run(Array(arguments.dropFirst(2)))
         FileHandle.standardError.write(Data(out.stderr.utf8))
         exit(out.code)
+    }
+
+    /// `hook` als erstes Argument: ein Hook-Ereignis von Claude Code (`ClaudeHookCommand`), ohne Oberfläche. stdout nur die
+    /// Antwort an Claude Code; immer Exit 0.
+    static func isHookCommand(_ arguments: [String]) -> Bool { arguments.dropFirst().first == "hook" }
+
+    static func runHookCommand(_ arguments: [String]) -> Never {
+        L10n.language = .en
+        let path = NoticeSocketServer.path(in: LotseHome.current)
+        let out = ClaudeHookCommand.run(Array(arguments.dropFirst(2)),
+                                        stdin: { FileHandle.standardInput.readData(upToCount: ClaudeHookEvent.maxHookInput + 1) },
+                                        environment: ProcessInfo.processInfo.environment, ppid: getppid(), tty: ProcessScan.tty(of:)) { line, timeout in
+            NoticeSocketClient.request(line, path: path, timeout: timeout)
+        }
+        FileHandle.standardOutput.write(Data(out.stdout.utf8))
+        FileHandle.standardError.write(Data(out.stderr.utf8))
+        exit(0)
     }
 }
 
