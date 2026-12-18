@@ -332,6 +332,16 @@ private final class NameLog: @unchecked Sendable {
         #expect(obj["speakAnswers"] == nil && obj["voice"] != nil)
     }
 
+    /// Alte settings.json mit `voice.stt.interim` (Zwischentext beim Endpunkt, entfernt): lädt ohne Fehler, das Feld wird
+    /// übergangen und nicht zurückgeschrieben.
+    @Test func oldInterimFieldIsIgnored() throws {
+        let s = try dec(#"{"voice":{"stt":{"engine":"openai-compatible","url":"http://10.0.0.2:8080","model":"large-v3","interim":true}}}"#)
+        #expect(s.voice.stt == VoiceSettings.STT(engine: .openAICompatible, url: "http://10.0.0.2:8080", model: "large-v3"))
+        #expect(try dec(#"{"voice":{"stt":{"interim":false}}}"#).voice.stt == VoiceSettings.STT())
+        let voice = try #require((try JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as? [String: Any])?["voice"] as? [String: Any])
+        #expect((voice["stt"] as? [String: Any])?["interim"] == nil)
+    }
+
     @Test func roundTripAndDefaults() throws {
         var s = Settings()
         s.voice.stt = VoiceSettings.STT(engine: .openAICompatible, url: "http://whisper.local:8080", model: "large-v3")

@@ -109,8 +109,6 @@ import Observation
         await settingsModel.update { kind == .stt ? ($0.voice.stt.url = value) : ($0.voice.tts.url = value) }
     }
 
-    /// Zwischentext beim Endpunkt; gespeichert wird immer der Wert (auch wenn er dem Standard der Adresse entspricht).
-    public func setInterim(_ v: Bool) async { await settingsModel.update { $0.voice.stt.interim = v } }
     public func setSTTModel(_ v: String) async { await settingsModel.update { $0.voice.stt.model = v.trimmingCharacters(in: .whitespaces) } }
     public func setTTSModel(_ v: String) async { await settingsModel.update { $0.voice.tts.model = v.trimmingCharacters(in: .whitespaces) } }
     public func setTTSVoice(_ v: String) async { await settingsModel.update { $0.voice.tts.voice = v.trimmingCharacters(in: .whitespaces) } }

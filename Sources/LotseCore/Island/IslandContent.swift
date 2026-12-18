@@ -1,8 +1,8 @@
 import Foundation
 
 /// Mitgeschriebener Text beim Zuhören: `stable` steht fest, `volatile` kann sich noch ändern (die Insel zeigt ihn gedämpft).
-/// Apple liefert das selbst (endgültige und vorläufige Ergebnisse), der Endpunkt über `InterimAgreement`. Der Erzeuger setzt
-/// die Leerzeichen; `text` hängt beide Teile nur aneinander.
+/// Apple liefert das selbst (endgültige und vorläufige Ergebnisse). Der Erzeuger setzt die Leerzeichen; `text` hängt beide
+/// Teile nur aneinander.
 public struct LiveTranscript: Equatable, Sendable, ExpressibleByStringLiteral {
     public var stable: String
     public var volatile: String

@@ -4,9 +4,7 @@ import LotseCore
 import os
 
 /// Spracherkennung über einen OpenAI-kompatiblen Server: nimmt dieselbe Quelle wie Apple auf (Mikrofon über `AVAudioEngine`),
-/// wandelt in 16 kHz mono und lädt die Aufnahme nach dem Loslassen hoch (`VoiceClient`). Mit Zwischentext (`STT.interimEnabled`)
-/// geht der wachsende Puffer währenddessen wiederholt an denselben Server (`InterimTranscription`); nur das Ergebnis nach dem
-/// Loslassen zählt. Der Strom trägt Pegel und Zwischentext.
+/// wandelt in 16 kHz mono und lädt die Aufnahme nach dem Loslassen hoch (`VoiceClient`). Der Strom trägt nur den Pegel.
 @MainActor
 public final class EndpointTranscriber: Transcribing {
     private let settings: VoiceSettings.STT
@@ -27,21 +25,13 @@ public final class EndpointTranscriber: Transcribing {
         let state: OSAllocatedUnfairLock<Recording>
         let language: String
         let prompt: String
-        let interim: InterimTranscription?
-        let ticker: Task<Void, Never>?
     }
 
     struct Recording: Sendable {
         var samples: [Float] = []
         var overflowed = false
         var convertFailures = 0
-        /// Neuester Zwischentext und Pegel; jeder Wert des Stroms trägt beide.
-        var transcript = LiveTranscript()
-        var level: Float = 0
     }
-
-    /// Zwischenanfragen der zuletzt beendeten Aufnahme.
-    private var lastInterimRequests = 0
 
     public func start(locale: Locale) async throws -> AsyncStream<TranscriptUpdate> { try await start(locale: locale, terms: []) }
 
@@ -70,44 +60,8 @@ public final class EndpointTranscriber: Transcribing {
             cont.finish()
             throw error
         }
-        let language = locale.identifier, prompt = WordList.prompt(terms)
-        var interim: InterimTranscription?
-        var ticker: Task<Void, Never>?
-        if settings.interimEnabled {
-            let client = client, settings = settings
-            let running = InterimTranscription(transcribe: { samples in
-                try await client.transcribe(samples: samples, overflowed: false, settings: settings, language: language, prompt: prompt)
-            }, onUpdate: { transcript in
-                let level = state.withLock { r in
-                    r.transcript = transcript
-                    return r.level
-                }
-                cont.yield(TranscriptUpdate(stable: transcript.stable, volatile: transcript.volatile, level: level))
-            })
-            interim = running
-            ticker = Task.detached {
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(100))
-                    let count = state.withLock { $0.overflowed ? -1 : $0.samples.count }
-                    guard count >= 0 else { continue }
-                    await running.tick(count: count) { state.withLock { $0.samples } }
-                }
-            }
-        }
-        lastInterimRequests = 0
-        session = Session(engine: engine, updates: cont, state: state, language: language, prompt: prompt, interim: interim, ticker: ticker)
+        session = Session(engine: engine, updates: cont, state: state, language: locale.identifier, prompt: WordList.prompt(terms))
         return updates
-    }
-
-    public func interimRequests() async -> Int { lastInterimRequests }
-
-    /// Zwischentext beenden: Takt aus, laufende Anfrage abbrechen, spätere Ergebnisse zählen nicht.
-    private func endInterim(_ s: Session) async {
-        s.ticker?.cancel()
-        if let interim = s.interim {
-            await interim.stop()
-            lastInterimRequests = await interim.requests
-        }
     }
 
     public func finish() async throws -> String { try await stop().text() }
@@ -118,7 +72,6 @@ public final class EndpointTranscriber: Transcribing {
         session = nil
         s.engine.inputNode.removeTap(onBus: 0)
         s.engine.stop()
-        await endInterim(s)
         s.updates.finish()
         let rec = s.state.withLock { $0 }
         if rec.convertFailures > 0 { log.error("\(rec.convertFailures) Audiopuffer konnten nicht gewandelt werden") }
@@ -136,7 +89,6 @@ public final class EndpointTranscriber: Transcribing {
         session = nil
         s.engine.inputNode.removeTap(onBus: 0)
         s.engine.stop()
-        await endInterim(s)
         s.updates.finish()
     }
 
@@ -152,11 +104,7 @@ public final class EndpointTranscriber: Transcribing {
             let level: Float = buffer.floatChannelData.map {
                 AudioLevel.rms(UnsafeBufferPointer(start: $0[0], count: Int(buffer.frameLength)))
             } ?? 0
-            let transcript = state.withLock { r in
-                r.level = level
-                return r.transcript
-            }
-            updates.yield(TranscriptUpdate(stable: transcript.stable, volatile: transcript.volatile, level: level))
+            updates.yield(TranscriptUpdate(text: "", level: level))
             guard let samples = box.convert(buffer) else {
                 state.withLock { $0.convertFailures += 1 }
                 return

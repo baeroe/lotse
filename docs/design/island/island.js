@@ -17,17 +17,17 @@
   const SPRING = { response: 0.38, damping: 0.86 };       // wie SwiftUI `.spring(response:dampingFraction:)`
 
   const opts = {
-    source: 'sim', rate: '12', interim: 'endpoint', answer: 'short',
+    source: 'sim', rate: '12', interim: 'apple', answer: 'short',
     theme: 'auto', notch: true, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, slow: false,
   };
 
   // ───────── Demo-Daten (erfunden: Projekte SHOP/BILL/PORT, Person Ada, Hosts .example) ─────────
   const SAID_WORDS = [
     { w: 'Schau' }, { w: 'dir' }, { w: 'das' }, { w: 'an,', pause: 0.3 }, { w: 'das' }, { w: 'ist' }, { w: 'ein' },
-    { w: 'Fehler,', alt: 'Fehl', pause: 0.3 }, { w: 'mach' }, { w: 'ein' }, { w: 'Ticket', alt: 'Tick' }, { w: 'in' },
+    { w: 'Fehler,', pause: 0.3 }, { w: 'mach' }, { w: 'ein' }, { w: 'Ticket' }, { w: 'in' },
     { w: 'SHOP', syll: 1 },
   ];
-  const DAY_WORDS = [{ w: 'Was' }, { w: 'steht' }, { w: 'heute', alt: 'heut' }, { w: 'an?' }];
+  const DAY_WORDS = [{ w: 'Was' }, { w: 'steht' }, { w: 'heute' }, { w: 'an?' }];
   const YES_WORDS = [{ w: 'Ja', syll: 1 }];
   const SAID = SAID_WORDS.map(x => x.w).join(' ');
   const DAY = DAY_WORDS.map(x => x.w).join(' ');
@@ -75,7 +75,7 @@
           this.syll.push({ start: t, len, peak: 0.55 + rnd() * 0.45 });
           t += len + 0.015;
         }
-        this.words.push({ w: item.w, alt: item.alt, start, end: t });
+        this.words.push({ w: item.w, start, end: t });
         t += item.pause || 0.07;
       }
       this.dur = t;
@@ -94,32 +94,14 @@
 
   /**
    * Zwischentext zum Zeitpunkt `t` der Aufnahme: `stable` steht fest, `volatile` kann sich noch ändern.
-   * endpoint: alle 0,8 s geht die ganze bisherige Aufnahme an den Server (Antwort nach 70 ms); fest ist, was in zwei Läufen
-   *   hintereinander gleich war. Ein angeschnittenes Wort kommt erst falsch („Tick“) und wird im nächsten Lauf richtig.
    * apple: Worte laufend, die letzten sind vorläufig.
-   * none: der Endpunkt heute, es gibt nichts bis zum Loslassen.
+   * none: der Endpunkt, es gibt nichts bis zum Loslassen.
    */
   function interimAt(t, mode) {
     const W = Speech.words;
     if (mode === 'none') return { stable: '', volatile: '' };
-    if (mode === 'apple') {
-      const shown = W.filter(w => w.end + 0.12 <= t), firm = W.filter(w => w.end + 0.85 <= t);
-      return { stable: firm.map(w => w.w).join(' '), volatile: shown.slice(firm.length).map(w => w.w).join(' ') };
-    }
-    const every = 0.8, latency = 0.07;
-    const tick = Math.floor((t - latency) / every) * every;
-    if (tick <= 0) return { stable: '', volatile: '' };
-    const hypothesis = at => {
-      const out = W.filter(w => w.end <= at).map(w => w.w);
-      const cut = W.find(w => w.start + 0.1 < at && w.end > at);
-      const part = cut && (cut.alt || (cut.w.length > 5 ? cut.w.slice(0, Math.ceil(cut.w.length * 0.6)) : ''));
-      if (part) out.push(part);
-      return out;
-    };
-    const now = hypothesis(tick), before = hypothesis(tick - every);
-    let n = 0;
-    while (n < now.length && n < before.length && now[n] === before[n]) n++;
-    return { stable: now.slice(0, n).join(' '), volatile: now.slice(n).join(' ') };
+    const shown = W.filter(w => w.end + 0.12 <= t), firm = W.filter(w => w.end + 0.85 <= t);
+    return { stable: firm.map(w => w.w).join(' '), volatile: shown.slice(firm.length).map(w => w.w).join(' ') };
   }
 
   // ───────── Mikrofon (optional): nur der Effektivwert, wie ihn der Audio-Tap in Swift liefert ─────────

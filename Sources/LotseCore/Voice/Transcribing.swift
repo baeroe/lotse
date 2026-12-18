@@ -22,8 +22,8 @@ public struct TranscriptUpdate: Equatable, Sendable {
     public var transcript: LiveTranscript { LiveTranscript(stable: stable, volatile: volatile) }
 }
 
-/// Spracherkennung einer Aufnahme. Apple liefert Zwischentext im Strom; ein Endpunkt fragt währenddessen wiederholt mit dem
-/// wachsenden Puffer (`InterimTranscription`, wenn eingeschaltet), gilt aber nur das Ergebnis nach dem Loslassen (`finish`).
+/// Spracherkennung einer Aufnahme. Apple liefert Zwischentext im Strom; ein Endpunkt liefert im Strom nur den Pegel und den
+/// Text erst nach dem Loslassen (`finish`).
 public protocol Transcribing: Sendable {
     func start(locale: Locale) async throws -> AsyncStream<TranscriptUpdate>
     /// Mit eigenen Wörtern als Hinweis an die Erkennung (`WordList.terms`; Apple: `AnalysisContext`, Endpunkt: `prompt`).
@@ -37,12 +37,9 @@ public protocol Transcribing: Sendable {
     /// wartet. Standard: `finish()` ganz (`.done`).
     func stop() async throws -> Recognition
     func cancel() async
-    /// Zwischenanfragen der letzten Aufnahme (nur Endpunkt, für die Zeile `stt` im Protokoll); Standard 0.
-    func interimRequests() async -> Int
 }
 
 extension Transcribing {
-    public func interimRequests() async -> Int { 0 }
     public func stop() async throws -> Recognition { .done(try await finish()) }
     public func start(locale: Locale, terms: [String]) async throws -> AsyncStream<TranscriptUpdate> { try await start(locale: locale) }
 }

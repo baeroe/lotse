@@ -28,7 +28,6 @@ not running). Everything else applies as soon as the file is saved.
 | `voice.stt.engine` | `"apple"` or `"openai-compatible"` | `"apple"` | Yes when it sets or changes an endpoint URL |
 | `voice.stt.url` | Base URL of the recognition server (`http`/`https` with host, no credentials, no query) | `""` | Yes, new or changed URL |
 | `voice.stt.model` | Model name sent to the server | `"whisper-1"` | No |
-| `voice.stt.interim` | `true`/`false`; absent = on only for hosts in the local network | absent | No |
 | `voice.tts.engine` | `"off"`, `"apple"` or `"openai-compatible"` | `"off"` | Yes when it sets or changes an endpoint URL |
 | `voice.tts.url` | Base URL of the speech server | `""` | Yes, new or changed URL |
 | `voice.tts.model` | Model name sent to the server | `"tts-1"` | No |

@@ -17,10 +17,6 @@ public struct VoiceTab: View {
 
     public init(model: VoiceViewModel) { self.model = model }
 
-    private var interim: Binding<Bool> {
-        Binding(get: { model.voice.stt.interimEnabled }, set: { v in Task { await model.setInterim(v) } })
-    }
-
     private var sttEngine: Binding<VoiceSettings.STTEngine> {
         Binding(get: { model.voice.stt.engine }, set: { e in Task { await model.setSTTEngine(e) } })
     }
@@ -52,7 +48,6 @@ public struct VoiceTab: View {
                     TextField(L("Modell"), text: $sttModel)
                         .focused($focus, equals: .sttModel)
                         .onSubmit { commit(.sttModel) }
-                    Toggle(L("Zwischentext beim Sprechen"), isOn: interim)
                 }
                 testRow(state: model.sttTest, label: L("Testen (3 s aufnehmen)")) { Task { await model.testSTT() } }
             } header: {
@@ -62,8 +57,6 @@ public struct VoiceTab: View {
                     if let notice = model.sttNotice {
                         Notice(text: notice)
                         Text(model.keyNotice(.stt)).foregroundStyle(.secondary)
-                        Text(L("Zwischentext schickt die Aufnahme beim Sprechen etwa jede Sekunde an den Server. Standard: an im eigenen Netz, sonst aus."))
-                            .foregroundStyle(.secondary)
                     } else {
                         Text(L("Die Aufnahme verlässt den Mac nicht. Zwischentext erscheint schon beim Sprechen.")).foregroundStyle(.secondary)
                     }
