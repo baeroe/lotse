@@ -9,11 +9,18 @@ public final class EventTap {
         set { classifier.pttKey = newValue }
     }
 
+    public var listKey: PushToTalkKey? {
+        get { classifier.listKey }
+        set { classifier.listKey = newValue }
+    }
+
     private var classifier: KeyClassifier
     /// Während die Sprechtaste in den Einstellungen aufgenommen wird: nichts melden, nichts verschlucken.
     public var paused = false {
         didSet { // was während der Pause losgelassen wurde, kam nie an
+            let list = classifier.listKey
             classifier = KeyClassifier(pttKey: pttKey)
+            classifier.listKey = list
             swallowedKeyCodes = []
         }
     }
@@ -101,7 +108,8 @@ public final class EventTap {
         let upSwallowed = kind == .keyUp && swallowedKeyCodes.remove(raw.keyCode) != nil
         guard let signal = classifier.classify(raw) else { return upSwallowed }
         // Die Haupttaste einer Kombination tippt sonst in die vordere App (⌃Leertaste, ⌥⌘P).
-        let comboDown = signal == .pttDown && kind == .keyDown
+        // Das Kürzel für das Panel tippt sonst auch („⌃⌥A“).
+        let comboDown = (signal == .pttDown || signal == .listKey) && kind == .keyDown
         let swallow = upSwallowed || comboDown || (signal == .escape || signal == .confirmYes) && shouldSwallow(signal)
         if swallow, kind == .keyDown { swallowedKeyCodes.insert(raw.keyCode) }
         let onSignal = onSignal

@@ -1191,40 +1191,6 @@
         }
       }
     },
-    "%@ ließ sich nicht entfernen: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ließ sich nicht entfernen: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ could not be removed: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo eliminar %@: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de supprimer %@ : %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossibile rimuovere %@: %@"
-          }
-        }
-      }
-    },
     "%@ ließ sich nicht schreiben: %@": {
       "localizations": {
         "de": {
@@ -1629,6 +1595,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ solo tramite HTTPS: richiesta non inviata."
+          }
+        }
+      }
+    },
+    "%@ steuern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ steuern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôler %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controllare %@"
           }
         }
       }
@@ -3877,6 +3877,40 @@
         }
       }
     },
+    "1–%lld wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld choose"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld elegir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld choisir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld scegli"
+          }
+        }
+      }
+    },
     "API-Schlüssel": {
       "localizations": {
         "de": {
@@ -4081,6 +4115,74 @@
         }
       }
     },
+    "Abgehakt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgehakt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismissed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiviato."
+          }
+        }
+      }
+    },
+    "Abgelehnt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgelehnt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denied."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechazado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refusé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rifiutato."
+          }
+        }
+      }
+    },
     "Abhaken": {
       "localizations": {
         "de": {
@@ -4281,40 +4383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rileva agenti"
-          }
-        }
-      }
-    },
-    "Agenten in herdr": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agenten in herdr"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agents in herdr"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentes en herdr"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agents dans herdr"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agenti in herdr"
           }
         }
       }
@@ -4931,40 +4999,6 @@
         }
       }
     },
-    "Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A foreign file %@ is in the way; Lotse does not change it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En su lugar hay un archivo ajeno %@; Lotse no lo modifica."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un fichier étranger %@ occupe la place ; Lotse ne le modifie pas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al suo posto c’è un file estraneo %@; Lotse non lo modifica."
-          }
-        }
-      }
-    },
     "An diesem Tag gibt es keine Einträge.": {
       "localizations": {
         "de": {
@@ -5169,6 +5203,40 @@
         }
       }
     },
+    "Antwort an Claude, nur mit deinem Ja": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort an Claude, nur mit deinem Ja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer to Claude, only with your yes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta a Claude, solo con tu sí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse à Claude, seulement avec ton oui"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risposta a Claude, solo con il tuo sì"
+          }
+        }
+      }
+    },
     "Antwort gekürzt": {
       "localizations": {
         "de": {
@@ -5233,6 +5301,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Risposta via %@"
+          }
+        }
+      }
+    },
+    "Antwort: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risposta: %@"
+          }
+        }
+      }
+    },
+    "Antworte Claude in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworte Claude in %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answering Claude in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondo a Claude en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je réponds à Claude dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rispondo a Claude in %@"
+          }
+        }
+      }
+    },
+    "Antworten geht nur im Terminal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten geht nur im Terminal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can only answer this in the terminal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se puede responder en el terminal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On ne peut répondre que dans le terminal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi rispondere solo nel terminale."
           }
         }
       }
@@ -7855,6 +8025,40 @@
         }
       }
     },
+    "Bitte eine Kombination, z. B. ⌃⌥A.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte eine Kombination, z. B. ⌃⌥A."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please use a combination, e.g. ⌃⌥A."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una combinación, p. ej. ⌃⌥A."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise une combinaison, p. ex. ⌃⌥A."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una combinazione, ad es. ⌃⌥A."
+          }
+        }
+      }
+    },
     "Bypass": {
       "localizations": {
         "de": {
@@ -7953,6 +8157,448 @@
           "stringUnit": {
             "state": "translated",
             "value": "Attivare Bypass?"
+          }
+        }
+      }
+    },
+    "Claude Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      }
+    },
+    "Claude Code nicht gefunden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code nicht gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code not found."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró Claude Code."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code introuvable."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code non trovato."
+          }
+        }
+      }
+    },
+    "Claude in %@ fragt: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ fragt: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ asks: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ pregunta: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ demande : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ chiede: %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ hat eine Frage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ hat eine Frage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ has a question"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ tiene una pregunta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ a une question"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ha una domanda"
+          }
+        }
+      }
+    },
+    "Claude in %@ ist fertig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ist fertig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ is done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ ha terminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ a terminé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ha finito"
+          }
+        }
+      }
+    },
+    "Claude in %@ ist mit einem Fehler stehen geblieben": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ ist mit einem Fehler stehen geblieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ stopped with an error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ se detuvo con un error"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ s'est arrêté sur une erreur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ si è fermato con un errore"
+          }
+        }
+      }
+    },
+    "Claude in %@ wartet auf eine Freigabe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wartet auf eine Freigabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ is waiting for permission"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ espera una autorización"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ attend une autorisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ attende un'autorizzazione"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ abrufen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ abrufen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to fetch %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere obtener %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut récupérer %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole recuperare %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ ausführen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ ausführen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to run %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere ejecutar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut exécuter %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole eseguire %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ verwenden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to use %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere usar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut utiliser %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole usare %@"
+          }
+        }
+      }
+    },
+    "Claude in %@ will %@ ändern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ will %@ ändern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ wants to edit %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude en %@ quiere modificar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude dans %@ veut modifier %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude in %@ vuole modificare %@"
+          }
+        }
+      }
+    },
+    "Claude ist vorn.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude ist vorn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude is in front."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude está al frente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude est au premier plan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude è in primo piano."
+          }
+        }
+      }
+    },
+    "Claude-Code-Sitzungen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Code-Sitzungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones de Claude Code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions Claude Code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessioni di Claude Code"
           }
         }
       }
@@ -8089,40 +8735,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modello cloud: %@ · %@"
-          }
-        }
-      }
-    },
-    "Codex fragt einmal unter /hooks, ob es neuen Hooks vertrauen soll.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex fragt einmal unter /hooks, ob es neuen Hooks vertrauen soll."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex asks once in /hooks whether to trust new hooks."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex pregunta una vez en /hooks si debe confiar en los hooks nuevos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex demande une fois dans /hooks s’il doit faire confiance aux nouveaux hooks."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex chiede una volta in /hooks se fidarsi dei nuovi hook."
           }
         }
       }
@@ -8361,6 +8973,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il volume è di sola lettura"
+          }
+        }
+      }
+    },
+    "Das geht nur im Terminal. ↩ springt hin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das geht nur im Terminal. ↩ springt hin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This only works in the terminal. ↩ jumps there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto solo funciona en el terminal. ↩ te lleva allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela ne marche que dans le terminal. ↩ y va."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funziona solo nel terminale. ↩ ti porta lì."
+          }
+        }
+      }
+    },
+    "Das hat nicht geklappt, an Claude ging nichts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt, an Claude ging nichts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't work, nothing was sent to Claude."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No funcionó, no se envió nada a Claude."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça n'a pas marché, rien n'a été envoyé à Claude."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ha funzionato, a Claude non è stato inviato nulla."
+          }
+        }
+      }
+    },
+    "Das ist nicht mehr offen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist nicht mehr offen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is no longer open."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto ya no está pendiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n'est plus en attente."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è più in attesa."
+          }
+        }
+      }
+    },
+    "Das ist schon die Sprechtaste.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist schon die Sprechtaste."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is already the push-to-talk key."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya es la tecla para hablar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est déjà la touche pour parler."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È già il tasto per parlare."
+          }
+        }
+      }
+    },
+    "Das musst du tun": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das musst du tun"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te necesitan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare"
+          }
+        }
+      }
+    },
+    "Das musst du tun (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das musst du tun (%lld)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you (%lld)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te necesitan (%lld)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire (%lld)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare (%lld)"
           }
         }
       }
@@ -9415,6 +10231,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’indirizzo https richiede un host."
+          }
+        }
+      }
+    },
+    "Diese Antwort passt hier nicht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort passt hier nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That answer doesn't fit here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa respuesta no encaja aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette réponse ne convient pas ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa risposta qui non va bene."
           }
         }
       }
@@ -10847,6 +11697,40 @@
         }
       }
     },
+    "Erlauben": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti"
+          }
+        }
+      }
+    },
     "Erlaubt": {
       "localizations": {
         "de": {
@@ -10877,6 +11761,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Consentiti"
+          }
+        }
+      }
+    },
+    "Erlaubt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaubt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consentito."
           }
         }
       }
@@ -11013,6 +11931,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esc non va bene, Esc annulla."
+          }
+        }
+      }
+    },
+    "Esc schließen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc schließen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc cerrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc fermer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc chiudi"
           }
         }
       }
@@ -11289,6 +12241,40 @@
         }
       }
     },
+    "Für den Sprung zu einer Claude-Code-Sitzung: Lotse holt Fenster, Tab und Split nach vorn, tippt aber nie etwas ein.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für den Sprung zu einer Claude-Code-Sitzung: Lotse holt Fenster, Tab und Split nach vorn, tippt aber nie etwas ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For jumping to a Claude Code session: Lotse brings the window, tab and split to the front, but never types anything."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para saltar a una sesión de Claude Code: Lotse trae al frente la ventana, la pestaña y el panel, pero nunca escribe nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour aller à une session Claude Code : Lotse met la fenêtre, l'onglet et le panneau au premier plan, mais ne tape jamais rien."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per passare a una sessione di Claude Code: Lotse porta in primo piano finestra, scheda e riquadro, ma non digita mai nulla."
+          }
+        }
+      }
+    },
     "Gedächtnis": {
       "localizations": {
         "de": {
@@ -11421,6 +12407,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note in questo momento: %lld sessioni. I nomi delle sessioni vengono dall’esterno e non attivano mai nulla."
+          }
+        }
+      }
+    },
+    "Gerade wartet nichts auf dich.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade wartet nichts auf dich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is waiting for you right now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora mismo no hay nada esperándote."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne t'attend pour l'instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento non c'è niente che ti aspetta."
           }
         }
       }
@@ -11833,6 +12853,74 @@
         }
       }
     },
+    "Gut, an Claude ging nichts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gut, an Claude ging nichts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK, nothing was sent to Claude."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vale, no se envió nada a Claude."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D'accord, rien n'a été envoyé à Claude."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Va bene, a Claude non è stato inviato nulla."
+          }
+        }
+      }
+    },
+    "Hake ab: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hake ab: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismissing: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarto: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je classe : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivio: %@"
+          }
+        }
+      }
+    },
     "Hallo, so klinge ich beim Vorlesen.": {
       "localizations": {
         "de": {
@@ -11867,36 +12955,36 @@
         }
       }
     },
-    "Halte %@, um deine Agenten zu sehen. Klick auf eine Pill springt hin.": {
+    "Halte %@, um zu sehen, was deine Agenten von dir brauchen. Ein Klick springt hin.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte %@, um deine Agenten zu sehen. Klick auf eine Pill springt hin."
+            "value": "Halte %@, um zu sehen, was deine Agenten von dir brauchen. Ein Klick springt hin."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold %@ to see your agents. Click a pill to jump there."
+            "value": "Hold %@ to see what your agents need from you. One click jumps there."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén %@ para ver tus agentes. Haz clic en una píldora para ir allí."
+            "value": "Mantén %@ para ver qué necesitan tus agentes. Un clic te lleva allí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintiens %@ pour voir tes agents. Clique sur une pastille pour y aller."
+            "value": "Maintiens %@ pour voir ce dont tes agents ont besoin. Un clic t'y emmène."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tieni premuto %@ per vedere i tuoi agenti. Clicca su una pillola per andarci."
+            "value": "Tieni premuto %@ per vedere cosa ti chiedono i tuoi agenti. Un clic ti porta lì."
           }
         }
       }
@@ -12309,74 +13397,6 @@
         }
       }
     },
-    "Hooks melden Lotse, wann ein Agent arbeitet, wartet oder fertig ist. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks melden Lotse, wann ein Agent arbeitet, wartet oder fertig ist. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks tell Lotse when an agent works, waits or is done. Before every change Lotse backs up the file to %@; Remove takes away only Lotse’s own entries."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los hooks avisan a Lotse cuando un agente trabaja, espera o termina. Antes de cada cambio Lotse guarda una copia del archivo en %@; Eliminar quita solo las entradas de Lotse."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les hooks indiquent à Lotse quand un agent travaille, attend ou a terminé. Avant chaque modification, Lotse sauvegarde le fichier dans %@ ; Supprimer n’enlève que les entrées de Lotse."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gli hook dicono a Lotse quando un agente lavora, aspetta o ha finito. Prima di ogni modifica Lotse salva il file in %@; Rimuovi toglie solo le voci di Lotse."
-          }
-        }
-      }
-    },
-    "Hooks von Agenten annehmen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks von Agenten annehmen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accept agent hooks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aceptar hooks de agentes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accepter les hooks des agents"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accetta gli hook degli agenti"
-          }
-        }
-      }
-    },
     "Ich komme nicht zum Ende (%lld Schritte).": {
       "localizations": {
         "de": {
@@ -12475,40 +13495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nel modello «%@» (nome occupato)"
-          }
-        }
-      }
-    },
-    "In ~/.codex/config.toml sind Hooks abgeschaltet (hooks = false unter [features]).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In ~/.codex/config.toml sind Hooks abgeschaltet (hooks = false unter [features])."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks are turned off in ~/.codex/config.toml (hooks = false under [features])."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los hooks están desactivados en ~/.codex/config.toml (hooks = false en [features])."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les hooks sont désactivés dans ~/.codex/config.toml (hooks = false sous [features])."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gli hook sono disattivati in ~/.codex/config.toml (hooks = false sotto [features])."
           }
         }
       }
@@ -12883,40 +13869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessuna chiave API per %@. Aggiungila nelle Impostazioni, in «Generali»."
-          }
-        }
-      }
-    },
-    "Kein Claude Code, Codex oder pi gefunden.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Claude Code, Codex oder pi gefunden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Claude Code, Codex or pi found."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se encontró Claude Code, Codex ni pi."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun Claude Code, Codex ou pi trouvé."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun Claude Code, Codex o pi trovato."
           }
         }
       }
@@ -13737,40 +14689,6 @@
         }
       }
     },
-    "Laufende Agenten erkennen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laufende Agenten erkennen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detect running agents"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detectar agentes en ejecución"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Détecter les agents en cours"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rileva gli agenti in esecuzione"
-          }
-        }
-      }
-    },
     "Laut packs.lock.json aus einem Paket, aber der Inhalt passt nicht dazu: Herkunft unbekannt.": {
       "localizations": {
         "de": {
@@ -14005,6 +14923,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leggo «%@» dalla skill «%@»"
+          }
+        }
+      }
+    },
+    "Liste beim Halten der Sprechtaste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste beim Halten der Sprechtaste"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List while holding the push-to-talk key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista al mantener la tecla para hablar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste en maintenant la touche pour parler"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elenco tenendo premuto il tasto per parlare"
+          }
+        }
+      }
+    },
+    "Liste mit Fokus öffnen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste mit Fokus öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open list with focus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la lista con el foco"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la liste avec le focus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri l'elenco con il focus"
           }
         }
       }
@@ -14349,6 +15335,40 @@
         }
       }
     },
+    "Lotse liest die laufenden Sitzungen über „claude agents“. Mit Hooks sieht Lotse auch, was genau ansteht, und du kannst Freigaben und Fragen von hier beantworten. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse liest die laufenden Sitzungen über „claude agents“. Mit Hooks sieht Lotse auch, was genau ansteht, und du kannst Freigaben und Fragen von hier beantworten. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse reads the running sessions with \"claude agents\". With hooks, Lotse also sees exactly what is pending, and you can answer permissions and questions from here. Before every change Lotse backs up the file to %@; removing only takes out Lotse's own entries."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse lee las sesiones en curso con «claude agents». Con hooks, Lotse también ve exactamente qué está pendiente y puedes responder autorizaciones y preguntas desde aquí. Antes de cada cambio, Lotse guarda una copia del archivo en %@; quitar solo elimina las entradas de Lotse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse lit les sessions en cours via « claude agents ». Avec les hooks, Lotse voit aussi exactement ce qui est en attente, et tu peux répondre aux autorisations et aux questions d'ici. Avant chaque modification, Lotse sauvegarde le fichier dans %@ ; la suppression ne retire que les entrées de Lotse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotse legge le sessioni in corso tramite «claude agents». Con gli hook Lotse vede anche cosa è in sospeso e puoi rispondere ad autorizzazioni e domande da qui. Prima di ogni modifica Lotse salva il file in %@; la rimozione toglie solo le voci di Lotse."
+          }
+        }
+      }
+    },
     "Lotse merkt sich etwas nur, wenn du zustimmst oder in „Auto“ der Prüfer es erlaubt; nach fremden Inhalten fragt Lotse immer.": {
       "localizations": {
         "de": {
@@ -14417,36 +15437,36 @@
         }
       }
     },
-    "Lotse zeigt über der Sprechtaste, was deine Coding-Agenten tun: wer auf dich wartet, wer arbeitet, wer fertig ist. Ein Klick springt hin.": {
+    "Lotse zeigt dir, welche Claude-Code-Sitzung dich gerade braucht: eine Freigabe, eine Frage, fertig oder ein Fehler. Ein Klick springt hin.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse zeigt über der Sprechtaste, was deine Coding-Agenten tun: wer auf dich wartet, wer arbeitet, wer fertig ist. Ein Klick springt hin."
+            "value": "Lotse zeigt dir, welche Claude-Code-Sitzung dich gerade braucht: eine Freigabe, eine Frage, fertig oder ein Fehler. Ein Klick springt hin."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse shows above the push-to-talk key what your coding agents are doing: who is waiting for you, who is working, who is done. One click jumps there."
+            "value": "Lotse shows you which Claude Code session needs you right now: a permission, a question, done or an error. One click jumps there."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse muestra sobre la tecla para hablar lo que hacen tus agentes de programación: quién te espera, quién trabaja, quién ha terminado. Un clic te lleva allí."
+            "value": "Lotse te muestra qué sesión de Claude Code te necesita ahora: una autorización, una pregunta, terminada o un error. Un clic te lleva allí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse affiche au-dessus de la touche de parole ce que font tes agents de code : qui t'attend, qui travaille, qui a fini. Un clic t'y amène."
+            "value": "Lotse te montre quelle session Claude Code a besoin de toi : une autorisation, une question, terminé ou une erreur. Un clic t'y emmène."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse mostra sopra il tasto per parlare cosa fanno i tuoi agenti di programmazione: chi ti aspetta, chi lavora, chi ha finito. Un clic ti porta lì."
+            "value": "Lotse ti mostra quale sessione di Claude Code ha bisogno di te: un'autorizzazione, una domanda, finito o un errore. Un clic ti porta lì."
           }
         }
       }
@@ -14519,6 +15539,40 @@
         }
       }
     },
+    "Läuft nicht, erst starten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft nicht, erst starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not running, start it first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está abierto, ábrelo primero"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas lancé, à démarrer d'abord"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non in esecuzione, avvialo prima"
+          }
+        }
+      }
+    },
     "Läuft still (nach Fremdinhalt fragt Lotse trotzdem)": {
       "localizations": {
         "de": {
@@ -14549,40 +15603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esegue in silenzio (dopo contenuti esterni Lotse chiede comunque)"
-          }
-        }
-      }
-    },
-    "Läuft, Sitzungen erscheinen sofort": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Läuft, Sitzungen erscheinen sofort"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running, sessions appear right away"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En ejecución, las sesiones aparecen enseguida"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En cours, les sessions apparaissent tout de suite"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In esecuzione, le sessioni appaiono subito"
           }
         }
       }
@@ -17303,40 +18323,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "obbligatorio"
-          }
-        }
-      }
-    },
-    "Pills über der Sprechtaste": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pills über der Sprechtaste"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pills above push-to-talk"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Píldoras sobre la tecla para hablar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pastilles au-dessus de la touche de parole"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pillole sopra il tasto per parlare"
           }
         }
       }
@@ -20469,6 +21455,40 @@
         }
       }
     },
+    "Springe zu Claude in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Springe zu Claude in %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumping to Claude in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voy a Claude en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vais à Claude dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vado a Claude in %@"
+          }
+        }
+      }
+    },
     "Später": {
       "localizations": {
         "de": {
@@ -21213,6 +22233,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premi un tasto…"
+          }
+        }
+      }
+    },
+    "Terminal steuern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal steuern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control the terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlar el terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôler le terminal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controllare il terminale"
           }
         }
       }
@@ -24035,6 +25089,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "In uso"
+          }
+        }
+      }
+    },
+    "Y/N antworten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N antworten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N responder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N répondre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N rispondi"
           }
         }
       }
@@ -28017,6 +29105,40 @@
         }
       }
     },
+    "und %lld weitere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "und %lld weitere"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "y %lld más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "et %lld de plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e altri %lld"
+          }
+        }
+      }
+    },
     "ungültig": {
       "localizations": {
         "de": {
@@ -29751,6 +30873,40 @@
         }
       }
     },
+    "↩ springen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ springen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ jump"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ ir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ aller"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ vai"
+          }
+        }
+      }
+    },
     "⇧ + Taste tippt Großbuchstaben – bitte ⌘ oder ⌃ dazunehmen.": {
       "localizations": {
         "de": {
@@ -30087,6 +31243,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌥ destro"
+          }
+        }
+      }
+    },
+    "⌫ abhaken": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ abhaken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ dismiss"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ descartar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ classer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ archivia"
           }
         }
       }

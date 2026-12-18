@@ -12,10 +12,16 @@ import Testing
 
     @Test func defaultsAndDecoding() throws {
         let d = NoticeSettings()
-        #expect(d.herdr.enabled && d.herdr.blocked && d.herdr.done && d.notify.enabled && !d.ntfy.enabled && !d.speak)
+        #expect(d.agents.waiting && d.agents.done && d.notify.enabled && !d.ntfy.enabled && !d.speak)
         #expect(d.minPriority == 1 && d.sound == "Glass" && d.urgentSound == "Hero")
-        let s = try Settings.decode(Data(#"{"notices":{"herdr":{"done":false},"minPriority":9,"sound":"../../x","speak":true}}"#.utf8))
-        #expect(s.notices.herdr.enabled && !s.notices.herdr.done && s.notices.minPriority == 5 && s.notices.sound == "" && s.notices.speak)
+        let s = try Settings.decode(Data(#"{"notices":{"agents":{"done":false},"minPriority":9,"sound":"../../x","speak":true}}"#.utf8))
+        #expect(s.notices.agents.waiting && !s.notices.agents.done && s.notices.minPriority == 5 && s.notices.sound == "" && s.notices.speak)
+        // Alter Eintrag `herdr` (bis 2026-12-18) wird gelesen, `enabled` fällt weg.
+        let old = try Settings.decode(Data(#"{"notices":{"herdr":{"enabled":false,"blocked":false}}}"#.utf8))
+        #expect(old.notices.agents == NoticeSettings.Agents(waiting: false, done: true))
+        let both = try Settings.decode(Data(#"{"notices":{"agents":{"done":false},"herdr":{"blocked":false}}}"#.utf8))
+        #expect(both.notices.agents == NoticeSettings.Agents(waiting: true, done: false))
+        #expect(!String(decoding: try JSONEncoder().encode(old.notices), as: UTF8.self).contains("herdr"))
         #expect(try Settings.decode(Data("{}".utf8)).notices == NoticeSettings())
         let round = try Settings.decode(JSONEncoder().encode(Self.feed()))
         #expect(round.notices == Self.feed().notices)
@@ -38,11 +44,11 @@ import Testing
         #expect(rules.pending == nil && !rules.effective.notices.ntfy.enabled)
     }
 
-    /// Andere Meldungs-Schalter (herdr, Töne) sind keine Lockerung.
+    /// Andere Meldungs-Schalter (Agenten, Töne) sind keine Lockerung.
     @Test func otherSwitchesApplyAtOnce() {
         let rules = ApprovalRules(Settings())
         var s = Settings()
-        s.notices.herdr.enabled = false
+        s.notices.agents.done = false
         s.notices.sound = "Ping"
         #expect(rules.applyExternal(s) == nil && rules.effective.notices.sound == "Ping")
     }

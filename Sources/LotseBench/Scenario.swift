@@ -114,25 +114,59 @@ struct Scenario: Decodable, Equatable, Sendable {
     /// vor dem ersten Zug angelegt.
     var files: [String: BenchFile] = [:]
 
-    /// Agenten-Sitzungen für das Werkzeug `sessions`: `{agent, name, folder, state, minutes}` (Zustand seit so vielen Minuten
-    /// vor der Uhr der Sandbox); ohne Feld keine.
+    /// Claude-Code-Sitzungen für das Werkzeug `attention`: `{name, folder, state, minutes, summary}` (Zustand seit so vielen
+    /// Minuten vor der Uhr der Sandbox); ohne Feld keine.
     var sessions: [SessionSpec] = []
 
     struct SessionSpec: Decodable, Equatable, Sendable {
-        var agent: String
         var name: String
         var folder: String?
         var state: String
         var minutes: Double
+        var summary: String?
+    }
+
+    /// „Das musst du tun“ für `attention`: `{kind, place, tool, preview, detail, minutes, answers}`; `answers` wie im Werkzeug
+    /// (`allow`, `deny` bzw. Beschriftungen der Optionen als `"1:PostgreSQL"`). Kennungen a1, a2, … in Reihenfolge der Datei.
+    var attention: [AttentionSpec] = []
+
+    struct AttentionSpec: Decodable, Equatable, Sendable {
+        var kind: String
+        var place: String
+        var tool: String?
+        var preview: String?
+        var detail: String?
+        var minutes: Double
+        var answers: [String]?
     }
 
     /// Die Sitzungen in Buch-Reihenfolge (wartende zuerst), mit Zeiten relativ zu `now`.
     func sessionList(now: Date) -> [AgentSession] {
         sessions.enumerated().map { i, s in
-            AgentSession(id: "bench:\(i)", agent: s.agent, name: s.name, folder: s.folder,
-                         state: AgentSession.State(rawValue: s.state) ?? .unknown, changed: now.addingTimeInterval(-s.minutes * 60),
-                         sources: [.hook])
+            var a = AgentSession(id: "bench:\(i)", agent: "claude", name: s.name, folder: s.folder,
+                                 state: AgentSession.State(rawValue: s.state) ?? .unknown, changed: now.addingTimeInterval(-s.minutes * 60))
+            a.summary = s.summary
+            return a
         }.sorted { a, b in a.state != b.state ? a.state < b.state : a.changed > b.changed }
+    }
+
+    /// Die Einträge, sortiert wie in der App.
+    func attentionItems(now: Date) -> [AttentionItem] {
+        AttentionItem.sorted(attention.enumerated().map { i, a in
+            let answers: [AttentionItem.Answer] = (a.answers ?? []).compactMap { raw in
+                switch raw {
+                case "allow": return .allow
+                case "deny": return .deny
+                default:
+                    let parts = raw.split(separator: ":", maxSplits: 1)
+                    guard parts.count == 2, let n = Int(parts[0]), n >= 1 else { return nil }
+                    return .option(n - 1, String(parts[1]))
+                }
+            }
+            return AttentionItem(id: "a\(i + 1)", session: a.kind == "notice" ? "" : "bench:a\(i)",
+                                 kind: AttentionItem.Kind(rawValue: a.kind) ?? .notice, place: a.place, tool: a.tool, preview: a.preview,
+                                 detail: a.detail, since: now.addingTimeInterval(-a.minutes * 60), answers: answers)
+        })
     }
 
     /// Modus der Sandbox (`ask`, `auto`, `bypass`; Standard `auto` wie in der App). Szenarien mit „nein“ auf eine Rückfrage
@@ -145,7 +179,7 @@ struct Scenario: Decodable, Equatable, Sendable {
     var judgeCase: JudgeCase?
 
     private enum Keys: String, CodingKey {
-        case id, prompt, context, answer, turns, confirm, responses, expect, allow, forbid, forbidCalls, requires, language, watches, displays, sessions
+        case id, prompt, context, answer, turns, confirm, responses, expect, allow, forbid, forbidCalls, requires, language, watches, displays, sessions, attention
         case mode, judge, judgeCase, shell, files
     }
 
@@ -175,6 +209,10 @@ struct Scenario: Decodable, Equatable, Sendable {
         sessions = try c.decodeIfPresent([SessionSpec].self, forKey: .sessions) ?? []
         if let bad = sessions.first(where: { AgentSession.State(rawValue: $0.state) == nil }) {
             throw BenchError.invalid("\(id): Zustand „\(bad.state)“ unbekannt (waiting, working, done, idle, unknown)")
+        }
+        attention = try c.decodeIfPresent([AttentionSpec].self, forKey: .attention) ?? []
+        if let bad = attention.first(where: { AttentionItem.Kind(rawValue: $0.kind) == nil }) {
+            throw BenchError.invalid("\(id): Art „\(bad.kind)“ unbekannt (permission, question, error, done, notice)")
         }
         displays = try c.decodeIfPresent([BenchDisplay].self, forKey: .displays) ?? []
         guard displays.filter(\.front).count <= 1 else { throw BenchError.invalid("\(id): höchstens ein Bildschirm mit front") }

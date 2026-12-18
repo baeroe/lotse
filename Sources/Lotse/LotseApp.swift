@@ -11,9 +11,11 @@ enum LotseApp {
         if Modes.isPackCommand(CommandLine.arguments) { Modes.runPackCommand(CommandLine.arguments) }
         // `Lotse notify --title …`: Meldung an den laufenden Lotse (Unix-Socket), ebenfalls ohne App.
         if Modes.isNotifyCommand(CommandLine.arguments) { Modes.runNotifyCommand(CommandLine.arguments) }
-        // `Lotse session --agent … --state …`: Zustand einer Agenten-Sitzung (aus Hooks), über denselben Socket, ohne App.
+        // `Lotse session …`: Befehl alter Hooks, tut nichts mehr (nie eine zweite App starten).
         if Modes.isSessionCommand(CommandLine.arguments) { Modes.runSessionCommand(CommandLine.arguments) }
-        // `Lotse hooks install|uninstall|status <agent>`: Hooks für Claude Code, Codex, pi, ebenfalls ohne App.
+        // `Lotse hook claude --event …`: Hook-Ereignis von Claude Code an den laufenden Lotse, ohne App.
+        if Modes.isHookCommand(CommandLine.arguments) { Modes.runHookCommand(CommandLine.arguments) }
+        // `Lotse hooks install|uninstall|status claude`: Hooks für Claude Code, ebenfalls ohne App.
         if Modes.isHooksCommand(CommandLine.arguments) { Modes.runHooksCommand(CommandLine.arguments) }
         // `Lotse skills list|get`: die mitgelieferten Agent Skills für Coding-Agenten, ebenfalls ohne App.
         if Modes.isSkillsCommand(CommandLine.arguments) { Modes.runSkillsCommand(CommandLine.arguments) }

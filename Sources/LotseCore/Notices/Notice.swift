@@ -1,6 +1,6 @@
 import Foundation
 
-/// Eine Meldung von außen (herdr, `Lotse notify`, ntfy; Design-Nachtrag Meldungen): wird nur angezeigt, löst nie einen
+/// Eine Meldung von außen (Agenten, `Lotse notify`, ntfy; Design-Nachtrag Meldungen): wird nur angezeigt, löst nie einen
 /// Modell-Zug oder ein Werkzeug aus. Alles darin ist Fremdinhalt: geprüft, gekürzt, Unsichtbares entfernt.
 public struct Notice: Equatable, Sendable, Identifiable {
     public static let maxSource = 24, maxTitle = 80, maxText = 300, maxLink = 2000

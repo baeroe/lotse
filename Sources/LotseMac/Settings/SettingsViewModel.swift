@@ -21,8 +21,11 @@ public struct ModelChoice: Equatable, Identifiable, Sendable {
     public private(set) var modelChoices: [ModelChoice] = []
     public private(set) var modelsError: String?
     public private(set) var saveError: String?
-    /// Die Sprechtaste wird gerade aufgenommen.
+    /// Welche Taste wird aufgenommen: die Sprechtaste oder das Kürzel für „Das musst du tun“.
+    public enum KeyTarget: Sendable { case pushToTalk, list }
+    /// Eine Taste wird gerade aufgenommen (`recordingTarget`).
     public private(set) var isRecordingKey = false
+    public private(set) var recordingTarget = KeyTarget.pushToTalk
     /// Warum die zuletzt gedrückte Taste nicht übernommen wurde.
     public private(set) var keyError: String?
     /// Meldet Beginn (true) und Ende der Aufnahme; der Tasten-Abgriff ruht so lange.
@@ -235,8 +238,9 @@ public struct ModelChoice: Equatable, Identifiable, Sendable {
 
     // MARK: Sprechtaste aufnehmen
 
-    public func startRecordingKey() {
+    public func startRecordingKey(_ target: KeyTarget = .pushToTalk) {
         guard !isRecordingKey else { return }
+        recordingTarget = target
         recorder = PushToTalkRecorder()
         keyError = nil
         isRecordingKey = true
@@ -270,6 +274,13 @@ public struct ModelChoice: Equatable, Identifiable, Sendable {
             stopRecordingKey()
         case .rejected(let message):
             keyError = message
+        case .recorded(let key) where recordingTarget == .list:
+            if let problem = AttentionList.keyProblem(key, pushToTalk: settings.pushToTalkKey) {
+                keyError = problem
+            } else {
+                stopRecordingKey()
+                _ = enqueue { $0.sessions.listKey = key }
+            }
         case .recorded(let key):
             stopRecordingKey()
             _ = enqueue { $0.pushToTalkKey = key }

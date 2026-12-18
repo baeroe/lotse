@@ -194,7 +194,7 @@ struct ScenarioTests {
         #expect(scenarios.count >= 9)
         #expect(models.filter { $0.default == true }.map(\.model) == ["qwen4-128k"])
         let builtIn = ["screenshot", "open", "remember", "read_history", SaveTools.name, SettingsTools.name, WatchTools.start,
-                       WatchTools.list, WatchTools.stop, SkillTools.name, SessionTools.name, ShellTools.name]
+                       WatchTools.list, WatchTools.stop, SkillTools.name, ShellTools.name] + AttentionTools.names.sorted()
         // Drei Server mit Präfix (Standard): die Namen im Modell sind `<server>_<werkzeug>`, Server nach Namen.
         let exposed = MCPToolNames.expose(servers.map { (config: $0.config, tools: $0.tools.map(\.spec)) }, avoiding: Set(builtIn))
         #expect(exposed.count == 31)

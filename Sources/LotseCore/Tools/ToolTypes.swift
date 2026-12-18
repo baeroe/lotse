@@ -46,7 +46,9 @@ public struct ToolResult: Equatable, Sendable {
 /// `ActionDescription.scriptConfirm`, Fremdinhalt und Stufe). `save`: Screenshot auf dem Mac ablegen (nur angekündigt).
 /// `watch`: Wache starten oder stoppen (nur angekündigt, schreibt nichts außerhalb von Lotse). `shell`: Befehl in der Sandbox
 /// (Freiheit-Design B2; Einstufung nach `ActionDescription.shell`).
-public enum ActionKind: Sendable { case look, openApp, openURL, mcp, remember, save, skill, script, watch, shell, invalid }
+/// `attention`: springen/abhaken in der Leitstelle (nur angekündigt). `agentAnswer`: Antwort an einen Agenten, fragt in jedem
+/// Modus den Nutzer, nie den Prüfer und nie im Hintergrund (Design-Nachtrag Leitstelle, Abschnitt 6).
+public enum ActionKind: Sendable { case look, openApp, openURL, mcp, remember, save, skill, script, watch, shell, attention, agentAnswer, invalid }
 
 /// Was ein Lauf der Shell darf, über die Sandbox hinaus: Netz, neue Dateien in Schreibtisch/Downloads/Dokumente.
 public struct ShellAccess: Equatable, Sendable {

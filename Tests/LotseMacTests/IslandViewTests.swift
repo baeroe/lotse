@@ -157,65 +157,114 @@ import Testing
     }
 }
 
-@Suite struct IslandPillsTests {
-    func session(_ id: String, _ state: AgentSession.State = .working) -> AgentSession {
-        AgentSession(id: id, agent: "claude", name: id, folder: nil, state: state, changed: Date(), sources: [.hook])
+@Suite struct IslandAttentionTests {
+    func session(_ id: String, _ kind: AttentionItem.Kind = .done) -> AttentionItem {
+        AttentionItem(id: id, session: "s-\(id)", kind: kind, place: id, since: Date())
     }
 
     /// Beim Zuhören stehen sie, beim Loslassen gehen sie mit der Aufnahme; ausgeschaltet oder ohne Sitzungen nie.
-    @Test func pillsFollowListening() {
+    @Test func listFollowsListening() {
         let m = IslandModel()
         var seen: [Bool] = []
-        m.pillObservers.append { seen.append($0) }
+        m.listObservers.append { seen.append($0) }
         m.send(.pttShow)
-        #expect(!m.showsPills)  // keine Sitzungen
-        m.sessions = [session("a")]
-        #expect(m.showsPills)
-        m.pillsEnabled = false
-        #expect(!m.showsPills)
-        m.pillsEnabled = true
+        #expect(!m.showsList)  // keine Sitzungen
+        m.attention = [session("a")]
+        #expect(m.showsList)
+        m.listEnabled = false
+        #expect(!m.showsList)
+        m.listEnabled = true
         m.send(.pttFinish(text: "Hallo"))
-        #expect(!m.showsPills)
+        #expect(!m.showsList)
         #expect(seen == [true, false, true, false])
     }
 
     /// Kurz angetippt: in Ruhe 3 s (hier kürzer), dann weg; was anderes kommt, beendet es; außerhalb der Ruhe nichts.
-    @Test func tapShowsPillsForAWhile() async throws {
+    @Test func tapShowsListForAWhile() async throws {
         let m = IslandModel()
         m.tapSeconds = 0.05
-        m.sessions = [session("a", .waiting)]
-        m.tapPills()
-        #expect(m.showsPills && m.pillsTapped)
-        for _ in 0..<200 where m.pillsTapped { try await Task.sleep(for: .milliseconds(25)) }  // unter Last dauert es länger
-        #expect(!m.showsPills && !m.pillsTapped)
+        m.attention = [session("a", .permission)]
+        m.tapList()
+        #expect(m.showsList && m.listTapped)
+        for _ in 0..<200 where m.listTapped { try await Task.sleep(for: .milliseconds(25)) }  // unter Last dauert es länger
+        #expect(!m.showsList && !m.listTapped)
 
         m.tapSeconds = 10
-        m.tapPills(hint: "Halte")
-        #expect(m.pillHint == "Halte")
+        m.tapList(hint: "Halte")
+        #expect(m.listHint == "Halte")
         m.send(.noticeArrived(id: "n", title: "t", text: "x", link: false, urgent: false))
-        #expect(!m.pillsTapped && m.pillHint == nil && !m.showsPills)
-        m.tapPills()
-        #expect(!m.pillsTapped)  // nicht über einer Meldung
+        #expect(!m.listTapped && m.listHint == nil && !m.showsList)
+        m.tapList()
+        #expect(!m.listTapped)  // nicht über einer Meldung
         m.send(.dismiss)
-        m.tapPills()
+        m.tapList()
         m.endTap()
-        #expect(!m.showsPills)
+        #expect(!m.showsList)
     }
 
     /// Die Vorführung zeigt den Hinweis auch ohne Sitzungen; das Panel erfährt es (Bildschirm wählen).
     @Test func hintWithoutSessions() {
         let m = IslandModel()
         var seen: [Bool] = []
-        m.pillObservers.append { seen.append($0) }
-        m.tapPills(hint: "Halte die Taste")
-        #expect(!m.showsPills && m.pillHint == "Halte die Taste" && seen == [true])
+        m.listObservers.append { seen.append($0) }
+        m.tapList(hint: "Halte die Taste")
+        #expect(!m.showsList && m.listHint == "Halte die Taste" && seen == [true])
         m.endTap()
         #expect(seen == [true, false])
     }
 
     /// Pills unter dem Indikator (10 pt Abstand), in Ruhe knapp unter dem Punkt.
-    @Test func pillsSitUnderTheFace() {
-        #expect(IslandView.pillsTop(bar: 38, radius: 34, idle: false) == 38 + 6 + 68 + 10)
-        #expect(IslandView.pillsTop(bar: 38, radius: 4, idle: true) == 38 + 14)
+    @Test func listSitsUnderTheFace() {
+        #expect(IslandView.listTop(bar: 38, radius: 34, idle: false) == 38 + 6 + 68 + 10)
+        #expect(IslandView.listTop(bar: 38, radius: 4, idle: true) == 38 + 14)
+    }
+}
+
+@Suite struct AttentionPanelModelTests {
+    func item(_ id: String, _ kind: AttentionItem.Kind, answers: [AttentionItem.Answer] = []) -> AttentionItem {
+        AttentionItem(id: id, session: "s-\(id)", kind: kind, place: id, tool: "Bash", preview: "make", since: Date(), answers: answers)
+    }
+
+    /// Pfeile wählen, ↩ springt, Y/N/Zahlen antworten nur, was der Eintrag anbietet, ⌫ hakt ab, Esc schließt.
+    @Test func keys() {
+        let m = AttentionPanelModel()
+        var jumped: [String] = [], answered: [String] = [], dismissed: [String] = [], closed = 0
+        m.onJump = { jumped.append($0.id) }
+        m.onAnswer = { item, answer in answered.append("\(item.id) \(answer.key)"); return answer == .deny ? "nicht mehr offen" : nil }
+        m.onDismiss = { dismissed.append($0.id) }
+        m.onClose = { closed += 1 }
+        m.items = [item("a1", .permission, answers: [.allow, .deny]), item("a2", .question, answers: [.option(0, "A"), .option(1, "B")]),
+                   item("a3", .done)]
+        m.handle(.allow)
+        m.handle(.up)
+        #expect(m.selected == 0 && answered == ["a1 allow"])
+        m.handle(.deny)
+        #expect(m.message == "nicht mehr offen")
+        m.handle(.down)
+        #expect(m.message == nil)
+        m.handle(.option(1))
+        m.handle(.allow)  // Frage: kein Erlauben
+        #expect(answered == ["a1 allow", "a1 deny", "a2 2"] && m.message != nil)
+        m.handle(.down)
+        m.handle(.down)
+        #expect(m.selected == 2)
+        m.handle(.jump)
+        m.handle(.dismiss)
+        m.handle(.close)
+        #expect(jumped == ["a3"] && dismissed == ["a3"] && closed == 1)
+    }
+
+    /// Ändert sich die Liste, bleibt derselbe Eintrag gewählt; fällt er weg, die Stelle.
+    @Test func selectionFollowsTheItem() {
+        let m = AttentionPanelModel()
+        m.items = [item("a1", .permission), item("a2", .error), item("a3", .done)]
+        m.select(1)
+        m.items = [item("a0", .permission)] + m.items
+        #expect(m.current?.id == "a2")
+        m.items = [item("a0", .permission), item("a3", .done)]
+        #expect(m.selected == 1 && m.current?.id == "a3")
+        m.items = []
+        #expect(m.current == nil)
+        m.handle(.jump)
     }
 }

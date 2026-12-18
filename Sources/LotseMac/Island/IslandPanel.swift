@@ -50,7 +50,7 @@ public final class IslandPanel {
             MainActor.assumeIsolated { self?.place(choose: false) }
         }
         model.modeObservers.append { [weak self] mode in self?.modeChanged(mode) }
-        model.pillObservers.append { [weak self] shown in self?.pillsChanged(shown) }
+        model.listObservers.append { [weak self] shown in self?.listChanged(shown) }
     }
 
     private func modeChanged(_ mode: IslandMode) {
@@ -59,13 +59,13 @@ public final class IslandPanel {
         updateHover()
     }
 
-    /// Pills in Ruhe angetippt: Bildschirm wählen wie zu Beginn jedes Vorgangs; Klicks nur über den Pills.
-    private func pillsChanged(_ shown: Bool) {
+    /// Liste in Ruhe angetippt: Bildschirm wählen wie zu Beginn jedes Vorgangs; Klicks nur über den Einträgen.
+    private func listChanged(_ shown: Bool) {
         if shown, lastMode == .idle { place(choose: true) }
         updateHover()
     }
 
-    /// Solange ein Knopf („Stopp“, „Öffnen“) oder Pills zu sehen sind: alle 50 ms prüfen, ob der Zeiger darüber ist, und nur
+    /// Solange ein Knopf („Stopp“, „Öffnen“) oder die Liste zu sehen ist: alle 50 ms prüfen, ob der Zeiger darüber ist, und nur
     /// dann Klicks annehmen (sonst gehen sie wie immer hindurch).
     private func updateHover() {
         hover?.cancel()
@@ -76,11 +76,11 @@ public final class IslandPanel {
         case .notice(_, _, _, true, _): true
         default: false
         }
-        guard button || model.showsPills else { return }
+        guard button || model.showsList else { return }
         hover = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                let frames = [model.actionButtonFrame].compactMap { $0 } + model.pillFrames.values
+                let frames = [model.actionButtonFrame].compactMap { $0 } + model.listFrames.values
                 let mouse = NSEvent.mouseLocation
                 let inside = frames.contains { Self.screenRect($0, in: panel.frame).contains(mouse) }
                 if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
@@ -125,7 +125,7 @@ public final class IslandPanel {
 
     /// Bildschirm des vorderen Fensters (größter Anteil), sonst der mit dem Mauszeiger, sonst `NSScreen.main`. Alles in
     /// Quartz-Koordinaten (oben links, Ursprung am Hauptbildschirm), wie `CGWindowList` sie liefert.
-    private static func workingScreen(_ screens: [NSScreen]) -> NSScreen? {
+    public static func workingScreen(_ screens: [NSScreen]) -> NSScreen? {
         guard let primary = screens.first else { return nil }
         let height = primary.frame.maxY
         let frames = screens.map { ScreenGeometry.quartz($0.frame, primaryHeight: height) }
@@ -185,9 +185,9 @@ private struct IslandRoot: View {
                    onAction: { id in
                        if case .notice = model.state.mode { model.onNoticeOpen?(id) } else { model.onWatchStop?(id) }
                    }, onActionFrame: { model.actionButtonFrame = $0 },
-                   pills: model.showsPills ? model.sessions : [], pillHint: model.pillsTapped ? model.pillHint : nil,
-                   onPill: { model.onPill?($0) },
-                   onPillFrame: { id, frame in model.pillFrames[id] = frame })
+                   attention: model.showsList ? model.attention : [], listHint: model.listTapped ? model.listHint : nil,
+                   onAttention: { model.onAttention?($0) },
+                   onListFrame: { id, frame in model.listFrames[id] = frame })
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }

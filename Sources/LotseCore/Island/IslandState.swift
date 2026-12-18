@@ -18,7 +18,7 @@ public enum IslandMode: Equatable, Sendable {
     case error(message: String)
     /// Meldung einer Wache (Treffer, Erinnerung, Hinweis zum Ende); `id`: Wache, die „Stopp“ beendet (nil: kein Knopf).
     case watch(id: String?, title: String, text: String)
-    /// Meldung von außen (herdr, `Lotse notify`, ntfy; `Notice.island`): `title` klein oben, `text` groß; `link`: Knopf
+    /// Meldung von außen (Agenten, `Lotse notify`, ntfy; `Notice.island`): `title` klein oben, `text` groß; `link`: Knopf
     /// „Öffnen“ (öffnet nur auf Klick); `urgent`: dringend (Ton, Punkt in der Menüleiste).
     case notice(id: String, title: String, text: String, link: Bool, urgent: Bool)
 }

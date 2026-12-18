@@ -1,7 +1,7 @@
 import LotseCore
 import SwiftUI
 
-/// Reiter „Meldungen“: was Lotse von außen anzeigt (herdr, `Lotse notify`, ntfy) und wie. Meldungen starten nie einen Zug.
+/// Reiter „Meldungen“: was Lotse von außen anzeigt (Agenten, `Lotse notify`, ntfy) und wie. Meldungen starten nie einen Zug.
 public struct NoticesTab: View {
     let model: NoticesViewModel
     @State private var server = ""
@@ -16,13 +16,36 @@ public struct NoticesTab: View {
         Binding(get: { get(model.notices) }, set: { v in Task { await model.update { set(&$0, v) } } })
     }
 
+    /// Kürzel für das Panel „Das musst du tun“: aufnehmen oder ausschalten.
+    private var listKeyRow: some View {
+        let settings = model.settingsModel
+        let recording = settings.isRecordingKey && settings.recordingTarget == .list
+        return VStack(alignment: .leading, spacing: 4) {
+            LabeledContent(L("Liste mit Fokus öffnen")) {
+                HStack {
+                    Text(recording ? L("Taste drücken …") : model.sessions.listKey?.displayName ?? L("Aus"))
+                        .foregroundStyle(recording || model.sessions.listKey == nil ? .secondary : .primary)
+                    Button(recording ? L("Abbrechen") : L("Aufnehmen")) {
+                        recording ? settings.stopRecordingKey() : settings.startRecordingKey(.list)
+                    }
+                    .disabled(settings.isRecordingKey && !recording)
+                    if model.sessions.listKey != nil, !recording {
+                        Button(L("Aus")) { Task { await model.updateSessions { $0.listKey = nil } } }
+                    }
+                }
+            }
+            if recording, let error = settings.keyError { FormError(error) }
+        }
+    }
+
     public var body: some View {
         Form {
             agentsSection
             Section {
-                Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.herdr.blocked }, { $0.herdr.blocked = $1 }))
-                Toggle(L("Ist fertig"), isOn: toggle({ $0.herdr.done }, { $0.herdr.done = $1 }))
-                Toggle(L("Pills über der Sprechtaste"), isOn: sessionToggle({ $0.pills }, { $0.pills = $1 }))
+                Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.agents.waiting }, { $0.agents.waiting = $1 }))
+                Toggle(L("Ist fertig"), isOn: toggle({ $0.agents.done }, { $0.agents.done = $1 }))
+                Toggle(L("Liste beim Halten der Sprechtaste"), isOn: sessionToggle({ $0.list }, { $0.list = $1 }))
+                listKeyRow
             } header: {
                 Text(L("Melden und anzeigen"))
             } footer: {
@@ -111,12 +134,12 @@ public struct NoticesTab: View {
         Binding(get: { get(model.sessions) }, set: { v in Task { await model.updateSessions { set(&$0, v) } } })
     }
 
-    /// Abschnitt „Agenten“ (Design-Nachtrag Sitzungen): Quellen der Sitzungen, Meldungen bei Warten/Fertig, Pills, Hooks je Agent.
+    /// Abschnitt „Agenten“ (Design-Nachtrag Leitstelle): Sitzungen an/aus, Hooks für Claude Code einrichten.
     private var agentsSection: some View {
         Section {
-            Toggle(L("Hooks von Agenten annehmen"), isOn: sessionToggle({ $0.hooks }, { $0.hooks = $1 }))
+            Toggle(L("Claude-Code-Sitzungen"), isOn: sessionToggle({ $0.enabled }, { $0.enabled = $1 }))
             if model.hookStates.isEmpty {
-                Text(L("Kein Claude Code, Codex oder pi gefunden.")).foregroundStyle(.secondary)
+                Text(L("Claude Code nicht gefunden.")).foregroundStyle(.secondary)
             }
             ForEach(model.hookStates, id: \.agent) { state in
                 LabeledContent(state.agent.title) {
@@ -138,16 +161,14 @@ public struct NoticesTab: View {
                     }
                 }
             }
-            Toggle(L("Laufende Agenten erkennen"), isOn: sessionToggle({ $0.processes }, { $0.processes = $1 }))
-            Toggle(L("Agenten in herdr"), isOn: toggle({ $0.herdr.enabled }, { $0.herdr.enabled = $1 }))
         } header: {
-            Text(L("Agenten erkennen"))
+            Text(L("Claude Code"))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(model.hookStates.flatMap(\.notes), id: \.message) { Text($0.localized).foregroundStyle(.secondary) }
                 if let message = model.hookMessage { Text(message).foregroundStyle(.secondary) }
                 if let error = model.hookError { FormError(error) }
-                Text(L("Hooks melden Lotse, wann ein Agent arbeitet, wartet oder fertig ist. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.",
+                Text(L("Lotse liest die laufenden Sitzungen über „claude agents“. Mit Hooks sieht Lotse auch, was genau ansteht, und du kannst Freigaben und Fragen von hier beantworten. Vor jeder Änderung sichert Lotse die Datei nach %@; Entfernen nimmt nur Lotses eigene Einträge weg.",
                        "~/.lotse/backups/hooks"))
                     .foregroundStyle(.secondary)
                 Text(L("Gerade bekannt: %lld Sitzungen. Namen von Sitzungen kommen von außen und lösen nie etwas aus.", model.knownSessions))

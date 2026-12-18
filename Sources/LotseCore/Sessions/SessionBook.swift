@@ -1,31 +1,79 @@
 import Foundation
 import os
 
-/// Führt alle Agenten-Sitzungen (Design-Nachtrag Sitzungen): je Quelle eigene Einträge (herdr-Panes, Hooks, Prozesse), nach
-/// außen zusammengeführt und sortiert (`sessions`). Ereignisse (herdr-Status, Hook) liefern den Wechsel der zusammengeführten
-/// Sitzung zurück, daraus entsteht höchstens eine Meldung (`SessionChange.notice`); Listen (herdr `agent.list`, Prozess-Lauf)
-/// melden nie etwas. Zeigt selbst nichts an und startet nie einen Zug.
+/// Führt die Claude-Code-Sitzungen (Design-Nachtrag Leitstelle, Abschnitte 2 und 3): Liste (`claude agents --json`) und Hooks
+/// schreiben über die Sitzungs-ID in denselben Eintrag. Daraus entstehen die Einträge in „Das musst du tun“ (`attention`) und
+/// die Sitzungsliste (`sessions`). Zeigt selbst nichts an, startet nie einen Zug und entscheidet nie über eine Freigabe: Antworten
+/// kommen nur über `prepareAnswer`, das die App erst nach einer Handlung des Nutzers aufruft.
 public final class SessionBook: Sendable {
-    /// Ohne Lebenszeichen und ohne PID fällt eine Sitzung nach dieser Zeit weg.
+    /// Ohne Lebenszeichen fällt eine Sitzung, die nicht in der Liste steht, nach dieser Zeit weg.
     public static let maxAge: TimeInterval = 6 * 3600
-    /// Höchstens so viele Einträge je Quelle (darüber fallen die mit dem ältesten Lebenszeichen weg).
-    public static let maxEntries = 64
+    public static let maxEntries = 64, maxNotices = 8
+    /// Eine Liste, die kürzer als das nach einem Hook-Ereignis gestartet ist, löscht dessen Frage nicht (Wettlauf Liste/Hook).
+    public static let listGrace: TimeInterval = 2
 
-    struct Entry: Equatable, Sendable {
-        var agent: String
-        var name: String?
-        var folder: String?
-        var state: AgentSession.State
-        var changed: Date
-        var seen: Date
-        var pane: String?
-        var pid: Int32?
+    /// Was sich durch einen Aufruf geändert hat.
+    public struct Update: Equatable, Sendable {
+        /// Neue Einträge (für Meldungen).
+        public var added: [AttentionItem] = []
+        /// Wartende Hook-Anfragen, die jetzt `{}` bekommen (Sitzung läuft weiter, abgehakt, ersetzt).
+        public var released: [String] = []
+        /// Unter dieser Kennung soll die App die Verbindung des Hooks halten.
+        public var hold: String?
+        /// Liste oder Einträge haben sich geändert.
+        public var changed = false
+
+        public init(added: [AttentionItem] = [], released: [String] = [], hold: String? = nil, changed: Bool = false) {
+            self.added = added; self.released = released; self.hold = hold; self.changed = changed
+        }
     }
 
-    struct State: Sendable {
-        var herdr: [String: Entry] = [:]
-        var hooks: [String: Entry] = [:]
-        var processes: [Int32: Entry] = [:]
+    struct Ask: Equatable {
+        var item: String
+        var kind: AttentionItem.Kind
+        var request: String?
+        var tool: String?
+        var preview: String?
+        var questions: [ClaudeHookEvent.Question]
+        var toolInput: JSONValue?
+        var since: Date
+        var subagent: Bool
+    }
+
+    struct Mark: Equatable {
+        var item: String
+        var text: String?
+        var at: Date
+    }
+
+    struct Entry: Equatable {
+        var name: String?
+        var folder: String?
+        var pid: Int32?
+        var listStatus: ClaudeAgent.Status?
+        var listWait: ClaudeWait?
+        var hookWorking = false
+        var hooks = false
+        var changed: Date
+        var seen: Date
+        var ask: Ask?
+        /// Eintrag „wartet“ nur aus der Liste.
+        var wait: Mark?
+        /// Abgehakt, solange die Liste weiter „wartet“ meldet.
+        var waitDismissed = false
+        var done: Mark?
+        var failure: Mark?
+        var location: SessionLocation?
+        var summary: String?
+    }
+
+    struct State {
+        var entries: [String: Entry] = [:]
+        var notices: [AttentionItem] = []
+        var counter = 0
+        var requests = 0
+        mutating func nextItem() -> String { counter += 1; return "a\(counter)" }
+        mutating func nextRequest() -> String { requests += 1; return "r\(requests)" }
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -33,227 +81,377 @@ public final class SessionBook: Sendable {
 
     public init(now: @escaping @Sendable () -> Date = { Date() }) { self.now = now }
 
-    /// Zusammengeführt und sortiert: wartende, arbeitende, fertige, bereite, unbekannte; je Gruppe jüngster Wechsel zuerst.
-    public var sessions: [AgentSession] { state.withLock { Self.merge($0).sessions } }
+    // MARK: Lesen
 
-    // MARK: herdr
+    /// „Das musst du tun“, sortiert.
+    public var attention: [AttentionItem] { state.withLockUnchecked { Self.items($0) } }
 
-    /// Neue Liste aus `agent.list`: ersetzt alle herdr-Einträge. `statesForNew: false` (Liste nach einem Ereignis für ein
-    /// unbekanntes Pane) übernimmt den Zustand nur für schon bekannte Panes; neue stehen auf `unknown`, damit das Ereignis danach
-    /// ein Wechsel bleibt.
-    public func herdrSnapshot(_ agents: [HerdrAgent], statesForNew: Bool = true) {
+    /// Sitzungen: wartende, arbeitende, fertige, bereite; je Gruppe jüngster Wechsel zuerst.
+    public var sessions: [AgentSession] {
+        state.withLockUnchecked { st in
+            st.entries.map { Self.session($0.key, $0.value) }
+                .sorted { a, b in a.state != b.state ? a.state < b.state : (a.changed != b.changed ? a.changed > b.changed : a.id < b.id) }
+        }
+    }
+
+    public func location(session: String) -> SessionLocation? {
+        state.withLockUnchecked { st in
+            guard let e = st.entries[session] else { return nil }
+            var l = e.location ?? SessionLocation()
+            if l.pid == nil { l.pid = e.pid }
+            return l.isEmpty ? nil : l
+        }
+    }
+
+    public func folder(session: String) -> String? { state.withLockUnchecked { $0.entries[session]?.folder } }
+
+    // MARK: Liste
+
+    /// Neue Liste aus `claude agents --json`, gestartet um `taken`. Sitzungen, die fehlen und deren Prozess nicht mehr lebt,
+    /// fallen weg.
+    public func apply(list: [ClaudeAgent], taken: Date, alive: (Int32) -> Bool) -> Update {
         let t = now()
-        state.withLock { st in
-            var next: [String: Entry] = [:]
-            for a in agents {
-                let listed = a.status.map(AgentSession.State.init(herdr:)) ?? .unknown
-                if var e = st.herdr[a.paneID] {
-                    e.agent = Self.agent(a.agent) ?? e.agent
-                    e.name = AgentSession.cleanName(a.name)
-                    e.folder = AgentSession.cleanFolder(a.folder) ?? e.folder
-                    if e.state != listed, listed != .unknown { e.state = listed; e.changed = t }
-                    e.seen = t
-                    next[a.paneID] = e
-                } else {
-                    next[a.paneID] = Entry(agent: Self.agent(a.agent) ?? "herdr", name: AgentSession.cleanName(a.name),
-                                           folder: AgentSession.cleanFolder(a.folder), state: statesForNew ? listed : .unknown,
-                                           changed: statesForNew ? t : .distantPast, seen: t, pane: a.paneID)
+        return state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            var listed = Set<String>()
+            for a in list {
+                listed.insert(a.sessionID)
+                var e = st.entries[a.sessionID] ?? Entry(changed: t, seen: t)
+                let wasBusy = e.listStatus == .busy
+                if let n = a.name.map(AgentSession.cleanName), !n.isEmpty { e.name = n }
+                e.folder = AgentSession.cleanFolder(a.cwd) ?? e.folder
+                e.pid = a.pid ?? e.pid
+                if e.listStatus != a.status { e.changed = t }
+                e.listStatus = a.status
+                e.seen = t
+                // Läuft weiter: eine Frage aus einem Hook, die älter ist als diese Liste, ist beantwortet (im Terminal).
+                if a.status != .waiting, let ask = e.ask, taken.timeIntervalSince(ask.since) > Self.listGrace {
+                    if let r = ask.request { u.released.append(r) }
+                    e.ask = nil
+                }
+                if a.status != .waiting { e.waitDismissed = false; e.wait = nil }
+                e.listWait = a.waitKind
+                if a.status == .waiting, e.ask == nil, !e.waitDismissed, e.wait == nil { e.wait = Mark(item: st.nextItem(), text: nil, at: t) }
+                // Ohne Hooks: von „arbeitet“ zu „bereit“ heißt fertig.
+                if !e.hooks, wasBusy, a.status == .idle, e.done == nil { e.done = Mark(item: st.nextItem(), text: nil, at: t) }
+                st.entries[a.sessionID] = e
+            }
+            let shownBefore = Self.shown(st)
+            for (id, e) in st.entries where !listed.contains(id) {
+                let gone = e.pid.map { !alive($0) } ?? (t.timeIntervalSince(e.seen) >= Self.maxAge)
+                if gone {
+                    if let r = e.ask?.request { u.released.append(r) }
+                    st.entries[id] = nil
                 }
             }
-            st.herdr = next
+            Self.trim(&st, &u)
+            Self.finish(&u, before: before, after: Self.items(st))
+            if shownBefore != Self.shown(st) { u.changed = true }
+            return u
         }
     }
 
-    /// Statuswechsel aus dem herdr-Abo.
-    public func herdrStatus(pane: String, agent: String?, status: String) -> SessionChange? {
-        let t = now()
-        return update(key: .herdr(pane)) { st in
-            var e = st.herdr[pane] ?? Entry(agent: Self.agent(agent) ?? "herdr", name: nil, folder: nil, state: .unknown,
-                                            changed: .distantPast, seen: t, pane: pane)
-            let s = AgentSession.State(herdr: status)
-            if e.state != s { e.state = s; e.changed = t }
-            e.seen = t
-            if e.agent == "herdr", let a = Self.agent(agent) { e.agent = a }  // die Liste weiß es genauer
-            st.herdr[pane] = e
+    /// Was die Sitzungsliste zeigt (ohne Lebenszeichen), um Änderungen zu erkennen.
+    static func shown(_ st: State) -> [String: [String?]] {
+        st.entries.mapValues { e in
+            let s = session("", e)
+            return [s.state.rawValue, s.name, s.folder, s.pid.map(String.init)]
         }
     }
-
-    /// herdr ist weg (Socket fehlt, abgeschaltet): alle herdr-Einträge fallen weg.
-    public func herdrClear() { state.withLock { $0.herdr = [:] } }
 
     // MARK: Hooks
 
-    /// Meldung eines Hooks; `ended` entfernt die Sitzung (keine Meldung).
-    public func report(_ r: SessionReport) -> SessionChange? {
+    public func apply(_ ev: ClaudeHookEvent) -> Update {
         let t = now()
-        if r.state == .ended {
-            state.withLock { st in
-                st.hooks[r.id] = nil
-                if let pid = r.pid { st.processes[pid] = nil }
+        return state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            if ev.event == .sessionEnd {
+                if let r = st.entries[ev.sessionID]?.ask?.request { u.released.append(r) }
+                st.entries[ev.sessionID] = nil
+                Self.finish(&u, before: before, after: Self.items(st))
+                return u
             }
-            return nil
-        }
-        return update(key: .hook(r.id)) { st in
-            let s: AgentSession.State = switch r.state {
-            case .working: .working
-            case .waiting: .waiting
-            case .done: .done
-            case .idle, .ended: .idle
-            }
-            var e = st.hooks[r.id] ?? Entry(agent: r.agent, name: nil, folder: nil, state: .unknown, changed: .distantPast, seen: t)
-            if e.state != s { e.state = s; e.changed = t }
-            e.agent = r.agent
+            var e = st.entries[ev.sessionID] ?? Entry(changed: t, seen: t)
+            e.hooks = true
             e.seen = t
-            if let n = r.name.map(AgentSession.cleanName), !n.isEmpty { e.name = n }
-            e.folder = AgentSession.cleanFolder(r.folder) ?? e.folder
-            e.pid = r.pid ?? e.pid
-            e.pane = r.pane ?? e.pane
-            st.hooks[r.id] = e
-            Self.trim(&st.hooks)
+            e.folder = AgentSession.cleanFolder(ev.cwd) ?? e.folder
+            if !ev.location.isEmpty, ev.agentID == nil || e.location == nil { e.location = ev.location }
+            if let pid = ev.location.pid { e.pid = pid }
+            func releaseAsk() {
+                if let r = e.ask?.request { u.released.append(r) }
+                e.ask = nil
+            }
+            func working(_ w: Bool) {
+                if e.hookWorking != w { e.changed = t }
+                e.hookWorking = w
+            }
+            switch ev.event {
+            case .sessionStart:
+                releaseAsk()
+                e.done = nil; e.failure = nil; e.wait = nil
+                working(false)
+            case .userPromptSubmit:
+                releaseAsk()
+                e.done = nil; e.failure = nil; e.wait = nil; e.waitDismissed = false
+                working(true)
+            case .permissionRequest:
+                releaseAsk()  // eine neue Anfrage ersetzt die alte
+                e.wait = nil
+                e.waitDismissed = false
+                let kind: AttentionItem.Kind = ev.isQuestion ? .question : .permission
+                let request = ev.hold ? st.nextRequest() : nil
+                e.ask = Ask(item: st.nextItem(), kind: kind, request: request, tool: ev.toolName, preview: ev.preview, questions: ev.questions,
+                            toolInput: ev.toolInput, since: t, subagent: ev.agentID != nil)
+                u.hold = request
+                e.changed = t
+            case .postToolUse, .postToolUseFailure:
+                // Nur die Anfrage zu genau diesem Werkzeug ist erledigt (parallele Werkzeuge laufen weiter).
+                if let ask = e.ask, ask.tool == ev.toolName, ask.preview == ev.preview { releaseAsk() }
+                working(true)
+            case .interrupt:
+                releaseAsk()
+                e.wait = nil
+                working(false)
+            case .stop:
+                releaseAsk()
+                e.wait = nil
+                if ev.agentID == nil {
+                    e.done = Mark(item: e.done?.item ?? st.nextItem(), text: AttentionItem.clean(ev.message, AttentionItem.maxDetail), at: t)
+                    working(false)
+                }
+            case .stopFailure:
+                releaseAsk()
+                e.failure = Mark(item: st.nextItem(), text: AttentionItem.clean(ev.error, AttentionItem.maxDetail), at: t)
+                working(false)
+            case .sessionEnd:
+                break
+            }
+            st.entries[ev.sessionID] = e
+            Self.trim(&st, &u)
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
         }
     }
 
-    // MARK: Prozesse
+    /// Die Verbindung eines gehaltenen Hooks ist weg (Claude Code hat ihn beendet): nur noch hinführen.
+    public func requestGone(_ request: String) -> Update {
+        state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            for (id, e) in st.entries where e.ask?.request == request { st.entries[id]?.ask?.request = nil }
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
+        }
+    }
 
-    /// Ergebnis eines Prozess-Laufs: ersetzt die Prozess-Einträge; Hook-Sitzungen, deren Prozess nicht mehr lebt, fallen weg,
-    /// Hook-Sitzungen ohne PID nach `maxAge` ohne Lebenszeichen.
-    public func processSnapshot(_ found: [AgentProcess], alive: (Int32) -> Bool) {
+    // MARK: Nutzer
+
+    /// Abhaken: Freigabe/Frage gibt den Hook frei (das Terminal fragt weiter) und verschwindet, bis die Sitzung Neues meldet;
+    /// fertig/Fehler gelten als gesehen; Meldungen fallen weg.
+    public func dismiss(_ item: String) -> Update {
+        state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            st.notices.removeAll { $0.id == item }
+            for (id, var e) in st.entries {
+                if e.ask?.item == item {
+                    if let r = e.ask?.request { u.released.append(r) }
+                    e.ask = nil
+                    e.waitDismissed = true
+                }
+                if e.wait?.item == item { e.wait = nil; e.waitDismissed = true }
+                if e.done?.item == item { e.done = nil }
+                if e.failure?.item == item { e.failure = nil }
+                st.entries[id] = e
+            }
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
+        }
+    }
+
+    /// Nach dem Sprung: fertig und Fehler dieser Sitzung gelten als gesehen.
+    public func seen(session: String) -> Update {
+        state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            st.entries[session]?.done = nil
+            st.entries[session]?.failure = nil
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
+        }
+    }
+
+    public enum AnswerProblem: Error, Equatable {
+        /// Kein offener Eintrag mit dieser Kennung (schon beantwortet, weitergelaufen).
+        case notOpen
+        /// Lotse kann nur hinführen (kein gehaltener Hook, Freitext, Mehrfachauswahl).
+        case notAnswerable
+        /// Passt nicht zum Eintrag (z. B. Option bei einer Freigabe).
+        case wrongAnswer
+    }
+
+    /// Antwort für einen gehaltenen Hook: Kennung der Anfrage und die Zeile für Claude Code.
+    public struct PreparedAnswer: Equatable, Sendable {
+        public var request: String
+        public var reply: String
+    }
+
+    /// Die Antwort des Nutzers als Hook-Ausgabe; der Eintrag bleibt, bis `answered` (die App hat sie zugestellt).
+    public func prepareAnswer(_ item: String, _ answer: AttentionItem.Answer) -> Result<PreparedAnswer, AnswerProblem> {
+        state.withLockUnchecked { st in
+            guard let ask = st.entries.values.compactMap(\.ask).first(where: { $0.item == item }) else { return .failure(.notOpen) }
+            let possible = Self.answers(ask)
+            guard let request = ask.request, !possible.isEmpty else { return .failure(.notAnswerable) }
+            guard possible.contains(where: { $0.key == answer.key }) else { return .failure(.wrongAnswer) }
+            switch (ask.kind, answer) {
+            case (.permission, .allow): return .success(PreparedAnswer(request: request, reply: ClaudeHookReply.permission(allow: true)))
+            case (.permission, .deny): return .success(PreparedAnswer(request: request, reply: ClaudeHookReply.permission(allow: false)))
+            case (.question, .option(let i, _)):
+                guard let q = ask.questions.first, i < q.options.count, let input = ask.toolInput,
+                      let reply = ClaudeHookReply.answer(toolInput: input, question: q.question, label: q.options[i]) else { return .failure(.wrongAnswer) }
+                return .success(PreparedAnswer(request: request, reply: reply))
+            default:
+                return .failure(.wrongAnswer)
+            }
+        }
+    }
+
+    /// Zugestellt: die Frage ist weg, die Sitzung arbeitet weiter.
+    public func answered(_ item: String) -> Update {
         let t = now()
+        return state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            for (id, e) in st.entries where e.ask?.item == item {
+                st.entries[id]?.ask = nil
+                st.entries[id]?.hookWorking = true
+                st.entries[id]?.changed = t
+            }
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
+        }
+    }
+
+    /// Wichtige Meldung (Abschnitt 8) als Eintrag.
+    public func addNotice(_ line: String) -> Update {
+        let t = now()
+        return state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            guard let text = AttentionItem.clean(line, AttentionItem.maxDetail) else { return u }
+            st.notices.append(AttentionItem(id: st.nextItem(), session: "", kind: .notice, place: "", detail: text, since: t))
+            if st.notices.count > Self.maxNotices { st.notices.removeFirst(st.notices.count - Self.maxNotices) }
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
+        }
+    }
+
+    /// Eine Zeile „was geht ab“ (Abschnitt 8) zur Sitzung.
+    public func setSummary(_ line: String?, session: String) -> Update {
         state.withLockUnchecked { st in
-            var next: [Int32: Entry] = [:]
-            for p in found {
-                var e = st.processes[p.pid] ?? Entry(agent: p.agent, name: nil, folder: nil, state: .unknown, changed: .distantPast, seen: t, pid: p.pid)
-                e.folder = AgentSession.cleanFolder(p.folder) ?? e.folder
-                e.seen = t
-                next[p.pid] = e
+            var u = Update()
+            guard st.entries[session] != nil else { return u }
+            let clean = AttentionItem.clean(line, AttentionItem.maxPreview)
+            if st.entries[session]?.summary != clean { st.entries[session]?.summary = clean; u.changed = true }
+            return u
+        }
+    }
+
+    public func summary(session: String) -> String? { state.withLockUnchecked { $0.entries[session]?.summary } }
+
+    /// Sitzungen, deren Prozess nicht mehr lebt, fallen weg; ohne PID nach `maxAge` ohne Lebenszeichen.
+    public func prune(alive: (Int32) -> Bool) -> Update {
+        let t = now()
+        return state.withLockUnchecked { st in
+            let before = Self.items(st)
+            var u = Update()
+            for (id, e) in st.entries {
+                let gone = e.pid.map { !alive($0) } ?? (t.timeIntervalSince(e.seen) >= Self.maxAge)
+                if gone {
+                    if let r = e.ask?.request { u.released.append(r) }
+                    st.entries[id] = nil
+                }
             }
-            st.processes = next
-            Self.trim(&st.processes)
-            st.hooks = st.hooks.filter { _, e in
-                if let pid = e.pid { return alive(pid) }
-                return t.timeIntervalSince(e.seen) < Self.maxAge
+            Self.finish(&u, before: before, after: Self.items(st))
+            return u
+        }
+    }
+
+    // MARK: Ableiten
+
+    static func place(_ e: Entry) -> String {
+        if let f = e.folder {
+            let base = AgentSession.cleanName(URL(fileURLWithPath: f).lastPathComponent)
+            if !base.isEmpty, base != "/" { return base }
+        }
+        return e.name ?? "Claude"
+    }
+
+    static func answers(_ ask: Ask) -> [AttentionItem.Answer] {
+        guard ask.request != nil else { return [] }
+        switch ask.kind {
+        case .permission: return [.allow, .deny]
+        case .question:
+            guard ask.questions.count == 1, let q = ask.questions.first, !q.multiSelect, ask.toolInput != nil else { return [] }
+            return q.options.enumerated().map { .option($0.offset, $0.element) }
+        default: return []
+        }
+    }
+
+    static func items(_ st: State) -> [AttentionItem] {
+        var out = st.notices
+        for (id, e) in st.entries {
+            let place = place(e)
+            if let ask = e.ask {
+                let detail = ask.kind == .question ? AttentionItem.clean(ask.questions.first?.question, AttentionItem.maxDetail) : nil
+                out.append(AttentionItem(id: ask.item, session: id, kind: ask.kind, place: place, tool: ask.tool.flatMap { AttentionItem.clean($0, 40) },
+                                         preview: AttentionItem.clean(ask.preview, AttentionItem.maxPreview), detail: detail, since: ask.since,
+                                         answers: answers(ask).map(cleanAnswer), summary: e.summary))
+            } else if let w = e.wait {
+                out.append(AttentionItem(id: w.item, session: id, kind: e.listWait == .question ? .question : .permission, place: place,
+                                         since: w.at, fromListOnly: true, summary: e.summary))
+            }
+            if let f = e.failure {
+                out.append(AttentionItem(id: f.item, session: id, kind: .error, place: place, detail: f.text, since: f.at, summary: e.summary))
+            }
+            if let d = e.done, e.ask == nil, e.wait == nil {
+                out.append(AttentionItem(id: d.item, session: id, kind: .done, place: place, detail: d.text, since: d.at, summary: e.summary))
             }
         }
+        return AttentionItem.sorted(out)
     }
 
-    /// Prozess-Erkennung abgeschaltet: Prozess-Einträge fallen weg.
-    public func processClear() { state.withLock { $0.processes = [:] } }
+    static func cleanAnswer(_ a: AttentionItem.Answer) -> AttentionItem.Answer {
+        if case .option(let i, let label) = a { return .option(i, Notice.clean(label, limit: 60)) }
+        return a
+    }
 
-    // MARK: Zusammenführen
+    static func session(_ id: String, _ e: Entry) -> AgentSession {
+        let state: AgentSession.State
+        if e.ask != nil || e.listStatus == .waiting { state = .waiting }
+        else if e.listStatus == .busy || (e.listStatus == nil && e.hookWorking) { state = .working }
+        else if e.done != nil || e.failure != nil { state = .done }
+        else if e.listStatus == .idle || e.hooks { state = .idle }
+        else { state = .unknown }
+        return AgentSession(id: id, agent: "claude", name: e.name ?? place(e), folder: e.folder, state: state, changed: e.changed, seen: e.seen,
+                            pid: e.pid, summary: e.summary)
+    }
 
-    enum Key: Hashable { case herdr(String), hook(String), process(Int32) }
+    static func finish(_ u: inout Update, before: [AttentionItem], after: [AttentionItem]) {
+        let old = Set(before.map(\.id))
+        u.added = after.filter { !old.contains($0.id) }
+        if before != after || !u.released.isEmpty { u.changed = true }
+    }
 
-    /// Ändert den Zustand und liefert den Wechsel der Sitzung, zu der `key` danach gehört.
-    private func update(key: Key, _ change: (inout State) -> Void) -> SessionChange? {
-        state.withLockUnchecked { st in
-            let before = Self.merge(st)
-            change(&st)
-            let after = Self.merge(st)
-            guard let id = after.owner[key], let session = after.sessions.first(where: { $0.id == id }) else { return nil }
-            // Neuer Eintrag in einer schon bekannten Sitzung (Hook im herdr-Pane): deren Zustand vorher.
-            let previous = before.sessions.first { $0.id == (before.owner[key] ?? id) }?.state
-            return SessionChange(session: session, previous: previous)
+    private static func trim(_ st: inout State, _ u: inout Update) {
+        guard st.entries.count > maxEntries else { return }
+        let drop = st.entries.sorted { $0.value.seen < $1.value.seen }.prefix(st.entries.count - maxEntries).map(\.key)
+        for k in drop {
+            if let r = st.entries[k]?.ask?.request { u.released.append(r) }
+            st.entries[k] = nil
         }
+        u.changed = true
     }
-
-    /// Sitzungen samt der Zuordnung Eintrag → Sitzung. Hook mit Pane → herdr-Sitzung des Panes; Prozess mit PID eines Hooks →
-    /// dieser Hook; sonst Prozess mit Agent und Ordner einer herdr-Sitzung ohne PID → diese; sonst eigene Sitzung.
-    static func merge(_ st: State) -> (sessions: [AgentSession], owner: [Key: String]) {
-        var parts: [String: [(AgentSession.Source, Entry)]] = [:]
-        var owner: [Key: String] = [:]
-        var order: [String] = []
-        func add(_ id: String, _ key: Key, _ source: AgentSession.Source, _ e: Entry) {
-            if parts[id] == nil { order.append(id) }
-            parts[id, default: []].append((source, e))
-            owner[key] = id
-        }
-        for pane in st.herdr.keys.sorted() { add("herdr:\(pane)", .herdr(pane), .herdr, st.herdr[pane]!) }
-        for id in st.hooks.keys.sorted() {
-            let e = st.hooks[id]!
-            if let pane = e.pane, st.herdr[pane] != nil { add("herdr:\(pane)", .hook(id), .hook, e) } else { add("hook:\(id)", .hook(id), .hook, e) }
-        }
-        for pid in st.processes.keys.sorted() {
-            let e = st.processes[pid]!
-            if let id = owner.first(where: { k, _ in if case .hook(let h) = k { st.hooks[h]?.pid == pid } else { false } })?.value {
-                add(id, .process(pid), .process, e)
-                continue
-            }
-            let herdrMatch = order.first { id in
-                guard let p = parts[id], p.contains(where: { $0.0 == .herdr }), !p.contains(where: { $0.1.pid != nil }) else { return false }
-                return p.contains { $0.0 == .herdr && $0.1.agent == e.agent && $0.1.folder != nil && $0.1.folder == e.folder }
-            }
-            add(herdrMatch ?? "process:\(pid)", .process(pid), .process, e)
-        }
-        let sessions = order.compactMap { id -> AgentSession? in
-            guard let p = parts[id], !p.isEmpty else { return nil }
-            // Zustand: jüngster Wechsel; ein unbekannter zählt nur ohne bekannten.
-            let known = p.filter { $0.1.state != .unknown }
-            let lead = (known.isEmpty ? p : known).max { $0.1.changed < $1.1.changed }!.1
-            let rank: [AgentSession.Source] = [.herdr, .hook, .process]
-            let sorted = p.sorted { rank.firstIndex(of: $0.0)! < rank.firstIndex(of: $1.0)! }
-            let folder = sorted.lazy.compactMap { $0.1.folder }.first
-            let agent = sorted.first { $0.1.agent != "herdr" }?.1.agent ?? sorted[0].1.agent
-            let name = sorted.lazy.compactMap { $0.1.name }.first { !$0.isEmpty }
-                ?? folder.map { AgentSession.cleanName(URL(fileURLWithPath: $0).lastPathComponent) } ?? agent
-            return AgentSession(id: id, agent: agent, name: name, folder: folder, state: lead.state,
-                                changed: lead.changed == .distantPast ? p.map(\.1.seen).min()! : lead.changed,
-                                seen: p.map(\.1.seen).max()!, sources: Set(p.map(\.0)),
-                                pane: sorted.lazy.compactMap { $0.1.pane }.first, pid: sorted.lazy.compactMap { $0.1.pid }.first)
-        }
-        return (sessions.sorted { a, b in a.state != b.state ? a.state < b.state : (a.changed != b.changed ? a.changed > b.changed : a.id < b.id) }, owner)
-    }
-
-    private static func agent(_ raw: String?) -> String? {
-        guard let raw, SessionReport.validAgent(raw.lowercased()) else { return nil }
-        return raw.lowercased()
-    }
-
-    private static func trim<K: Hashable>(_ entries: inout [K: Entry]) {
-        guard entries.count > maxEntries else { return }
-        let drop = entries.sorted { $0.value.seen < $1.value.seen }.prefix(entries.count - maxEntries).map(\.key)
-        for k in drop { entries[k] = nil }
-    }
-}
-
-/// Was die Pills zeigen (Plan Schritt 4): höchstens `limit` Sitzungen in Buch-Reihenfolge, der Rest als Zahl.
-public enum SessionPills {
-    public static let limit = 6
-    /// Name in der Pill: höchstens so viele Zeichen, sonst gekürzt mit „…“.
-    public static let maxName = 18
-    /// So lange stehen die Pills nach kurzem Antippen der Sprechtaste.
-    public static let tapSeconds = 3.0
-
-    public static func visible(_ sessions: [AgentSession], limit: Int = SessionPills.limit) -> (shown: [AgentSession], more: Int) {
-        (Array(sessions.prefix(limit)), max(0, sessions.count - limit))
-    }
-
-    /// Pills sind zu sehen: eingeschaltet, Sitzungen da, und Lotse hört zu (ohne offene Rückfrage; beim Loslassen gehen sie mit
-    /// der Aufnahme) oder die Sprechtaste wurde in Ruhe angetippt (`tapped`, nur solange die Insel ruht).
-    public static func shown(mode: IslandMode, confirming: Bool, tapped: Bool, enabled: Bool, count: Int) -> Bool {
-        guard enabled, count > 0 else { return false }
-        switch mode {
-        case .listening: return !confirming
-        case .idle: return tapped
-        default: return false
-        }
-    }
-
-    /// Kurzer Name für die Pill (Fremdinhalt ist schon bereinigt, `AgentSession.cleanName`).
-    public static func shortName(_ name: String, max: Int = SessionPills.maxName) -> String {
-        name.count <= max ? name : String(name.prefix(max - 1)).trimmingCharacters(in: .whitespaces) + "…"
-    }
-
-    /// Zustand für Nutzer (VoiceOver, Hilfe der Pill).
-    public static func stateText(_ state: AgentSession.State) -> String {
-        switch state {
-        case .waiting: L("wartet auf dich")
-        case .working: L("arbeitet")
-        case .done: L("fertig")
-        case .idle: L("bereit")
-        case .unknown: L("läuft")
-        }
-    }
-
-    /// Eine Zeile je Pill für VoiceOver: „claude · checkout fix, wartet auf dich“.
-    public static func spoken(_ s: AgentSession) -> String { "\(s.agent) · \(s.name), \(stateText(s.state))" }
 }

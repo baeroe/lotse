@@ -1,15 +1,15 @@
 import Foundation
 
-/// Meldungen (`settings.json` → `notices`, Design-Nachtrag Meldungen). herdr und `Lotse notify` sind an (beides bleibt auf dem
+/// Meldungen (`settings.json` → `notices`, Design-Nachtrag Meldungen). Agenten und `Lotse notify` sind an (beides bleibt auf dem
 /// Mac), ntfy ist aus; ein von außen gesetzter ntfy-Feed wartet auf Bestätigung wie ein Sprach-Endpunkt (`ApprovalRules`).
 public struct NoticeSettings: Codable, Equatable, Sendable {
-    public struct Herdr: Codable, Equatable, Sendable {
-        public var enabled = true
-        /// Agent wartet auf dich (Rückfrage, Freigabe): dringend.
-        public var blocked = true
+    /// Meldungen zu Agenten-Sitzungen (Design-Nachtrag Leitstelle). Früher `herdr` mit `blocked`/`done`; ein alter Eintrag wird gelesen.
+    public struct Agents: Codable, Equatable, Sendable {
+        /// Agent wartet auf dich (Freigabe, Frage): dringend.
+        public var waiting = true
         /// Agent ist fertig.
         public var done = true
-        public init() {}
+        public init(waiting: Bool = true, done: Bool = true) { self.waiting = waiting; self.done = done }
     }
 
     public struct Notify: Codable, Equatable, Sendable {
@@ -30,7 +30,7 @@ public struct NoticeSettings: Codable, Equatable, Sendable {
         public var target: String? { enabled ? NtfyFeed.target(server: server, topic: topic) : nil }
     }
 
-    public var herdr = Herdr()
+    public var agents = Agents()
     public var notify = Notify()
     public var ntfy = Ntfy()
     /// Leiseres fällt weg (1–5 wie ntfy).
@@ -43,12 +43,22 @@ public struct NoticeSettings: Codable, Equatable, Sendable {
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case herdr, notify, ntfy, minPriority, sound, urgentSound, speak }
+    private enum CodingKeys: String, CodingKey { case agents, notify, ntfy, minPriority, sound, urgentSound, speak }
+    private enum LegacyKeys: String, CodingKey { case herdr }
+    private enum HerdrKeys: String, CodingKey { case blocked, done }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = NoticeSettings()
-        herdr = (try? c.decodeIfPresent(Herdr.self, forKey: .herdr)).flatMap { $0 } ?? d.herdr
+        if let a = (try? c.decodeIfPresent(Agents.self, forKey: .agents)).flatMap({ $0 }) {
+            agents = a
+        } else if let old = try? decoder.container(keyedBy: LegacyKeys.self).nestedContainer(keyedBy: HerdrKeys.self, forKey: .herdr) {
+            // Bis 2026-12-18: `notices.herdr.blocked`/`done` galten schon für alle Agenten.
+            agents = Agents(waiting: (try? old.decodeIfPresent(Bool.self, forKey: .blocked)).flatMap { $0 } ?? true,
+                            done: (try? old.decodeIfPresent(Bool.self, forKey: .done)).flatMap { $0 } ?? true)
+        } else {
+            agents = d.agents
+        }
         notify = (try? c.decodeIfPresent(Notify.self, forKey: .notify)).flatMap { $0 } ?? d.notify
         ntfy = try c.decodeIfPresent(Ntfy.self, forKey: .ntfy) ?? d.ntfy
         minPriority = min(5, max(1, (try? c.decodeIfPresent(Int.self, forKey: .minPriority)).flatMap { $0 } ?? d.minPriority))
@@ -63,12 +73,11 @@ public struct NoticeSettings: Codable, Equatable, Sendable {
     }
 }
 
-extension NoticeSettings.Herdr {
-    private enum CodingKeys: String, CodingKey { case enabled, blocked, done }
+extension NoticeSettings.Agents {
+    private enum CodingKeys: String, CodingKey { case waiting, done }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
-        blocked = try c.decodeIfPresent(Bool.self, forKey: .blocked) ?? true
+        waiting = try c.decodeIfPresent(Bool.self, forKey: .waiting) ?? true
         done = try c.decodeIfPresent(Bool.self, forKey: .done) ?? true
     }
 }

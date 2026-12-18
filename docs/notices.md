@@ -1,6 +1,6 @@
-# Notices: agents, `Lotse notify` and ntfy
+# Notices: Claude Code, `Lotse notify` and ntfy
 
-Lotse can show short notices from other programs on the island: a coding agent that waits for you, a build that finished,
+Lotse can show short notices from other programs on the island: a Claude Code session that waits for you, a build that finished,
 a backup on your server. Notices are **only shown**. They never start a model turn or a tool, and a link opens only when
 you click "Open".
 
@@ -8,7 +8,7 @@ Three sources, each switched in Settings › Notices:
 
 | Source | Default | What it delivers |
 |---|---|---|
-| Agents | on | coding agents from hooks, herdr panes and running processes ([sessions.md](sessions.md)): "is waiting for you" (urgent) and "is done" |
+| Claude Code | on | sessions that wait for a permission or an answer, stopped with an error (urgent) or are done ([sessions.md](sessions.md)) |
 | `Lotse notify` | on | anything you send from a script, a hook or a cron job on this Mac |
 | ntfy | off | messages published to an [ntfy](https://ntfy.sh) topic, from anywhere |
 
@@ -31,20 +31,18 @@ only `http`/`https` with a host and without user name or password. Control and i
 8 new notices per source and minute; the same notice (source, title, text) within a minute only counts up ("×2") instead
 of showing again. "Show" in the settings drops everything below a priority.
 
-## Agents
+## Claude Code
 
-Coding agents report through up to three ways; a session seen by several of them notifies once:
+Lotse follows your Claude Code sessions ([sessions.md](sessions.md)). A new permission, question or error is an urgent
+notice with the entry's text ("Claude in shop wants to run `npm test`"), a finished session a normal one. The switches
+"Waiting for you (urgent)" and "Done" turn them off; the entries stay in "Needs you" either way.
 
-- **Hooks** (recommended, works in any terminal): `Lotse hooks install claude|codex|pi`, or the switch at first start.
-  The agent then reports every state change itself ([sessions.md](sessions.md)).
-- **herdr**, if you use it: nothing to set up. Lotse connects to herdr's socket (`~/.config/herdr/herdr.sock`, or
-  `HERDR_SOCKET_PATH`), lists the agents and subscribes to their status. If herdr is not running, Lotse tries again every
-  minute without a message; when herdr restarts, it reconnects.
-- **Processes**: running `claude`, `codex` and `pi` processes show up as sessions in the pills, without state.
+## Which notices need you
 
-When an agent changes to `blocked` (waiting) you get "is waiting for you" (urgent), when it changes to `done` "is done".
-The title is the terminal title, otherwise the folder name. The two switches "Waiting for you (urgent)" and "Done"
-apply to every agent session.
+With a local model, Lotse also sorts notices from `Lotse notify` and ntfy in the background, like a watch: the model
+reads the notice (as foreign content) and may use read-only tools, then reports whether you should act on it soon. If
+so, the notice also lands in "Needs you" as one line, until you dismiss it. This never runs during your own turn and not
+with a cloud model; the notice itself shows as always.
 
 ## `Lotse notify`
 
@@ -66,8 +64,8 @@ because of it. Wrong options exit 2.
 
 ### Claude Code hook
 
-For Claude Code, Codex and pi, `Lotse hooks install <agent>` sets up hooks that report every state change, with notices
-and pills ([sessions.md](sessions.md)). A plain notice from your own hook works too, e.g. in `~/.claude/settings.json`:
+`Lotse hooks install claude` sets up hooks that report what each session needs and carry your answers back
+([sessions.md](sessions.md)). A plain notice from your own hook works too, e.g. in `~/.claude/settings.json`:
 
 ```json
 {
@@ -108,7 +106,7 @@ endpoint: until you accept, Lotse does not connect to it.
 
 ```json
 "notices": {
-  "herdr": { "enabled": true, "blocked": true, "done": true },
+  "agents": { "waiting": true, "done": true },
   "notify": { "enabled": true },
   "ntfy": { "enabled": false, "server": "", "topic": "" },
   "minPriority": 1,
@@ -117,3 +115,16 @@ endpoint: until you accept, Lotse does not connect to it.
   "speak": false
 }
 ```
+
+Claude Code itself lives under `sessions`:
+
+```json
+"sessions": {
+  "enabled": true,
+  "list": true,
+  "listKey": { "keyCode": 0, "modifiers": 786432 }
+}
+```
+
+`listKey` is the shortcut for the panel (⌃⌥A); `null` turns it off. Older files with `notices.herdr` or `sessions.pills`
+load as before (`herdr.blocked`/`done` become `agents.waiting`/`done`).

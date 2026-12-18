@@ -47,7 +47,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public var shell = false
     /// Spracherkennung und Vorlesen (V2 Aufgabe 8). Ein von außen gesetzter Endpunkt wartet auf Bestätigung (`ApprovalRules`).
     public var voice = VoiceSettings()
-    /// Meldungen von herdr, `Lotse notify` und ntfy; ein von außen gesetzter ntfy-Feed wartet auf Bestätigung.
+    /// Meldungen zu Agenten, von `Lotse notify` und ntfy; ein von außen gesetzter ntfy-Feed wartet auf Bestätigung.
     public var notices = NoticeSettings()
     /// Agenten-Sitzungen: Prozesse erkennen, Hooks annehmen, Pills (Design-Nachtrag Sitzungen).
     public var sessions = SessionSettings()

@@ -25,15 +25,15 @@ public struct IslandView: View {
     let onAction: ((String) -> Void)?
     /// Rahmen des Knopfs im Fenster (oben links), nil, sobald er weg ist; das Panel nimmt nur dort Klicks an.
     let onActionFrame: ((CGRect?) -> Void)?
-    /// Agenten-Sitzungen als Pills unter dem Gesicht (beim Zuhören) bzw. unter dem Punkt (angetippt); leer = keine.
-    let pills: [AgentSession]
-    /// Hinweis unter den Pills (Vorführung nach dem Einrichten).
-    let pillHint: String?
-    let onPill: ((AgentSession) -> Void)?
-    /// Rahmen je Pill (Kennung der Sitzung), nil, sobald sie weg ist; das Panel nimmt dort Klicks an.
-    let onPillFrame: ((String, CGRect?) -> Void)?
+    /// „Das musst du tun“ unter dem Gesicht (beim Zuhören) bzw. unter dem Punkt (angetippt); leer = keine.
+    let attention: [AttentionItem]
+    /// Hinweis unter der Liste (Vorführung nach dem Einrichten).
+    let listHint: String?
+    let onAttention: ((AttentionItem) -> Void)?
+    /// Rahmen je Eintrag (Kennung), nil, sobald er weg ist; das Panel nimmt dort Klicks an.
+    let onListFrame: ((String, CGRect?) -> Void)?
 
-    @State private var pillsHeight = 0.0
+    @State private var listHeight = 0.0
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,8 +41,8 @@ public struct IslandView: View {
     public init(mode: IslandMode, pending: (user: String, card: ConfirmCard)? = nil, bar: Double, pttKey: PushToTalkKey = .rightOption,
          level: ApprovalLevel = .auto, cloud: String? = nil, preview: Data? = nil,
          micLevel: IslandLevel? = nil, snapshot: IndicatorSnapshot? = nil, onAction: ((String) -> Void)? = nil,
-         onActionFrame: ((CGRect?) -> Void)? = nil, pills: [AgentSession] = [], pillHint: String? = nil,
-         onPill: ((AgentSession) -> Void)? = nil, onPillFrame: ((String, CGRect?) -> Void)? = nil) {
+         onActionFrame: ((CGRect?) -> Void)? = nil, attention: [AttentionItem] = [], listHint: String? = nil,
+         onAttention: ((AttentionItem) -> Void)? = nil, onListFrame: ((String, CGRect?) -> Void)? = nil) {
         self.mode = mode
         self.pending = pending
         self.bar = bar
@@ -54,10 +54,10 @@ public struct IslandView: View {
         self.snapshot = snapshot
         self.onAction = onAction
         self.onActionFrame = onActionFrame
-        self.pills = pills
-        self.pillHint = pillHint
-        self.onPill = onPill
-        self.onPillFrame = onPillFrame
+        self.attention = attention
+        self.listHint = listHint
+        self.onAttention = onAttention
+        self.onListFrame = onListFrame
     }
 
     /// Feder für Indikator und Blase (wie im Entwurf).
@@ -87,8 +87,8 @@ public struct IslandView: View {
     /// Oberkante der Blase: 12 pt unter dem Indikator.
     static func bubbleTop(bar: Double, radius: Double) -> Double { bar + indicatorGap + 2 * max(radiusIdle, radius) + bubbleGap }
 
-    /// Oberkante der Pills: 10 pt unter dem Indikator, in Ruhe (angetippt) knapp unter dem Punkt.
-    static func pillsTop(bar: Double, radius: Double, idle: Bool) -> Double {
+    /// Oberkante der Liste: 10 pt unter dem Indikator, in Ruhe (angetippt) knapp unter dem Punkt.
+    static func listTop(bar: Double, radius: Double, idle: Bool) -> Double {
         idle ? bar + 14 : bar + indicatorGap + 2 * max(radiusIdle, radius) + 10
     }
 
@@ -121,11 +121,11 @@ public struct IslandView: View {
         let p = IslandPalette.forScheme(scheme)
         let radius = Self.radius(for: mode, pending: pending != nil)
         let bubble = BubbleModel.make(mode: mode, pending: pending, cloud: cloud, preview: preview)
-        let spokenPills = pills.map(SessionPills.spoken) + [pillHint].compactMap { $0 }
+        let spokenList = AttentionListView.spoken(attention) + [listHint].compactMap { $0 }
         let label = [Self.voiceOverLabel(for: mode, pending: pending?.card, key: pttKey.displayName, level: level, cloud: cloud)]
-            .compactMap { $0 }.filter { !$0.isEmpty } + spokenPills
-        let pillsShown = !pills.isEmpty || pillHint != nil
-        let pillsSpace = pillsShown && !isIdle ? pillsHeight + 10 : 0
+            .compactMap { $0 }.filter { !$0.isEmpty } + spokenList
+        let listShown = !attention.isEmpty || listHint != nil
+        let listSpace = listShown && !isIdle ? listHeight + 10 : 0
         ZStack(alignment: .top) {
             dot(p)
                 .padding(.top, bar + 2)
@@ -136,19 +136,19 @@ public struct IslandView: View {
                 .opacity(isIdle ? 0 : 1)
             BubbleView(model: bubble, palette: p, pttKey: pttKey, recognizing: { if case .recognizing = mode { true } else { false } }(),
                        reduceMotion: reduceMotion, onAction: onAction, onActionFrame: onActionFrame)
-                .padding(.top, Self.bubbleTop(bar: bar, radius: radius) + pillsSpace)
-            if pillsShown {
-                PillsView(sessions: pills, hint: pillHint, palette: p, onPill: onPill, onPillFrame: onPillFrame)
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { pillsHeight = $0 }
-                    .padding(.top, Self.pillsTop(bar: bar, radius: radius, idle: isIdle))
+                .padding(.top, Self.bubbleTop(bar: bar, radius: radius) + listSpace)
+            if listShown {
+                AttentionListView(items: attention, hint: listHint, palette: p, onItem: onAttention, onItemFrame: onListFrame)
+                    .onGeometryChange(for: Double.self) { $0.size.height } action: { listHeight = $0 }
+                    .padding(.top, Self.listTop(bar: bar, radius: radius, idle: isIdle))
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .animation(reduceMotion ? nil : Self.spring, value: radius)
         .animation(.easeOut(duration: 0.2), value: isIdle)
-        .animation(reduceMotion ? nil : Self.spring, value: pillsSpace)
-        .animation(.easeOut(duration: 0.18), value: pillsShown)
+        .animation(reduceMotion ? nil : Self.spring, value: listSpace)
+        .animation(.easeOut(duration: 0.18), value: listShown)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label.joined(separator: "\n"))
         .accessibilityHidden(label.isEmpty)
