@@ -1,7 +1,9 @@
 import Foundation
 
 /// Minimaler HTTP/1.1-Server auf 127.0.0.1 (nie nach außen), eine Anfrage je Verbindung. Merkt sich jede Anfrage und lässt
-/// `handler` antworten; `delay` hält die Antwort zurück (Zeitlimit-Tests).
+/// `handler` antworten; `delay` hält die Antwort zurück (Zeitlimit-Tests). Jede Verbindung bedient ein eigener Thread: im
+/// kooperativen Pool blockierten die `read`s einen der wenigen Threads, und sind alle belegt (auf einem 3-Kern-Runner reichen drei
+/// synchrone Tests), antwortet der Server nicht mehr und der Client läuft in sein Zeitlimit.
 final class LocalHTTPServer: @unchecked Sendable {
     struct Request: Sendable {
         var method: String
@@ -41,7 +43,7 @@ final class LocalHTTPServer: @unchecked Sendable {
             guard c >= 0 else { return }
             var one: Int32 = 1
             setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
-            Task.detached { await self?.serve(c, handler) }
+            Thread.detachNewThread { self?.serve(c, handler) }
         }
         source.setCancelHandler { close(fd) }
         source.resume()
@@ -51,7 +53,7 @@ final class LocalHTTPServer: @unchecked Sendable {
 
     deinit { source.cancel() }
 
-    private func serve(_ c: Int32, _ handler: @Sendable (Request) -> Response) async {
+    private func serve(_ c: Int32, _ handler: @Sendable (Request) -> Response) {
         defer { close(c) }
         var data = Data(), buf = [UInt8](repeating: 0, count: 65536)
         var head = "", body = Data()
@@ -76,7 +78,10 @@ final class LocalHTTPServer: @unchecked Sendable {
         let request = Request(method: start.first ?? "", path: start.count > 1 ? start[1] : "", headers: headers, body: body)
         lock.withLock { _requests.append(request) }
         let response = handler(request)
-        if response.delay > .zero { try? await Task.sleep(for: response.delay) }
+        if response.delay > .zero {
+            let (seconds, atto) = response.delay.components
+            Thread.sleep(forTimeInterval: Double(seconds) + Double(atto) / 1e18)
+        }
         var out = "HTTP/1.1 \(response.status) X\r\nConnection: close\r\n"
         for (k, v) in response.headers { out += "\(k): \(v)\r\n" }
         let d = Data((out + "Content-Length: \(response.body.count)\r\n\r\n").utf8) + response.body

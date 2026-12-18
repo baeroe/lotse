@@ -2,7 +2,9 @@ import Foundation
 import MCP
 
 /// Minimaler HTTP/1.1-Server auf 127.0.0.1 (kein Netz nach außen), eine Anfrage je Verbindung.
-/// Merkt sich jede Anfrage und lässt `handler` antworten (z. B. `StatelessHTTPServerTransport.handleRequest`).
+/// Merkt sich jede Anfrage und lässt `handler` antworten (z. B. `StatelessHTTPServerTransport.handleRequest`). Die Anfrage liest ein
+/// eigener Thread: blockierende `read`s im kooperativen Pool hielten einen der wenigen Threads fest, und sind alle belegt, antwortet
+/// der Server nicht mehr.
 final class TinyHTTPServer: @unchecked Sendable {
     let port: UInt16
     private let source: DispatchSourceRead
@@ -27,7 +29,10 @@ final class TinyHTTPServer: @unchecked Sendable {
             guard c >= 0 else { return }
             var one: Int32 = 1
             setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))   // geschlossener Client: kein SIGPIPE
-            Task.detached { await self?.serve(c, handler) }
+            Thread.detachNewThread {
+                guard let self, let request = self.read(c) else { close(c); return }
+                Task.detached { await self.respond(c, to: request, handler) }
+            }
         }
         source.setCancelHandler { close(fd) }
         source.resume()
@@ -39,8 +44,8 @@ final class TinyHTTPServer: @unchecked Sendable {
 
     deinit { source.cancel() }
 
-    private func serve(_ c: Int32, _ handler: @Sendable (HTTPRequest) async -> HTTPResponse) async {
-        defer { close(c) }
+    /// Liest die Anfrage (blockierend) und merkt sie sich; nil, wenn die Verbindung vorher endet.
+    private func read(_ c: Int32) -> HTTPRequest? {
         var data = Data(), buf = [UInt8](repeating: 0, count: 65536)
         var head = "", body = Data()
         while true {
@@ -50,8 +55,8 @@ final class TinyHTTPServer: @unchecked Sendable {
                     .flatMap { Int($0.split(separator: ":")[1].trimmingCharacters(in: .whitespaces)) } ?? 0
                 if data.count - r.upperBound >= length { body = Data(data[r.upperBound...].prefix(length)); break }
             }
-            let n = read(c, &buf, buf.count)
-            guard n > 0 else { return }
+            let n = Darwin.read(c, &buf, buf.count)
+            guard n > 0 else { return nil }
             data.append(contentsOf: buf[..<n])
         }
         let lines = head.split(separator: "\r\n").map(String.init)
@@ -62,7 +67,11 @@ final class TinyHTTPServer: @unchecked Sendable {
         }
         let request = HTTPRequest(method: start.first ?? "", headerFields: fields, body: body.isEmpty ? nil : body, path: start.count > 1 ? start[1] : nil)
         lock.withLock { _requests.append(request) }
+        return request
+    }
 
+    private func respond(_ c: Int32, to request: HTTPRequest, _ handler: @Sendable (HTTPRequest) async -> HTTPResponse) async {
+        defer { close(c) }
         let response = await handler(request)
         var out = "HTTP/1.1 \(response.statusCode) X\r\nConnection: close\r\n"
         for (k, v) in response.headers where k.lowercased() != "content-length" { out += "\(k): \(v)\r\n" }
