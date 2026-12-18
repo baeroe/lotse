@@ -9,6 +9,19 @@ import SwiftUI
 public enum StatusIcon {
     public static let size = NSSize(width: 18, height: 18)
 
+    /// Feste Kennung des Zeichens: `NSStatusItem.autosaveName` und Accessibility-Kennung des Knopfs. Menüleisten-Verwalter wie
+    /// Thaw erkennen ein Zeichen an seiner AXIdentifier, fehlt sie, an AXTitle bzw. AXDescription. Die Beschreibung wechselte
+    /// früher mit dem Punkt, darum lernte Thaw einen wechselnden Titel und ordnete das Zeichen neu ein.
+    public static let identifier = "Lotse"
+
+    /// Bild und Accessibility des Knopfs in der Menüleiste: Kennung und Beschreibung („Lotse“) bleiben fest, der Punkt steht nur
+    /// im Bild und im Wert (für VoiceOver).
+    public static func apply(to button: NSButton, badge: Bool) {
+        button.image = image(badge: badge)
+        button.setAccessibilityIdentifier(identifier)
+        button.setAccessibilityValue(badge ? L("Dringende Meldungen") : nil)
+    }
+
     /// `badge`: Punkt oben rechts, solange dringende Meldungen offen sind (Design-Nachtrag Meldungen).
     public static func image(badge: Bool = false) -> NSImage {
         let image = NSImage(size: size, flipped: true) { rect in
@@ -18,7 +31,7 @@ public enum StatusIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = badge ? L("Lotse, dringende Meldungen") : "Lotse"
+        image.accessibilityDescription = "Lotse" // nie mit dem Zustand: Menüleisten-Verwalter erkennen das Zeichen daran
         return image
     }
 

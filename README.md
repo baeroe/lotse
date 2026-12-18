@@ -48,6 +48,9 @@ On first start Lotse asks for Microphone and Speech Recognition (to hear you), A
 the front app, window and selection) and Screen Recording (for the `screenshot` tool). The talk key is the right Option key
 by default; hold it while you speak.
 
+To start Lotse when you log in, turn on Settings › General › Open at login. macOS keeps that switch (System Settings ›
+General › Login Items), so turning it off there works too.
+
 ## Your files: `~/.lotse`
 
 Everything you maintain lives in one folder (override it with `LOTSE_HOME`):

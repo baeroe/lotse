@@ -54,7 +54,7 @@ public enum SettingsTab: Int, CaseIterable, Sendable {
     /// Höhe des Inhalts (ohne Titel- und Reiterleiste) beim Öffnen des Reiters.
     public var height: CGFloat {
         switch self {
-        case .general: 640
+        case .general: 710
         case .voice: 650
         case .notices: 780
         case .approvals: 520

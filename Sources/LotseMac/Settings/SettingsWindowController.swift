@@ -8,6 +8,7 @@ public final class SettingsWindowController: NSObject, NSToolbarDelegate {
     @Observable public final class Selection { public var tab = 0; public var windowOpen = false; public init() {} }
 
     private let general: SettingsViewModel
+    private let loginItem: LoginItemModel
     private let voice: VoiceViewModel
     private let memory: MemoryViewModel
     private let protocolModel: ProtocolViewModel
@@ -29,8 +30,10 @@ public final class SettingsWindowController: NSObject, NSToolbarDelegate {
     /// `permissions`: feste Stände statt der echten, nur für `--render-shots`.
     public init(general: SettingsViewModel, memory: MemoryViewModel, protocolModel: ProtocolViewModel, mcp: MCPSettingsViewModel,
                 skills: SkillsViewModel, tools: ToolsViewModel, packs: PacksViewModel? = nil, voice: VoiceViewModel? = nil,
-                notices: NoticesViewModel? = nil, changes: ChangesModel = ChangesModel(), permissions: [Permission: PermissionStatus]? = nil) {
+                notices: NoticesViewModel? = nil, changes: ChangesModel = ChangesModel(), permissions: [Permission: PermissionStatus]? = nil,
+                loginItem: LoginItemModel = LoginItemModel(service: FixedLoginItem())) {
         self.general = general
+        self.loginItem = loginItem
         self.voice = voice ?? VoiceViewModel.live(settings: general)
         self.memory = memory
         self.protocolModel = protocolModel
@@ -44,17 +47,18 @@ public final class SettingsWindowController: NSObject, NSToolbarDelegate {
     }
 
     /// Gleiche Ansicht wie im Fenster (ohne Fensterleiste).
-    public static func content(general: SettingsViewModel, voice: VoiceViewModel, notices: NoticesViewModel, memory: MemoryViewModel,
+    public static func content(general: SettingsViewModel, loginItem: LoginItemModel, voice: VoiceViewModel, notices: NoticesViewModel, memory: MemoryViewModel,
                                protocolModel: ProtocolViewModel, mcp: MCPSettingsViewModel, skills: SkillsViewModel, tools: ToolsViewModel,
                                packs: PacksViewModel, changes: ChangesModel, selection: Selection,
                                permissions: [Permission: PermissionStatus]? = nil) -> some View {
-        Content(general: general, voice: voice, notices: notices, memory: memory, protocolModel: protocolModel, mcp: mcp, skills: skills, tools: tools,
+        Content(general: general, loginItem: loginItem, voice: voice, notices: notices, memory: memory, protocolModel: protocolModel, mcp: mcp, skills: skills, tools: tools,
                 packs: packs, changes: changes, selection: selection, permissions: permissions)
     }
 
     /// Eigene View, damit `body` `selection.tab` beobachtet; außerhalb von `body` gelesen, schaltet der Reiter nicht um.
     private struct Content: View {
         let general: SettingsViewModel
+        let loginItem: LoginItemModel
         let voice: VoiceViewModel
         let notices: NoticesViewModel
         let memory: MemoryViewModel
@@ -70,7 +74,7 @@ public final class SettingsWindowController: NSObject, NSToolbarDelegate {
         var body: some View {
             Group {
                 switch SettingsTab(rawValue: selection.tab) ?? .general {
-                case .general: GeneralTab(model: general)
+                case .general: GeneralTab(model: general, loginItem: loginItem)
                 case .voice: VoiceTab(model: voice)
                 case .notices: NoticesTab(model: notices)
                 case .approvals: ApprovalsTab(model: general)
@@ -125,7 +129,7 @@ public final class SettingsWindowController: NSObject, NSToolbarDelegate {
         let first = SettingsTab.general
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsTab.width, height: first.height),
                                styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        let host = NSHostingView(rootView: Self.content(general: general, voice: voice, notices: notices, memory: memory, protocolModel: protocolModel, mcp: mcp,
+        let host = NSHostingView(rootView: Self.content(general: general, loginItem: loginItem, voice: voice, notices: notices, memory: memory, protocolModel: protocolModel, mcp: mcp,
                                                         skills: skills, tools: tools, packs: packs, changes: changes, selection: selection,
                                                         permissions: permissions))
         host.sizingOptions = [] // Die Größe bestimmt der Reiter, nicht der Inhalt.

@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct GeneralTab: View {
     let model: SettingsViewModel
+    let loginItem: LoginItemModel
     @FocusState private var instructionsFocused: Bool
     /// Cloud-Modell-ID im Eingabefeld, gilt erst mit Return, Verlassen des Felds oder Wahl aus der Liste.
     @State private var cloudModelDraft = ""
@@ -11,7 +12,15 @@ public struct GeneralTab: View {
     /// Neuer API-Schlüssel, nur bis „Setzen“; wird nie angezeigt oder gespeichert außer im Schlüsselbund.
     @State private var apiKeyDraft = ""
 
-    public init(model: SettingsViewModel) { self.model = model }
+    public init(model: SettingsViewModel, loginItem: LoginItemModel) {
+        self.model = model
+        self.loginItem = loginItem
+    }
+
+    /// Stand kommt von macOS, nicht aus settings.json.
+    private var launchAtLogin: Binding<Bool> {
+        Binding(get: { loginItem.isOn }, set: { loginItem.setEnabled($0) })
+    }
 
     private var instructions: Binding<String> {
         Binding(get: { model.instructionsDraft }, set: { model.instructionsDraft = $0 })
@@ -35,6 +44,24 @@ public struct GeneralTab: View {
 
     public var body: some View {
         Form {
+            Section {
+                Toggle(L("Bei der Anmeldung starten"), isOn: launchAtLogin)
+            } footer: {
+                if loginItem.state == .requiresApproval || loginItem.error != nil {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if loginItem.state == .requiresApproval {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(L("macOS wartet auf deine Freigabe unter Anmeldeobjekte."))
+                                    .foregroundStyle(.orange)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer()
+                                Button(L("Anmeldeobjekte öffnen …")) { loginItem.openSystemSettings() }
+                            }
+                        }
+                        if let error = loginItem.error { FormError(error) }
+                    }
+                }
+            }
             Section {
                 Picker(L("Anbieter"), selection: provider) {
                     ForEach(ModelProvider.allCases, id: \.self) { p in
@@ -125,7 +152,12 @@ public struct GeneralTab: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { Task { await model.reload() } }
+        .onAppear {
+            loginItem.refresh()
+            Task { await model.reload() }
+        }
+        // In den Systemeinstellungen geändert: beim Zurückkommen neu lesen.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in loginItem.refresh() }
         // Sonst bliebe der Tasten-Abgriff ruhig, solange niemand ins Fenster zurückkommt.
         .onDisappear { model.stopRecordingKey() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.stopRecordingKey() }

@@ -72,7 +72,8 @@ final class AppController: NSObject {
     }()
     private lazy var settingsWindow = SettingsWindowController(
         general: settingsModel, memory: memoryModel, protocolModel: ProtocolViewModel(directory: LotsePaths.logDirectory), mcp: mcpSettingsModel,
-        skills: skillsModel, tools: toolsModel, packs: packsModel, voice: voiceModel, notices: noticesModel)
+        skills: skillsModel, tools: toolsModel, packs: packsModel, voice: voiceModel, notices: noticesModel,
+        loginItem: LoginItemModel(service: SystemLoginItem()))
     /// Reiter „Meldungen“; die Probe-Meldung läuft durch dieselbe Anzeige wie echte (Insel, Ton, Menü, Verlauf).
     private lazy var noticesModel: NoticesViewModel = {
         let m = NoticesViewModel(settings: settingsModel, waitingFeed: { [rules] in rules.pending?.noticeFeed },
@@ -231,8 +232,9 @@ final class AppController: NSObject {
     private var attentionWaiting = false
 
     /// Zeichen der Menüleiste: Punkt, solange Dringendes oder eine Freigabe/Frage offen ist.
-    private func statusImage() -> NSImage {
-        StatusIcon.image(badge: notices.center.urgentCount > 0 || attentionWaiting)
+    private func refreshStatusIcon() {
+        guard let button = statusItem?.button else { return }
+        StatusIcon.apply(to: button, badge: notices.center.urgentCount > 0 || attentionWaiting)
     }
     /// Untermenü „Meldungen (N)“, nur sichtbar, wenn eine in der Liste steht.
     private var noticeMenuItem: NSMenuItem?
@@ -304,7 +306,7 @@ final class AppController: NSObject {
         self.settings = settings
         eventTap?.pttKey = settings.pushToTalkKey
         model.pttKey = settings.pushToTalkKey
-        statusItem?.button?.image = statusImage()
+        refreshStatusIcon()
         // Beim Start gilt der bestätigte Stand; die Datei zählt wie eine Änderung von außen (auch bei beendetem Lotse
         // Geändertes): Verschärfen gilt sofort, Lockerungen warten im Reiter „Änderungen“.
         let approvedSettings = approvedSettings
@@ -930,7 +932,7 @@ final class AppController: NSObject {
     private func refreshNoticeMenu() {
         let list = notices.center.entries
         let urgent = list.filter(\.isUrgent).count
-        statusItem?.button?.image = statusImage()
+        refreshStatusIcon()
         guard let item = noticeMenuItem, let submenu = item.submenu else { return }
         item.title = NoticeMenu.title(total: list.count, urgent: urgent)
         item.isHidden = list.isEmpty
@@ -1245,7 +1247,8 @@ final class AppController: NSObject {
 
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = statusImage()
+        // Feste Kennung vor allem anderen, damit Menüleisten-Verwalter (Thaw, Ice) nie einen Platzhalter wie „Item-0“ lernen.
+        item.autosaveName = StatusIcon.identifier
         let menu = NSMenu()
         let review = NSMenuItem(title: ApprovalTexts.menuItem(reviewCount), action: #selector(showReview), keyEquivalent: "")
         review.target = self
@@ -1285,6 +1288,7 @@ final class AppController: NSObject {
         menu.addItem(withTitle: L("Beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
+        refreshStatusIcon()
     }
 
     /// Bricht den laufenden Zug ab, leert Verlauf (samt Datei), Fremdinhalt-Marke und Scratchpad.
@@ -1357,7 +1361,7 @@ final class AppController: NSObject {
     /// Untermenü „Das musst du tun (N)“: je Eintrag eine Zeile (Klick springt), darunter die direkten Antworten bzw. „Abhaken“.
     private func refreshAttentionMenu(_ items: [AttentionItem]) {
         attentionWaiting = items.contains { $0.kind.waitsForUser }
-        statusItem?.button?.image = statusImage()
+        refreshStatusIcon()
         guard let menuItem = attentionMenuItem, let submenu = menuItem.submenu else { return }
         menuItem.title = AttentionList.menuTitle(count: items.count)
         menuItem.isHidden = items.isEmpty
