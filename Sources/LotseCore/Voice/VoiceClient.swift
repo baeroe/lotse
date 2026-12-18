@@ -167,14 +167,7 @@ public struct VoiceClient: Sendable {
     /// Status und höchstens `limit` Bytes der Antwort; Zeitlimit, Netzfehler und Umleitungen als `VoiceEndpointError`.
     private func send(_ request: URLRequest, limit: Int) async throws -> (Int, Data) {
         do {
-            let (bytes, response) = try await session.bytes(for: request, delegate: NoRedirect())
-            defer { bytes.task.cancel() }
-            var data = Data()
-            for try await b in bytes {
-                data.append(b)
-                if data.count >= limit { break }
-            }
-            return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+            return try await LimitedBody.fetch(request, session: session, limit: limit)
         } catch let e as URLError where e.code == .timedOut {
             throw VoiceEndpointError.timedOut
         } catch let e as URLError where e.code == .cancelled || Task.isCancelled {
@@ -253,4 +246,62 @@ public enum VoiceTexts {
     /// Hinweis im Reiter, sobald ein Endpunkt gewählt ist.
     public static func sttLeavesMac(_ host: String) -> String { L("Deine Aufnahme wird an %@ gesendet.", host) }
     public static func ttsLeavesMac(_ host: String) -> String { L("Der Antworttext wird an %@ gesendet.", host) }
+}
+
+/// Holt Status und höchstens `limit` Bytes einer Antwort auf der Delegate-Queue der Session und folgt keiner Umleitung (die kommt
+/// als Antwort zurück). Mit `bytes(for:)` las der Aufrufer im kooperativen Pool: kam er nicht rechtzeitig dran, lief das Zeitlimit
+/// der Session weiter, und eine längst eingetroffene Antwort endete als `.timedOut`.
+private final class LimitedBody: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let limit: Int
+    private let lock = NSLock()
+    private var status = 0
+    private var data = Data()
+    private var done: CheckedContinuation<(Int, Data), Error>?
+
+    private init(limit: Int) { self.limit = limit }
+
+    static func fetch(_ request: URLRequest, session: URLSession, limit: Int) async throws -> (Int, Data) {
+        let body = LimitedBody(limit: limit)
+        let task = session.dataTask(with: request)
+        task.delegate = body
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                body.lock.withLock { body.done = continuation }
+                task.resume()
+            }
+        } onCancel: { task.cancel() }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
+        lock.withLock { status = (response as? HTTPURLResponse)?.statusCode ?? 0 }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
+        let full = lock.withLock {
+            data.append(chunk.prefix(limit - data.count))
+            return data.count >= limit
+        }
+        guard full else { return }
+        finish(nil)
+        dataTask.cancel()
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        finish(error)
+    }
+
+    private func finish(_ error: Error?) {
+        let (continuation, result) = lock.withLock { () -> (CheckedContinuation<(Int, Data), Error>?, (Int, Data)) in
+            defer { done = nil }
+            return (done, (status, data))
+        }
+        if let error { continuation?.resume(throwing: error) } else { continuation?.resume(returning: result) }
+    }
 }
