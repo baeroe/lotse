@@ -23,12 +23,14 @@ A mode changed outside the settings (for example by editing `settings.json`) tha
 
 In this order:
 
-1. **Free**: reading, skills, MCP tools you allowed with "Yes, always", script tools with `confirm: never`, and MCP tools
-   marked read-only, as long as the turn has not seen outside content.
+1. **Free**: reading, skills, MCP tools you allowed with "Yes, always", MCP tools marked read-only (also after outside
+   content), and script tools with `confirm: never` (after outside content only read-only ones).
 2. **Announced**: opening an app, the settings, saving a screenshot, watches, script tools with `confirm: announce`,
    and opening an address you named yourself.
-3. **Ask, without checker**: after outside content, everything that goes outside: every MCP tool (also read-only ones,
-   since the server may pass the arguments on), every script tool, opening an address, remembering.
+3. **Ask, without checker**: after outside content, everything that goes outside and may change something: MCP tools
+   that are not marked read-only, script tools that are not `readonly`, opening an address, remembering. Read-only
+   tools stay as they were: "Summarize the mail" should not ask before every lookup. The rest risk: injected text could
+   put data into the search term of a read-only call; it only goes to a server or script you confirmed.
 4. **Checker**: everything else. "allow" → announced and run; "ask" → Lotse asks you and shows the checker's reason.
 
 "Goes outside" means: the arguments leave Lotse (MCP servers, scripts, addresses with a path and query) or the effect

@@ -456,10 +456,10 @@ struct WatchRig {
 
     /// Werkzeuge wie in der App: lesend (frei), Bildschirm, schreibend, MCP lesend ohne Freigabe, Skript lesend, Wachen.
     static func executor(log: CallLog = CallLog(), approvals: ApprovalSettings = ApprovalSettings()) -> (ToolExecutor, FakeProvider) {
-        let tools = FakeProvider(names: ["read", "screenshot", "write", "mcp_read", "script_read"],
+        let tools = FakeProvider(names: ["read", "screenshot", "write", "mcp_read", "script_read", "mcp_write"],
                                  readOnly: ["read", "screenshot", "mcp_read", "script_read"], log: log, action: { call in
             switch call.name {
-            case "mcp_read": ActionDescription(kind: .mcp, summary: "MCP")
+            case "mcp_read", "mcp_write": ActionDescription(kind: .mcp, summary: "MCP")
             case "script_read": ActionDescription(kind: .script, summary: "Tool", scriptConfirm: .never)
             case "write": ActionDescription(kind: .openApp, summary: "Öffne")
             default: ActionDescription(kind: .look, summary: "Lese")
@@ -495,9 +495,9 @@ struct WatchRig {
         await e.beginTurn(userText: "check")
         // Auto vor Fremdinhalt: lesendes MCP und Skript-Tool mit `never` sind frei → da.
         #expect(await e.backgroundSpecs(excluding: WatchCheckRunner.excluded).map(\.name) == ["read", "mcp_read", "script_read"])
-        // Nach Fremdinhalt fragt in „Auto“ alles, was nach draußen geht → weg.
+        // Nach Fremdinhalt bleiben lesende MCP- und Skript-Tools frei → weiter da.
         await e.beginTurn(userText: "check", taintedHistory: true)
-        #expect(await e.backgroundSpecs(excluding: WatchCheckRunner.excluded).map(\.name) == ["read"])
+        #expect(await e.backgroundSpecs(excluding: WatchCheckRunner.excluded).map(\.name) == ["read", "mcp_read", "script_read"])
         // „Alles fragen“: MCP fragt immer → weg.
         let (strict, _) = Self.executor(approvals: ApprovalSettings(level: .askAll))
         await strict.beginTurn(userText: "check")
@@ -513,8 +513,8 @@ struct WatchRig {
     @Test func backgroundExecutorRefusesInsteadOfAsking() async {
         let log = CallLog()
         let (e, tools) = Self.executor(log: log)
-        await e.beginTurn(userText: "check", taintedHistory: true)  // nach Fremdinhalt fragt „Auto“ bei MCP
-        let res = await e.execute(ToolCall(id: "1", name: "mcp_read", arguments: .object([:])))
+        await e.beginTurn(userText: "check", taintedHistory: true)  // nach Fremdinhalt fragt „Auto“ bei schreibendem MCP
+        let res = await e.execute(ToolCall(id: "1", name: "mcp_write", arguments: .object([:])))
         #expect(res.isError && res.text == ToolExecutor.needsUser)
         #expect(!log.entries.contains("confirm") && tools.runs.isEmpty)
         _ = await e.execute(ToolCall(id: "2", name: "write", arguments: .object([:])))
@@ -536,8 +536,8 @@ struct WatchRig {
         #expect(first.messages.first?.content == "SYSTEM\n\n" + WatchCheckRunner.instruction)
         #expect(first.messages.last?.content == "Is there a mail from Ada? Use read.\n[Jetzt: Mittwoch, 16.12.2026, 08:12]")
         #expect(first.tools.map(\.name) == ["read", "mcp_read", "script_read", WatchCheckRunner.reportTool])
-        // Nach dem Fremdinhalt fallen MCP und Skript-Tool weg.
-        #expect(llm.requests.last?.tools.map(\.name) == ["read", WatchCheckRunner.reportTool])
+        // Nach dem Fremdinhalt bleiben die lesenden MCP- und Skript-Tools.
+        #expect(llm.requests.last?.tools.map(\.name) == ["read", "mcp_read", "script_read", WatchCheckRunner.reportTool])
     }
 
     @Test func plainTextAndInvalidReportGetAnotherStep() async {
@@ -590,7 +590,7 @@ struct WatchRig {
         let (e, _) = Self.executor()
         let llm = FakeLLM([.chunks([Self.report(false), .done(ChatStats())])])
         _ = await Self.runner(llm, e).run(Self.watch(kind: .every, reported: ["Mail 1"]))
-        #expect(llm.requests.first?.tools.map(\.name) == ["read", WatchCheckRunner.reportTool])
+        #expect(llm.requests.first?.tools.map(\.name) == ["read", "mcp_read", "script_read", WatchCheckRunner.reportTool])
         #expect(llm.requests.first?.messages.last?.content.hasSuffix("Already reported, do not report again:\n- Mail 1") == true)
     }
 }

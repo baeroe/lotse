@@ -58,12 +58,14 @@ struct ApprovalPolicyTests {
         check(Self.script(.ask), .judge)
     }
 
-    /// Nach Fremdinhalt fragt alles, was nach draußen geht, ohne Prüfer – auch lesende MCP-Werkzeuge und genannte Adressen.
+    /// Nach Fremdinhalt fragt alles, was nach draußen geht, ohne Prüfer – auch genannte Adressen. Lesende MCP-Werkzeuge
+    /// (`readOnlyHint`) bleiben frei: Argumente gehen nur an einen bestätigten Server.
     @Test func autoAsksAfterForeignContentForEverythingGoingOutside() {
         for a in [Self.mcp, Self.url("https://a.b"), Self.remember, Self.script(.ask), Self.script(.announce), Self.script(.never)] {
             check(a, tainted: true, spoken: "öffne a.b", .confirm)
         }
-        check(Self.mcp, tainted: true, readOnly: true, .confirm)
+        check(Self.mcp, tainted: true, readOnly: true, .free)
+        check(Self.mcp, readOnly: true, .free)
         #expect(ApprovalPolicy.goesOutside(.mcp) && ApprovalPolicy.goesOutside(.script) && ApprovalPolicy.goesOutside(.openURL)
                 && ApprovalPolicy.goesOutside(.remember))
         #expect(!ApprovalPolicy.goesOutside(.openApp) && !ApprovalPolicy.goesOutside(.save) && !ApprovalPolicy.goesOutside(.watch))

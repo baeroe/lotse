@@ -42,8 +42,9 @@ that read, and never:
 
 - `screenshot` (nobody is watching the screen),
 - tools that change something,
-- tools that would ask you first. On the level "Normal" that is every MCP tool without "always allow" and, once the check
-  has read outside content, every script tool. With "No confirmations" all reading tools are available.
+- tools that would ask you first or need the checker. In "Auto" read-only MCP tools (`readOnlyHint`) and read-only script
+  tools stay available, also after the check has read outside content. In "Ask everything" every MCP tool without "Yes,
+  always" asks, so it is left out. In "Bypass" all reading tools are available.
 
 The check ends by calling an internal tool with "found" or "not found"; Lotse reads that, not free text. A check has at
 most 6 steps and 90 seconds. Checks run one after another, never during your own turn (a running check is stopped when you

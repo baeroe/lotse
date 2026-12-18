@@ -719,11 +719,11 @@ extension ToolDir {
         #expect(risk(.never) == .free)
     }
 
-    /// Nach Fremdinhalt fragt in „Auto“ jedes Skript-Tool (es geht nach draußen), auch ein lesendes.
+    /// Nach Fremdinhalt fragt in „Auto“ jedes schreibende Skript-Tool; ein lesendes (`readonly`) gilt wie vorher.
     @Test func autoAfterForeignContentAlwaysAsks() {
         for c in ToolConfirm.allCases {
             #expect(risk(c, tainted: true) == .confirm)
-            #expect(risk(c, tainted: true, readOnly: true) == .confirm)
+            #expect(risk(c, tainted: true, readOnly: true) == risk(c))
         }
     }
 

@@ -35,7 +35,8 @@ public struct ApprovalPolicy: Sendable {
 
     /// Geht die Aktion nach draußen (Argumente verlassen Lotse) oder wirkt über den Zug hinaus? MCP (auch mit
     /// `readOnlyHint`: der Server kann die Argumente weitergeben), Skript-Tools (beliebiger Code, oft mit Netz), `open` mit
-    /// Adresse (Pfad und Query tragen Daten), `remember` (stünde in jedem Prompt). Nach Fremdinhalt fragt „Auto“ dort immer.
+    /// Adresse (Pfad und Query tragen Daten), `remember` (stünde in jedem Prompt). Nach Fremdinhalt fragt „Auto“ dort, außer
+    /// bei lesenden MCP- und Skript-Tools.
     public static func goesOutside(_ kind: ActionKind) -> Bool {
         switch kind {
         case .mcp, .script, .openURL, .remember, .shell: true
@@ -91,8 +92,10 @@ public struct ApprovalPolicy: Sendable {
             return .announce
         case .mcp:
             if a.mcpAutoApproved { return .free }  // „Ja, immer“ des Nutzers gilt in jedem Zug
-            if tainted { return .confirm(reason: Self.afterForeign(a.kind)) }
-            return readOnly ? .free : .judge
+            // Lesend (`readOnlyHint`) bleibt auch nach Fremdinhalt frei: die Argumente gehen nur an einen bestätigten Server
+            // (Restrisiko: eingeschleuste Daten im Suchbegriff; Entscheidung Freiheit-Design „Lesen nach Fremdinhalt“).
+            if readOnly { return .free }
+            return tainted ? .confirm(reason: Self.afterForeign(a.kind)) : .judge
         case .openURL:
             if tainted { return .confirm(reason: Self.afterForeign(a.kind)) }
             return Self.hostSpoken(a.url, in: spoken) ? .announce : .judge
@@ -100,7 +103,8 @@ public struct ApprovalPolicy: Sendable {
             // Nach Fremdinhalt könnte der Eintrag eine eingeschleuste Anweisung sein, die dann in jedem Prompt steht.
             return tainted ? .confirm(reason: Self.afterForeign(a.kind)) : .judge
         case .script:
-            if tainted { return .confirm(reason: Self.afterForeign(a.kind)) }
+            // Lesende Skript-Tools (`readonly`) gelten nach Fremdinhalt wie vorher (bestätigter Code, ändert nichts).
+            if tainted, !readOnly { return .confirm(reason: Self.afterForeign(a.kind)) }
             switch a.scriptConfirm {
             case .ask: return .judge
             case .announce: return .announce
