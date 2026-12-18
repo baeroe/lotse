@@ -8,7 +8,7 @@ import Observation
 /// Hooks annehmen, Pills, Hooks je Agent einrichten/entfernen. Gespeichert wird über `SettingsViewModel`; im Reiter Gesetztes
 /// gilt als bestätigt (auch ein ntfy-Feed).
 @Observable public final class NoticesViewModel {
-    private let settingsModel: SettingsViewModel
+    public let settingsModel: SettingsViewModel
     @ObservationIgnored private let secrets: any SecretStoring
     @ObservationIgnored private let sounds: () -> [String]
     @ObservationIgnored private let play: (String) -> Void

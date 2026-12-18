@@ -130,6 +130,8 @@ public struct PushToTalkRecorder: Sendable {
 /// Was der globale Tasten-Abgriff an Lotse meldet.
 public enum KeySignal: Equatable, Sendable {
     case pttDown, pttUp, otherKeyDown, escape, confirmYes
+    /// Kürzel für das Panel „Das musst du tun“ (`sessions.listKey`).
+    case listKey
 }
 
 /// Ein Eingabe-Ereignis ohne CoreGraphics-Typen, damit die Einordnung testbar bleibt.
@@ -161,6 +163,8 @@ public struct KeyClassifier: Sendable {
     public var pttKey: PushToTalkKey {
         didSet { if pttKey != oldValue { comboHeld = false } }
     }
+    /// Kürzel für das Panel (nur Kombinationen); nil: aus.
+    public var listKey: PushToTalkKey?
 
     /// Die Kombination ist gerade gedrückt (nur bei Modifier + Taste bzw. F-Taste).
     private var comboHeld = false
@@ -194,6 +198,10 @@ public struct KeyClassifier: Sendable {
                     comboHeld = true
                     return .pttDown
                 }
+            }
+            if let listKey, !listKey.isModifierKey, e.keyCode == listKey.keyCode,
+               e.flags & PushToTalkKey.modifierMask == listKey.modifiers {
+                return .listKey
             }
             switch e.keyCode {
             case Self.escapeKeyCode: return .escape

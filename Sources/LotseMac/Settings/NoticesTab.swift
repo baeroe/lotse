@@ -16,13 +16,36 @@ public struct NoticesTab: View {
         Binding(get: { get(model.notices) }, set: { v in Task { await model.update { set(&$0, v) } } })
     }
 
+    /// Kürzel für das Panel „Das musst du tun“: aufnehmen oder ausschalten.
+    private var listKeyRow: some View {
+        let settings = model.settingsModel
+        let recording = settings.isRecordingKey && settings.recordingTarget == .list
+        return VStack(alignment: .leading, spacing: 4) {
+            LabeledContent(L("Liste mit Fokus öffnen")) {
+                HStack {
+                    Text(recording ? L("Taste drücken …") : model.sessions.listKey?.displayName ?? L("Aus"))
+                        .foregroundStyle(recording || model.sessions.listKey == nil ? .secondary : .primary)
+                    Button(recording ? L("Abbrechen") : L("Aufnehmen")) {
+                        recording ? settings.stopRecordingKey() : settings.startRecordingKey(.list)
+                    }
+                    .disabled(settings.isRecordingKey && !recording)
+                    if model.sessions.listKey != nil, !recording {
+                        Button(L("Aus")) { Task { await model.updateSessions { $0.listKey = nil } } }
+                    }
+                }
+            }
+            if recording, let error = settings.keyError { FormError(error) }
+        }
+    }
+
     public var body: some View {
         Form {
             agentsSection
             Section {
                 Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.agents.waiting }, { $0.agents.waiting = $1 }))
                 Toggle(L("Ist fertig"), isOn: toggle({ $0.agents.done }, { $0.agents.done = $1 }))
-                Toggle(L("Pills über der Sprechtaste"), isOn: sessionToggle({ $0.pills }, { $0.pills = $1 }))
+                Toggle(L("Liste beim Halten der Sprechtaste"), isOn: sessionToggle({ $0.list }, { $0.list = $1 }))
+                listKeyRow
             } header: {
                 Text(L("Melden und anzeigen"))
             } footer: {

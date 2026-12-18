@@ -66,11 +66,13 @@ public struct GeneralTab: View {
             Section {
                 LabeledContent(L("Sprechtaste")) {
                     HStack {
-                        Text(model.isRecordingKey ? L("Taste drücken …") : model.settings.pushToTalkKey.displayName)
-                            .foregroundStyle(model.isRecordingKey ? .secondary : .primary)
-                        Button(model.isRecordingKey ? L("Abbrechen") : L("Aufnehmen")) {
-                            model.isRecordingKey ? model.stopRecordingKey() : model.startRecordingKey()
+                        let recording = model.isRecordingKey && model.recordingTarget == .pushToTalk
+                        Text(recording ? L("Taste drücken …") : model.settings.pushToTalkKey.displayName)
+                            .foregroundStyle(recording ? .secondary : .primary)
+                        Button(recording ? L("Abbrechen") : L("Aufnehmen")) {
+                            recording ? model.stopRecordingKey() : model.startRecordingKey()
                         }
+                        .disabled(model.isRecordingKey && !recording)
                     }
                 }
                 Picker(L("Sprache"), selection: language) {
@@ -81,7 +83,7 @@ public struct GeneralTab: View {
                 Text(L("Sprechen"))
             } footer: {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let error = model.keyError { FormError(error) }
+                    if model.recordingTarget == .pushToTalk, let error = model.keyError { FormError(error) }
                     Text(L("Die Sprache gilt für Antworten, Spracherkennung und Stimme ab dem nächsten Auftrag."))
                         .foregroundStyle(.secondary)
                     if model.settings.appLanguage != model.uiLanguage {

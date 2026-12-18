@@ -3877,6 +3877,40 @@
         }
       }
     },
+    "1–%lld wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld choose"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld elegir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld choisir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–%lld scegli"
+          }
+        }
+      }
+    },
     "API-Schlüssel": {
       "localizations": {
         "de": {
@@ -5165,6 +5199,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Risposta via %@"
+          }
+        }
+      }
+    },
+    "Antworten geht nur im Terminal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten geht nur im Terminal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can only answer this in the terminal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se puede responder en el terminal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On ne peut répondre que dans le terminal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi rispondere solo nel terminale."
           }
         }
       }
@@ -7787,6 +7855,40 @@
         }
       }
     },
+    "Bitte eine Kombination, z. B. ⌃⌥A.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte eine Kombination, z. B. ⌃⌥A."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please use a combination, e.g. ⌃⌥A."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una combinación, p. ej. ⌃⌥A."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise une combinaison, p. ex. ⌃⌥A."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una combinazione, ad es. ⌃⌥A."
+          }
+        }
+      }
+    },
     "Bypass": {
       "localizations": {
         "de": {
@@ -8667,6 +8769,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il volume è di sola lettura"
+          }
+        }
+      }
+    },
+    "Das geht nur im Terminal. ↩ springt hin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das geht nur im Terminal. ↩ springt hin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This only works in the terminal. ↩ jumps there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto solo funciona en el terminal. ↩ te lleva allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela ne marche que dans le terminal. ↩ y va."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funziona solo nel terminale. ↩ ti porta lì."
+          }
+        }
+      }
+    },
+    "Das ist nicht mehr offen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist nicht mehr offen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is no longer open."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto ya no está pendiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n'est plus en attente."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è più in attesa."
+          }
+        }
+      }
+    },
+    "Das ist schon die Sprechtaste.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist schon die Sprechtaste."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is already the push-to-talk key."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya es la tecla para hablar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est déjà la touche pour parler."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È già il tasto per parlare."
+          }
+        }
+      }
+    },
+    "Das musst du tun": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das musst du tun"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te necesitan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare"
+          }
+        }
+      }
+    },
+    "Das musst du tun (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das musst du tun (%lld)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you (%lld)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te necesitan (%lld)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire (%lld)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare (%lld)"
           }
         }
       }
@@ -9721,6 +9993,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’indirizzo https richiede un host."
+          }
+        }
+      }
+    },
+    "Diese Antwort passt hier nicht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort passt hier nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That answer doesn't fit here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa respuesta no encaja aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette réponse ne convient pas ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa risposta qui non va bene."
           }
         }
       }
@@ -11357,6 +11663,40 @@
         }
       }
     },
+    "Esc schließen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc schließen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc cerrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc fermer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc chiudi"
+          }
+        }
+      }
+    },
     "Etwas dauerhaft merken": {
       "localizations": {
         "de": {
@@ -11795,6 +12135,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note in questo momento: %lld sessioni. I nomi delle sessioni vengono dall’esterno e non attivano mai nulla."
+          }
+        }
+      }
+    },
+    "Gerade wartet nichts auf dich.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade wartet nichts auf dich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is waiting for you right now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora mismo no hay nada esperándote."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne t'attend pour l'instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento non c'è niente che ti aspetta."
           }
         }
       }
@@ -12241,36 +12615,36 @@
         }
       }
     },
-    "Halte %@, um deine Agenten zu sehen. Klick auf eine Pill springt hin.": {
+    "Halte %@, um zu sehen, was deine Agenten von dir brauchen. Ein Klick springt hin.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte %@, um deine Agenten zu sehen. Klick auf eine Pill springt hin."
+            "value": "Halte %@, um zu sehen, was deine Agenten von dir brauchen. Ein Klick springt hin."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold %@ to see your agents. Click a pill to jump there."
+            "value": "Hold %@ to see what your agents need from you. One click jumps there."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén %@ para ver tus agentes. Haz clic en una píldora para ir allí."
+            "value": "Mantén %@ para ver qué necesitan tus agentes. Un clic te lleva allí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintiens %@ pour voir tes agents. Clique sur une pastille pour y aller."
+            "value": "Maintiens %@ pour voir ce dont tes agents ont besoin. Un clic t'y emmène."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tieni premuto %@ per vedere i tuoi agenti. Clicca su una pillola per andarci."
+            "value": "Tieni premuto %@ per vedere cosa ti chiedono i tuoi agenti. Un clic ti porta lì."
           }
         }
       }
@@ -14209,6 +14583,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leggo «%@» dalla skill «%@»"
+          }
+        }
+      }
+    },
+    "Liste beim Halten der Sprechtaste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste beim Halten der Sprechtaste"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List while holding the push-to-talk key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista al mantener la tecla para hablar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste en maintenant la touche pour parler"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elenco tenendo premuto il tasto per parlare"
+          }
+        }
+      }
+    },
+    "Liste mit Fokus öffnen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste mit Fokus öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open list with focus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la lista con el foco"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la liste avec le focus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri l'elenco con il focus"
           }
         }
       }
@@ -17541,40 +17983,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "obbligatorio"
-          }
-        }
-      }
-    },
-    "Pills über der Sprechtaste": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pills über der Sprechtaste"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pills above push-to-talk"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Píldoras sobre la tecla para hablar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pastilles au-dessus de la touche de parole"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pillole sopra il tasto per parlare"
           }
         }
       }
@@ -24311,6 +24719,40 @@
         }
       }
     },
+    "Y/N antworten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N antworten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N responder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N répondre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y/N rispondi"
+          }
+        }
+      }
+    },
     "Zahl": {
       "localizations": {
         "de": {
@@ -28357,6 +28799,40 @@
         }
       }
     },
+    "und %lld weitere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "und %lld weitere"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "y %lld más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "et %lld de plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e altri %lld"
+          }
+        }
+      }
+    },
     "ungültig": {
       "localizations": {
         "de": {
@@ -30091,6 +30567,40 @@
         }
       }
     },
+    "↩ springen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ springen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ jump"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ ir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ aller"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ vai"
+          }
+        }
+      }
+    },
     "⇧ + Taste tippt Großbuchstaben – bitte ⌘ oder ⌃ dazunehmen.": {
       "localizations": {
         "de": {
@@ -30427,6 +30937,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌥ destro"
+          }
+        }
+      }
+    },
+    "⌫ abhaken": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ abhaken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ dismiss"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ descartar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ classer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫ archivia"
           }
         }
       }

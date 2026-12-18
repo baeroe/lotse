@@ -123,3 +123,18 @@ private func otherModifierPressIsInputReleaseIsNot(keyCode: Int, pressedBit: UIn
     let out = classify([event(.keyDown, 49, flags: 0x40000), event(.keyDown, 49, flags: 0x40000)], ctrlSpace)
     #expect(out == [.pttDown, .pttDown])
 }
+
+/// Kürzel für das Panel: nur genau die Kombination, die Sprechtaste geht vor; ohne Kürzel ein normales Zeichen.
+@Test func listKeyIsItsOwnSignal() {
+    var c = KeyClassifier(pttKey: .rightOption)
+    c.listKey = AttentionList.defaultKey
+    #expect(c.classify(event(.keyDown, 0, flags: 0xC0000)) == .listKey)
+    #expect(c.classify(event(.keyDown, 0, flags: 0x40000)) == .otherKeyDown)  // nur ⌃A
+    #expect(c.classify(event(.keyDown, 0, flags: 0x1C0000)) == .otherKeyDown)  // ⌘⌃⌥A
+    #expect(c.classify(event(.keyUp, 0, flags: 0xC0000)) == nil)
+    c.listKey = nil
+    #expect(c.classify(event(.keyDown, 0, flags: 0xC0000)) == .otherKeyDown)
+    var same = KeyClassifier(pttKey: ctrlSpace)
+    same.listKey = ctrlSpace
+    #expect(same.classify(event(.keyDown, 49, flags: 0x40000)) == .pttDown)
+}

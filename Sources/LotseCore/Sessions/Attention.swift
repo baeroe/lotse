@@ -7,6 +7,9 @@ public struct AttentionItem: Equatable, Sendable, Identifiable {
     public enum Kind: String, Sendable {
         case permission, question, error, done, notice
 
+        /// Wartet auf den Nutzer (Freigabe, Frage).
+        public var waitsForUser: Bool { self == .permission || self == .question }
+
         var group: Int {
             switch self {
             case .permission, .question: 0

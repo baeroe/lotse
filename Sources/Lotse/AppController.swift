@@ -182,10 +182,25 @@ final class AppController: NSObject {
         Task { @MainActor in self?.notices.submit(draft) }
     })
 
-    /// Pills in der Insel und der Zähler im Reiter.
+    /// „Das musst du tun“ in Insel, Panel und Menü, dazu der Zähler im Reiter.
     private func sessionsChanged() {
-        model.sessions = leitstelle.book.sessions
+        let items = leitstelle.book.attention
+        model.attention = items
+        attentionPanel?.model.items = items
+        attentionPanel?.fitHeight()
         noticesModel.sessionsChanged()
+        refreshAttentionMenu(items)
+    }
+    /// Untermenü „Das musst du tun (N)“, nur sichtbar, wenn etwas drinsteht.
+    private var attentionMenuItem: NSMenuItem?
+    /// Panel mit Fokus (Kürzel `sessions.listKey`), solange offen.
+    private var attentionPanel: AttentionPanel?
+    /// Freigaben und Fragen warten: Punkt am Zeichen in der Menüleiste.
+    private var attentionWaiting = false
+
+    /// Zeichen der Menüleiste: Punkt, solange Dringendes oder eine Freigabe/Frage offen ist.
+    private func statusImage() -> NSImage {
+        StatusIcon.image(badge: notices.center.urgentCount > 0 || attentionWaiting)
     }
     /// Untermenü „Meldungen (N)“, nur sichtbar, wenn eine in der Liste steht.
     private var noticeMenuItem: NSMenuItem?
@@ -257,7 +272,7 @@ final class AppController: NSObject {
         self.settings = settings
         eventTap?.pttKey = settings.pushToTalkKey
         model.pttKey = settings.pushToTalkKey
-        statusItem?.button?.image = StatusIcon.image(badge: notices.center.urgentCount > 0)
+        statusItem?.button?.image = statusImage()
         // Beim Start gilt der bestätigte Stand; die Datei zählt wie eine Änderung von außen (auch bei beendetem Lotse
         // Geändertes): Verschärfen gilt sofort, Lockerungen warten im Reiter „Änderungen“.
         let approvedSettings = approvedSettings
@@ -355,7 +370,7 @@ final class AppController: NSObject {
         model.modeObservers.append { [weak self] mode in self?.islandModeChanged(mode) }
         model.onWatchStop = { [weak self] id in self?.stopWatches([id]) }
         model.onNoticeOpen = { [weak self] id in self?.openNotice(id) }
-        model.onPill = { [weak self] session in self?.jump(to: session) }
+        model.onAttention = { [weak self] item in self?.jump(to: item) }
         warmUpWork = { [weak self] in await self?.warmUp(llm: llm, executor: executor, prompt: prompt) }
         // Dateien in ~/.lotse, dazu skills/ und tools/ in jeder Tiefe (gehasht wird der ganze Ordner); nicht state/ (schreibt Lotse).
         // Auch nicht packs/: dort liegen die Git-Checkouts der Pakete (viele Dateien); wirksam ist nur, was in tools/, skills/, mcp.json kopiert ist.
@@ -869,7 +884,7 @@ final class AppController: NSObject {
     private func refreshNoticeMenu() {
         let list = notices.center.entries
         let urgent = list.filter(\.isUrgent).count
-        statusItem?.button?.image = StatusIcon.image(badge: urgent > 0)
+        statusItem?.button?.image = statusImage()
         guard let item = noticeMenuItem, let submenu = item.submenu else { return }
         item.title = NoticeMenu.title(total: list.count, urgent: urgent)
         item.isHidden = list.isEmpty
@@ -1034,6 +1049,9 @@ final class AppController: NSObject {
             drive(.otherKey) // sonst ginge die Insel bei gehaltener Sprechtaste in „Zuhören“
         case .otherKeyDown, .confirmYes:
             drive(.otherKey)
+        case .listKey:
+            if machine.state != .idle { drive(.otherKey) }
+            toggleAttentionPanel()
         case .escape:
             speaker.stop()
             recognition.cancel()
@@ -1051,8 +1069,8 @@ final class AppController: NSObject {
     private func drive(_ input: PushToTalkMachine.Input) {
         if input != .holdElapsed, input != .keyDown { holdTimer?.cancel() }
         let effects = machine.handle(input)
-        // Kurz angetippt, ohne zu sprechen: die Pills der Agenten stehen kurz (nur in Ruhe, `IslandModel.tapPills`).
-        if input == .keyUp, effects == [.discard] { model.tapPills() }
+        // Kurz angetippt, ohne zu sprechen: „Das musst du tun“ steht kurz (nur in Ruhe, `IslandModel.tapList`).
+        if input == .keyUp, effects == [.discard] { model.tapList() }
         for effect in effects {
             switch effect {
             case .startAudio: startRecording()
@@ -1180,7 +1198,7 @@ final class AppController: NSObject {
 
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = StatusIcon.image(badge: notices.center.urgentCount > 0)
+        item.button?.image = statusImage()
         let menu = NSMenu()
         let review = NSMenuItem(title: ApprovalTexts.menuItem(reviewCount), action: #selector(showReview), keyEquivalent: "")
         review.target = self
@@ -1192,6 +1210,11 @@ final class AppController: NSObject {
         cloud.isHidden = true
         menu.addItem(cloud)
         cloudMenuItem = cloud
+        let attentionItem = NSMenuItem(title: AttentionList.menuTitle(count: 0), action: nil, keyEquivalent: "")
+        attentionItem.submenu = NSMenu()
+        attentionItem.isHidden = true
+        menu.addItem(attentionItem)
+        attentionMenuItem = attentionItem
         let watchItem = NSMenuItem(title: WatchMenu.title(count: 0), action: nil, keyEquivalent: "")
         watchItem.submenu = NSMenu()
         watchItem.isHidden = true
@@ -1230,19 +1253,99 @@ final class AppController: NSObject {
     /// Werkzeug `open_settings`: ohne Reiter wie der Menüpunkt (Allgemein).
     private func openSettings(_ key: String?) { settingsWindow.show(tab: key.flatMap(SettingsTab.init(key:))?.rawValue ?? 0) }
 
-    /// Quellen der Meldungen und Sitzungen nach dem wirksamen Stand; Pills nach `Settings.sessions.pills`.
+    /// Quellen der Meldungen und Sitzungen nach dem wirksamen Stand; Liste und Kürzel nach `Settings.sessions`.
     private func applyNotices(_ settings: LotseCore.Settings) {
         let effective = rules.overlay(settings)
         leitstelle.apply(enabled: settings.sessions.enabled, agents: effective.notices.agents)
         notices.apply(effective.notices, sessions: settings.sessions)
-        model.pillsEnabled = settings.sessions.pills
+        model.listEnabled = settings.sessions.list
+        eventTap?.listKey = settings.sessions.enabled ? settings.sessions.listKey : nil
     }
 
-    /// Klick auf eine Pill: wer gerade spricht, wollte springen, nicht sprechen (Aufnahme verworfen); Pills weg, dann zur Sitzung.
-    private func jump(to session: AgentSession) {
+    /// Klick auf einen Eintrag: wer gerade spricht, wollte springen, nicht sprechen (Aufnahme verworfen); Liste weg, dann zur
+    /// Sitzung. Meldungen ohne Sitzung werden abgehakt.
+    private func jump(to item: AttentionItem) {
         if machine.state == .recording { drive(.otherKey) }
         model.endTap()
-        jump(session: session.id)
+        closeAttentionPanel()
+        if item.session.isEmpty { leitstelle.dismiss(item.id) } else { jump(session: item.session) }
+    }
+
+    // MARK: Das musst du tun
+
+    /// Kürzel: Panel mit Fokus öffnen bzw. schließen.
+    private func toggleAttentionPanel() {
+        if attentionPanel != nil { closeAttentionPanel(); return }
+        let panelModel = AttentionPanelModel()
+        panelModel.items = leitstelle.book.attention
+        panelModel.onJump = { [weak self] item in self?.jump(to: item) }
+        panelModel.onAnswer = { [weak self] item, answer in self?.answerFromUser(item, answer, via: "panel") }
+        panelModel.onDismiss = { [weak self] item in self?.leitstelle.dismiss(item.id) }
+        panelModel.onClose = { [weak self] in self?.closeAttentionPanel() }
+        let panel = AttentionPanel(model: panelModel)
+        attentionPanel = panel
+        panel.present(on: IslandPanel.workingScreen(NSScreen.screens))
+    }
+
+    private func closeAttentionPanel() {
+        guard let panel = attentionPanel else { return }
+        attentionPanel = nil
+        panel.model.onClose = nil
+        panel.orderOut(nil)
+    }
+
+    /// Antwort des Nutzers per Taste oder Klick (Panel, Menü): geht direkt an Claude. Rückmeldung bei einem Problem.
+    private func answerFromUser(_ item: AttentionItem, _ answer: AttentionItem.Answer, via: String) -> String? {
+        Task { [trace] in await trace?.user(text: "\(item.id) \(answer.key)", via: via) }
+        return leitstelle.answer(item.id, answer).map(AttentionList.problemText)
+    }
+
+    /// Untermenü „Das musst du tun (N)“: je Eintrag eine Zeile (Klick springt), darunter die direkten Antworten bzw. „Abhaken“.
+    private func refreshAttentionMenu(_ items: [AttentionItem]) {
+        attentionWaiting = items.contains { $0.kind.waitsForUser }
+        statusItem?.button?.image = statusImage()
+        guard let menuItem = attentionMenuItem, let submenu = menuItem.submenu else { return }
+        menuItem.title = AttentionList.menuTitle(count: items.count)
+        menuItem.isHidden = items.isEmpty
+        submenu.removeAllItems()
+        for (index, item) in items.enumerated() {
+            if index > 0 { submenu.addItem(.separator()) }
+            let row = NSMenuItem(title: item.title, action: #selector(jumpFromMenu(_:)), keyEquivalent: "")
+            row.target = self
+            row.representedObject = item.id
+            submenu.addItem(row)
+            for answer in item.answers {
+                let a = NSMenuItem(title: AttentionList.label(answer), action: #selector(answerFromMenu(_:)), keyEquivalent: "")
+                a.target = self
+                a.representedObject = [item.id, answer.key]
+                a.indentationLevel = 1
+                submenu.addItem(a)
+            }
+            if !item.kind.waitsForUser {
+                let ack = NSMenuItem(title: NoticeMenu.acknowledgeTitle, action: #selector(dismissFromMenu(_:)), keyEquivalent: "")
+                ack.target = self
+                ack.representedObject = item.id
+                ack.indentationLevel = 1
+                submenu.addItem(ack)
+            }
+        }
+    }
+
+    @objc private func jumpFromMenu(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let item = leitstelle.book.attention.first(where: { $0.id == id }) else { return }
+        jump(to: item)
+    }
+
+    @objc private func answerFromMenu(_ sender: NSMenuItem) {
+        guard let pair = sender.representedObject as? [String], pair.count == 2,
+              let item = leitstelle.book.attention.first(where: { $0.id == pair[0] }),
+              let answer = item.answers.first(where: { $0.key == pair[1] }) else { return }
+        if let problem = answerFromUser(item, answer, via: "menu") { model.send(.notice(problem)) }
+    }
+
+    @objc private func dismissFromMenu(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        leitstelle.dismiss(id)
     }
 
     /// Zur Sitzung springen (Sprung-Leiter); danach gelten „fertig“ und Fehler dieser Sitzung als gesehen.
@@ -1251,14 +1354,14 @@ final class AppController: NSObject {
         leitstelle.jumped(session: id)
     }
 
-    /// Schritt „Agenten“: Hooks je Agent per Schalter; „Fertig“ führt die Pills einmal vor.
+    /// Schritt „Agenten“: Hooks je Agent per Schalter; „Fertig“ führt die Liste einmal vor.
     private func showAgentsSetup() {
         if agentsWindow == nil {
             let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.title = L("Agenten")
             let view = AgentsSetupView(model: noticesModel, onDone: { [weak self] in
                 self?.agentsWindow?.close()
-                self?.demoPills()
+                self?.demoList()
             }, onLater: { [weak self] in self?.agentsWindow?.close() })
             let hosting = NSHostingView(rootView: view)
             window.contentView = hosting
@@ -1272,9 +1375,9 @@ final class AppController: NSObject {
         agentsWindow?.makeKeyAndOrderFront(nil)
     }
 
-    /// Pills einmal vorführen, mit Hinweis auf die Sprechtaste (ohne Sitzungen nur der Hinweis).
-    private func demoPills() {
-        model.tapPills(hint: L("Halte %@, um deine Agenten zu sehen. Klick auf eine Pill springt hin.", settings.pushToTalkKey.displayName),
+    /// Liste einmal vorführen, mit Hinweis auf die Sprechtaste (ohne Einträge nur der Hinweis).
+    private func demoList() {
+        model.tapList(hint: L("Halte %@, um zu sehen, was deine Agenten von dir brauchen. Ein Klick springt hin.", settings.pushToTalkKey.displayName),
                        seconds: 8)
     }
 

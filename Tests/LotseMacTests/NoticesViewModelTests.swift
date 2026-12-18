@@ -71,8 +71,8 @@ import Testing
         #expect(m.hookStates.first?.status == .on && m.hookMessage == "Claude Code: Hooks eingerichtet." && m.hookError == nil)
         m.changeHooks(.claude, install: false)
         #expect(m.hookStates.first?.status == .off)
-        await m.updateSessions { $0.pills = false }
+        await m.updateSessions { $0.list = false }
         let saved = try Settings.decode(Data(contentsOf: dir.appendingPathComponent("settings.json")))
-        #expect(!saved.sessions.pills && saved.sessions.enabled)
+        #expect(!saved.sessions.list && saved.sessions.enabled)
     }
 }

@@ -130,35 +130,34 @@ enum Modes {
         var cloud: String?
         /// Mit Vorschau eines Screenshots (das Demo-Fenster des Hintergrunds, `samplePreview`).
         var screenshot = false
-        /// Agenten-Sitzungen (Pills); gezeigt nach `SessionPills.shown`.
-        var pills: [AgentSession] = []
-        /// Sprechtaste in Ruhe angetippt (Pills stehen), mit Hinweis wie nach dem Einrichten.
+        /// „Das musst du tun“; gezeigt nach `AttentionList.shown`.
+        var attention: [AttentionItem] = []
+        /// Sprechtaste in Ruhe angetippt (die Liste steht), mit Hinweis wie nach dem Einrichten.
         var tapped = false
-        var pillHint: String?
+        var listHint: String?
 
         /// Was die Insel davon zeigt.
-        var shownPills: [AgentSession] {
-            SessionPills.shown(mode: mode, confirming: pending != nil, tapped: tapped, enabled: true, count: pills.count) ? pills : []
+        var shownAttention: [AttentionItem] {
+            AttentionList.shown(mode: mode, confirming: pending != nil, tapped: tapped, enabled: true, count: attention.count) ? attention : []
         }
     }
 
-    /// Demo-Sitzungen in Pill-Reihenfolge (wartende zuerst); `count` aus 1, 3 oder 8.
-    static func samplePills(_ count: Int) -> [AgentSession] {
+    /// Demo-Einträge für „Das musst du tun“ in Listen-Reihenfolge; `count` aus 1, 3 oder 6.
+    static func sampleAttention(_ count: Int) -> [AttentionItem] {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let all: [(String, String, AgentSession.State)] = [
-            ("claude", demo("Checkout reparieren", "checkout fix"), .waiting),
-            ("claude", demo("Rechnungsexport", "invoice export"), .working),
-            ("claude", "portfolio", .done),
-            ("claude", "shop api", .working),
-            ("claude", demo("Abrechnungstests", "billing tests"), .waiting),
-            ("claude", demo("Ticket-Sync für SHOP und BILL", "ticket sync for SHOP and BILL"), .working),
-            ("claude", "release notes", .done),
-            ("claude", "docs", .idle),
+        let all: [AttentionItem] = [
+            AttentionItem(id: "a1", session: "s1", kind: .permission, place: "shop", tool: "Bash", preview: "make test",
+                          since: now.addingTimeInterval(-300), answers: [.allow, .deny]),
+            AttentionItem(id: "a2", session: "s2", kind: .question, place: "billing",
+                          detail: demo("Welche Datenbank soll ich nehmen?", "Which database should I use?"),
+                          since: now.addingTimeInterval(-200), answers: [.option(0, "PostgreSQL"), .option(1, "SQLite")]),
+            AttentionItem(id: "a3", session: "s3", kind: .error, place: "portfolio", detail: "API error 529", since: now.addingTimeInterval(-150)),
+            AttentionItem(id: "a4", session: "s4", kind: .done, place: "shop-api", since: now.addingTimeInterval(-100)),
+            AttentionItem(id: "a5", session: "s5", kind: .done, place: "docs", since: now.addingTimeInterval(-60)),
+            AttentionItem(id: "a6", session: "", kind: .notice, place: "", detail: demo("Build für BILL ist rot", "BILL build is red"),
+                          since: now.addingTimeInterval(-30)),
         ]
-        let picked = count == 1 ? [all[0]] : Array(all.prefix(count))
-        return picked.enumerated().map { i, s in
-            AgentSession(id: "demo:\(i)", agent: s.0, name: s.1, folder: nil, state: s.2, changed: now.addingTimeInterval(Double(-i * 60)))
-        }.sorted { $0.state < $1.state }
+        return AttentionItem.sorted(Array(all.prefix(count)))
     }
 
     /// Beispieldaten je Zustand, in der Reihenfolge der Demo.
@@ -197,14 +196,14 @@ enum Modes {
             // Meldung von außen (ein Agent wartet), dringend, mit „Öffnen“.
             Sample(name: "notice", mode: .notice(id: "n1", title: L("Dringend · %@", "claude · shop"), text: demo("wartet auf dich", "is waiting for you"),
                                                  link: true, urgent: true)),
-            // Sprechtaste gehalten: unter dem Gesicht je Agenten-Sitzung eine Pill (1, 3, 8 = sechs und „+2“).
-            Sample(name: "pills-1", mode: .listening(transcript: ""), pills: samplePills(1)),
-            Sample(name: "pills-3", mode: .listening(transcript: LiveTranscript(stable: half)), pills: samplePills(3)),
-            Sample(name: "pills-8", mode: .listening(transcript: ""), pills: samplePills(8)),
-            // Kurz angetippt: die Pills stehen 3 s unter dem Punkt; nach dem Einrichten einmal mit Hinweis.
-            Sample(name: "pills-tap", mode: .idle, pills: samplePills(3), tapped: true),
-            Sample(name: "pills-hint", mode: .idle, pills: samplePills(1), tapped: true,
-                   pillHint: L("Halte %@, um deine Agenten zu sehen. Klick auf eine Pill springt hin.", PushToTalkKey.rightOption.displayName)),
+            // Sprechtaste gehalten: unter dem Gesicht „Das musst du tun“ (1, 3, 6 = vier und „+2“).
+            Sample(name: "attention-1", mode: .listening(transcript: ""), attention: sampleAttention(1)),
+            Sample(name: "attention-3", mode: .listening(transcript: LiveTranscript(stable: half)), attention: sampleAttention(3)),
+            Sample(name: "attention-6", mode: .listening(transcript: ""), attention: sampleAttention(6)),
+            // Kurz angetippt: die Liste steht 3 s unter dem Punkt; nach dem Einrichten einmal mit Hinweis.
+            Sample(name: "attention-tap", mode: .idle, attention: sampleAttention(3), tapped: true),
+            Sample(name: "attention-hint", mode: .idle, attention: sampleAttention(1), tapped: true,
+                   listHint: L("Halte %@, um zu sehen, was deine Agenten von dir brauchen. Ein Klick springt hin.", PushToTalkKey.rightOption.displayName)),
         ]
     }
 
@@ -340,6 +339,13 @@ enum Modes {
         for dark in [false, true] {
             try shot(AgentsSetupView(model: noticesModel, terminals: [AutomationRow.Terminal(bundleID: "com.mitchellh.ghostty", name: "Ghostty", status: .notDetermined)], onDone: {}, onLater: {}),
                      name: "onboarding-agents-\(dark ? "dark" : "light").png", size: AgentsSetupView.size, dark: dark, into: folder)
+        }
+        // Panel „Das musst du tun“ (Kürzel): gewählt ist die Freigabe, darunter die Knöpfe.
+        let panelModel = AttentionPanelModel()
+        panelModel.items = sampleAttention(5)
+        for dark in [false, true] {
+            try shot(AttentionPanelView(model: panelModel), name: "attention-panel-\(dark ? "dark" : "light").png",
+                     size: CGSize(width: AttentionPanelView.width + 32, height: 300), dark: dark, into: folder)
         }
         // README: Reiter Tools so hoch, dass alle Beispiel-Tools ganz zu sehen sind.
         let tall = settings.prepareWindow(tab: SettingsTab.tools.rawValue)
@@ -730,8 +736,8 @@ enum Modes {
                         .frame(width: notch.width, height: notch.height)
                 }
                 IslandView(mode: sample.mode, pending: sample.pending, bar: bar, level: sample.level, cloud: sample.cloud,
-                           preview: preview, snapshot: Modes.snapshot(for: sample), pills: sample.shownPills,
-                           pillHint: sample.tapped ? sample.pillHint : nil)
+                           preview: preview, snapshot: Modes.snapshot(for: sample), attention: sample.shownAttention,
+                           listHint: sample.tapped ? sample.listHint : nil)
             }
             .frame(width: 640, height: height, alignment: .top)
             .clipped()
@@ -811,9 +817,9 @@ enum Modes {
                 let sample = samples[index % samples.count]
                 model.approvalLevel = sample.level
                 model.cloudProvider = sample.cloud
-                model.sessions = sample.pills
+                model.attention = sample.attention
                 for event in resetEvents + events(reaching: sample) { model.send(event) }
-                if sample.tapped { model.tapPills(hint: sample.pillHint, seconds: 2) }
+                if sample.tapped { model.tapList(hint: sample.listHint, seconds: 2) }
                 if case .listening = sample.mode {
                     for _ in 0..<20 {
                         try? await Task.sleep(for: .milliseconds(100))

@@ -20,7 +20,7 @@ public struct AgentsSetupView: View {
         self.onLater = onLater
     }
 
-    public static let size = CGSize(width: 520, height: 470)
+    public static let size = CGSize(width: 520, height: 430)
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {

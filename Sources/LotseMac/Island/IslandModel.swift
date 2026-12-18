@@ -25,37 +25,37 @@ public final class IslandModel {
     /// Nach jedem Wechsel des Modus (Panel, App: Wachen warten während eines Nutzer-Zugs, Meldungen danach).
     @ObservationIgnored public var modeObservers: [(IslandMode) -> Void] = []
 
-    /// Agenten-Sitzungen in Pill-Reihenfolge (`SessionBook.sessions`); gezeigt nur nach `showsPills`.
-    public var sessions: [AgentSession] = [] { didSet { pillsChanged() } }
-    /// Schalter „Pills über der Sprechtaste“ (`Settings.sessions.pills`).
-    public var pillsEnabled = true { didSet { pillsChanged() } }
-    /// Kurz angetippt (oder Vorführung): Pills stehen in Ruhe, bis die Zeit abläuft oder etwas anderes kommt.
-    public private(set) var pillsTapped = false
-    /// Hinweis unter den Pills (Vorführung nach dem Einrichten), nur solange sie angetippt stehen.
-    public private(set) var pillHint: String?
-    /// Pill angeklickt (Sprung zur Sitzung).
-    @ObservationIgnored public var onPill: ((AgentSession) -> Void)?
-    /// Rahmen der Pills im Panel (SwiftUI-Koordinaten, oben links), solange sie zu sehen sind; das Panel nimmt nur dort Klicks an.
-    @ObservationIgnored public var pillFrames: [String: CGRect] = [:]
-    /// Pills ein- oder ausgeblendet (Panel: Klicks annehmen, Bildschirm wählen).
-    @ObservationIgnored public var pillObservers: [(Bool) -> Void] = []
-    @ObservationIgnored private var pillsWereShown = false
+    /// „Das musst du tun“ (`Leitstelle.book.attention`); gezeigt nur nach `showsList`.
+    public var attention: [AttentionItem] = [] { didSet { listChanged() } }
+    /// Schalter „Liste beim Halten der Sprechtaste“ (`Settings.sessions.list`).
+    public var listEnabled = true { didSet { listChanged() } }
+    /// Kurz angetippt (oder Vorführung): die Liste steht in Ruhe, bis die Zeit abläuft oder etwas anderes kommt.
+    public private(set) var listTapped = false
+    /// Hinweis unter der Liste (Vorführung nach dem Einrichten), nur solange sie angetippt steht.
+    public private(set) var listHint: String?
+    /// Eintrag angeklickt (Sprung zur Sitzung).
+    @ObservationIgnored public var onAttention: ((AttentionItem) -> Void)?
+    /// Rahmen der Einträge im Panel (SwiftUI-Koordinaten, oben links), solange sie zu sehen sind; das Panel nimmt nur dort Klicks an.
+    @ObservationIgnored public var listFrames: [String: CGRect] = [:]
+    /// Liste ein- oder ausgeblendet (Panel: Klicks annehmen, Bildschirm wählen).
+    @ObservationIgnored public var listObservers: [(Bool) -> Void] = []
+    @ObservationIgnored private var listWasShown = false
     @ObservationIgnored private var tapTimeout: Task<Void, Never>?
     /// Anzeigedauer nach dem Antippen (Tests kürzen sie).
-    @ObservationIgnored var tapSeconds = SessionPills.tapSeconds
+    @ObservationIgnored var tapSeconds = AttentionList.tapSeconds
 
-    /// Pills sind gerade zu sehen (`SessionPills.shown`).
-    public var showsPills: Bool {
-        SessionPills.shown(mode: state.mode, confirming: state.pendingConfirm != nil, tapped: pillsTapped, enabled: pillsEnabled,
-                           count: sessions.count)
+    /// Die Liste ist gerade zu sehen (`AttentionList.shown`).
+    public var showsList: Bool {
+        AttentionList.shown(mode: state.mode, confirming: state.pendingConfirm != nil, tapped: listTapped, enabled: listEnabled,
+                            count: attention.count)
     }
 
-    /// Sprechtaste kurz angetippt, ohne zu sprechen: in Ruhe stehen die Pills `seconds` lang (mit `hint` als Vorführung).
+    /// Sprechtaste kurz angetippt, ohne zu sprechen: in Ruhe steht die Liste `seconds` lang (mit `hint` als Vorführung).
     /// Nur, wenn die Insel ruht; sonst nichts.
-    public func tapPills(hint: String? = nil, seconds: Double? = nil) {
+    public func tapList(hint: String? = nil, seconds: Double? = nil) {
         guard case .idle = state.mode else { return }
-        pillsTapped = true
-        pillHint = hint
+        listTapped = true
+        listHint = hint
         tapTimeout?.cancel()
         let wait = seconds ?? tapSeconds
         tapTimeout = Task { [weak self] in
@@ -63,25 +63,25 @@ public final class IslandModel {
             guard !Task.isCancelled else { return }
             self?.endTap()
         }
-        pillsChanged()
+        listChanged()
     }
 
-    /// Pills nach dem Antippen wieder weg (Zeit um, Klick auf eine Pill, etwas anderes kommt).
+    /// Liste nach dem Antippen wieder weg (Zeit um, Klick auf einen Eintrag, etwas anderes kommt).
     public func endTap() {
         tapTimeout?.cancel()
         tapTimeout = nil
-        guard pillsTapped else { return }
-        pillsTapped = false
-        pillHint = nil
-        pillsChanged()
+        guard listTapped else { return }
+        listTapped = false
+        listHint = nil
+        listChanged()
     }
 
-    private func pillsChanged() {
-        let shown = showsPills || pillHint != nil
-        guard shown != pillsWereShown else { return }
-        pillsWereShown = shown
-        if !shown { pillFrames = [:] }
-        for observer in pillObservers { observer(shown) }
+    private func listChanged() {
+        let shown = showsList || listHint != nil
+        guard shown != listWasShown else { return }
+        listWasShown = shown
+        if !shown { listFrames = [:] }
+        for observer in listObservers { observer(shown) }
     }
 
     @ObservationIgnored private var timeout: Task<Void, Never>?
@@ -97,9 +97,9 @@ public final class IslandModel {
         if state.preview != shown { schedulePreviewEnd() }
         guard state.mode != before else { return }
         let mode = state.mode
-        if mode != .idle, pillsTapped { endTap() }  // etwas anderes kommt: das Antippen ist vorbei (beim Zuhören zeigt sie der Modus)
+        if mode != .idle, listTapped { endTap() }  // etwas anderes kommt: das Antippen ist vorbei (beim Zuhören zeigt sie der Modus)
         defer {
-            pillsChanged()
+            listChanged()
             for observer in modeObservers { observer(mode) }  // erst nach dem Zeitplan, ein Beobachter darf neu senden
         }
         timeout?.cancel()
