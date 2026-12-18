@@ -113,4 +113,39 @@ struct SecretPathsTests {
         #expect(s.protects("~/.ssh/id_rsa") && s.protects("/tmp/irgendwo-lotse/state/approved.json"))
         #expect(!s.protects("/tmp/irgendwo-lotse/tools/x"))
     }
+
+    /// Nachtrag Paket B: weitere Token- und Passwort-Orte.
+    @Test func moreTokenPlaces() throws {
+        let h = try Home(); defer { h.cleanup() }
+        for rel in [".kube/config", ".git-credentials", ".npmrc", ".docker/config.json", ".pypirc", ".config/op/config",
+                    ".password-store/mail/gpg.gpg"] {
+            #expect(h.paths.protects(h.p(rel)), "\(rel)")
+        }
+        for rel in [".kube/cache/x", ".docker/contexts/meta.json", ".config/opencode/x", ".npmrc-notes.txt"] {
+            #expect(!h.paths.protects(h.p(rel)), "\(rel)")
+        }
+    }
+
+    /// Öffentliche Zertifikatsbündel sind kein Geheimnis (sonst ginge in der Shell kein HTTPS).
+    @Test func publicCertificateBundlesStayReadable() throws {
+        let h = try Home(); defer { h.cleanup() }
+        for p in ["/etc/ssl/cert.pem", h.p(".local/share/py/site-packages/certifi/cacert.pem"), "/opt/homebrew/etc/ca-certificates/cert.pem"] {
+            #expect(!h.paths.protects(p), "\(p)")
+        }
+        #expect(h.paths.protects(h.p(".ssh/cert.pem")))  // im gesperrten Ordner bleibt es gesperrt
+        #expect(h.paths.protects("/srv/client.pem"))
+    }
+
+    /// Seatbelt-Regeln aus derselben Liste: Ordner als Regex mit Zeichenklassen, Namen, Bibliotheks-Dateien, CA-Bündel frei.
+    @Test func seatbeltRulesComeFromTheSameList() throws {
+        let h = try Home(); defer { h.cleanup() }
+        let rules = h.paths.seatbeltRules()
+        #expect(rules.hasPrefix("(deny file-read-data\n"))
+        #expect(rules.contains(SecretPaths.pattern(h.root.path + "/.ssh") + "(/|$)"))
+        #expect(rules.contains(SecretPaths.pattern(h.root.path + "/.npmrc") + "(/|$)"))
+        #expect(rules.contains(SecretPaths.pattern(h.root.path + "/lotse-home/state") + "(/|$)"))
+        #expect(rules.contains("[Ll][Oo][Gg][Ii][Nn] [Dd][Aa][Tt][Aa]"))
+        #expect(rules.contains(#"(allow file-read-data (regex #"/("#))
+        #expect(SecretPaths.pattern("/a.b/C\"x") == #"/[Aa]\.[Bb]/[Cc].[Xx]"#)
+    }
 }

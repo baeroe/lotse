@@ -197,3 +197,35 @@ struct FixedScreenTests {
     }
 }
 
+
+/// `shell` im Prüfstand (B4): ohne Netz echt in der Sandbox, mit Netz aus `responses.shell` (gerahmt), ohne passende
+/// Antwort ohne Netz. Temp-Ordner, nie das echte Zuhause.
+struct BenchShellTests {
+    @Test func networkCallsComeFromTheResponsesAndTheRestRunsForReal() async throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("lotse-benchshell-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let home = base.appendingPathComponent("home", isDirectory: true)
+        try FileManager.default.createDirectory(at: home.appendingPathComponent("Downloads"), withIntermediateDirectories: true)
+        chmod(base.path, 0o700); chmod(home.path, 0o700); chmod(home.appendingPathComponent("Downloads").path, 0o700)
+        try Data("x".utf8).write(to: home.appendingPathComponent("Downloads/a.txt"))
+        let inner = ShellTools(scratch: Scratchpad(root: base.appendingPathComponent("scratch", isDirectory: true)), home: home.path,
+                               secrets: SecretPaths(home: home.path, lotseHome: nil), runner: ProcessScriptRunner(),
+                               environment: ScriptEnvironment(path: "/usr/bin:/bin", home: home.path, language: { "de" }), enabled: { true })
+        let response = try MockResponse.make(.object(["$cases": .array([.object([
+            "when": .array([.object(["path": .string("command"), "contains": .string("status.example.com")])]),
+            "then": .string("Alles läuft")])])]))
+        let shell = BenchShell(inner: inner, response: response)
+        func run(_ command: String, network: Bool) async -> ToolResult {
+            await shell.run(ToolCall(id: "1", name: "shell", arguments: .object(["command": .string(command), "network": .bool(network)])))
+        }
+        let local = await run("ls $HOME/Downloads", network: false)
+        #expect(local.text == "a.txt" && local.foreignText)
+        let mocked = await run("curl -s https://status.example.com", network: true)
+        #expect(mocked.text == "Alles läuft" && mocked.foreignText && !mocked.isError)
+        let unknown = await run("curl -sS -m 3 https://other.example", network: true)
+        #expect(unknown.isError)
+        // Rückfrage und Einstufung sehen das Netz.
+        let shown = await shell.describe(ToolCall(id: "1", name: "shell", arguments: .object(["command": .string("curl x"), "network": .bool(true)])))
+        #expect(shown.shell?.network == true)
+    }
+}

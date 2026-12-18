@@ -123,4 +123,31 @@ struct ApprovalPolicyTests {
         let written = try #require(String(data: try JSONEncoder().encode(try load(#"{"level":"normal","categories":{"mcp":"announce"}}"#)), encoding: .utf8))
         #expect(written == #"{"level":"auto"}"#)
     }
+
+    // MARK: Shell (Freiheit-Design B2)
+
+    static func shell(network: Bool = false, write: Bool = false) -> ActionDescription {
+        ActionDescription(kind: .shell, summary: "s", shell: ShellAccess(network: network, write: write), readOnly: !network && !write)
+    }
+
+    /// Rein: frei in jedem Modus, auch nach Fremdinhalt. Schreiben: angekündigt (Alles fragen: fragt). Netz: vor Fremdinhalt
+    /// angekündigt, danach fragt Auto ohne Prüfer; Bypass kündigt nur an. Nie der Prüfer.
+    @Test func shellTable() {
+        for tainted in [false, true] {
+            for level in ApprovalLevel.allCases { check(Self.shell(), level, tainted: tainted, .free) }
+            check(Self.shell(write: true), .auto, tainted: tainted, .announce)
+            check(Self.shell(write: true), .bypass, tainted: tainted, .announce)
+            check(Self.shell(write: true), .askAll, tainted: tainted, .confirm)
+            check(Self.shell(network: true), .askAll, tainted: tainted, .confirm)
+            check(Self.shell(network: true), .bypass, tainted: tainted, .announce)
+        }
+        check(Self.shell(network: true), .auto, tainted: false, .announce)
+        check(Self.shell(network: true), .auto, tainted: true, .confirm)
+        check(Self.shell(network: true, write: true), .auto, tainted: true, .confirm)
+        #expect(ApprovalPolicy.goesOutside(Self.shell(network: true)) && !ApprovalPolicy.goesOutside(Self.shell(write: true)))
+        let r = ApprovalPolicy().risk(for: Self.shell(network: true), tainted: true)
+        #expect(r == .confirm(reason: L("Befehl mit Internet, nachdem Fremdinhalt gelesen wurde")))
+        // Ohne Angabe gilt das Strengste (Netz und Schreiben).
+        check(ActionDescription(kind: .shell, summary: "s"), .auto, tainted: true, .confirm)
+    }
 }

@@ -25,12 +25,13 @@ struct AgentLoopTests {
         let history: ConversationHistory
         let dir: URL
         init(_ replies: [FakeLLM.Reply], maxSteps: Int = 25, language: String = "de", history: ConversationHistory = ConversationHistory(fileURL: nil),
-             tools: [String] = ["screenshot", "open"],
+             tools: [String] = ["screenshot", "open"], turn: TurnRecord? = nil,
              action: @escaping @Sendable (ToolCall) -> ActionDescription = { ActionDescription(kind: .look, summary: "Lese \($0.name)") },
              result: @escaping @Sendable (ToolCall) -> ToolResult = { _ in .ok("Baum", observation: true) }) {
             llm = FakeLLM(replies)
             provider = FakeProvider(names: tools, readOnly: ["screenshot"], action: action, result: result)
-            let executor = ToolExecutor(providers: [provider], policy: { ApprovalPolicy() }, announcer: FakeAnnouncer(), confirmer: FakeConfirmer())
+            let executor = ToolExecutor(providers: [provider], policy: { ApprovalPolicy() }, announcer: FakeAnnouncer(), confirmer: FakeConfirmer(),
+                                        turn: turn)
             var s = Settings()
             s.maxSteps = maxSteps
             s.language = language
@@ -479,6 +480,22 @@ struct AgentLoopTests {
         await turn()
         #expect(confirmer.asked.count == 2)
     }
+
+    /// Dateien eines Zugs (Screenshot im Scratchpad, B1) stehen im nächsten Zug unter seiner Antwort, in der Fassung der Sprache.
+    @Test func filesOfEarlierTurnAppearUnderItsAnswer() async {
+        for (language, label) in [("de", "Dateien"), ("en", "Files")] {
+            let turn = TurnRecord()
+            let r = Rig([.chunks([.toolCall(shot), done()]), .chunks([.text("Gemacht."), done()]), .chunks([.text("Ok."), done()])],
+                        language: language, turn: turn,
+                        result: { _ in turn.recordFile("/s/screenshot-1.png"); return .ok("Shot", observation: true) })
+            defer { r.cleanup() }
+            _ = await r.events("Mach einen Screenshot", ctx)
+            _ = await r.events("Lad ihn hoch", ctx)
+            let req = r.llm.requests[2]
+            #expect(req.messages[2] == ChatMessage(role: .assistant, content: "Gemacht.\n[\(label): /s/screenshot-1.png]"))
+            #expect(await r.history.entries.last?.files == [])
+        }
+    }
 }
 
 /// Schutz gegen erfundene Aktionen (Toolkit-Design): behauptete Aktion ohne gelungenen schreibenden Aufruf in diesem Zug.
@@ -553,6 +570,7 @@ struct ActionGuardTests {
             #expect(ev.last == .finished(text: answer), "\(answer)")
         }
     }
+
 }
 
 /// Antwortet abwechselnd mit `first` und `then` (ein Tool-Aufruf, dann die Antwort), beliebig viele Züge lang.
@@ -575,4 +593,5 @@ final class AlternatingLLM: LLMClient, @unchecked Sendable {
 
     func listModels() async throws -> [String] { [] }
     func preload(model: String, keepAlive: String) async throws {}
+
 }

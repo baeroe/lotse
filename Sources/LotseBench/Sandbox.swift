@@ -291,3 +291,34 @@ enum BenchHome {
         return approved
     }
 }
+
+/// `shell` im Prüfstand: läuft echt in der Sandbox (Zuhause und Scratchpad des Laufs); Aufrufe mit `network: true` beantwortet
+/// `responses.shell` (gerahmt wie echte Ausgabe), ohne passende Antwort laufen sie ohne Netz. Rückfrage und Einstufung sieht
+/// der `ToolExecutor` wie in der App (Beschreibung mit Netz).
+struct BenchShell: ToolProvider {
+    let inner: ShellTools
+    let response: MockResponse?
+    private let counter = Counter()
+
+    final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var n = 0
+        func next() -> Int { lock.withLock { defer { n += 1 }; return n } }
+    }
+
+    init(inner: ShellTools, response: MockResponse?) { self.inner = inner; self.response = response }
+
+    func specs() async -> [ToolSpec] { await inner.specs() }
+    func probe(_ name: String) async -> ActionDescription { await inner.probe(name) }
+    func describe(_ call: ToolCall) async -> ActionDescription { await inner.describe(call) }
+
+    func run(_ call: ToolCall) async -> ToolResult {
+        guard ShellTools.access(call.arguments)?.network == true, case .object(var args) = call.arguments else { return await inner.run(call) }
+        if let response, var r = response.resolve(call.arguments, call: counter.next()) {
+            r.foreignText = true
+            return r
+        }
+        args["network"] = .bool(false)
+        return await inner.run(ToolCall(id: call.id, name: call.name, arguments: .object(args)))
+    }
+}

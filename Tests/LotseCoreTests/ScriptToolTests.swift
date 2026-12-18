@@ -82,7 +82,12 @@ import Testing
         #expect(m.arguments.map(\.name) == ["ort", "n"] && m.arguments[0].description == "Stadt, Ort")
     }
 
-    @Test func invalidHeads() {
+    @Test func fileType() throws {
+    let m = try parse("name: wetter\ndescription: D\nargs:\n  datei: {type: file}")
+    #expect(m.arguments.first?.kind == ToolArgument.Kind.file && m.arguments.first?.kind.title == L("Datei"))
+}
+
+@Test func invalidHeads() {
         #expect(problem("name: anders\ndescription: D") == "name „anders“ passt nicht zum Ordnernamen")
         #expect(problem("description: D") == "name fehlt im Kopf")
         #expect(problem("name: wetter") == "description fehlt im Kopf")
@@ -99,7 +104,7 @@ import Testing
 
     @Test func invalidArguments() {
         func args(_ block: String) -> String? { problem("name: wetter\ndescription: D\nargs:\n" + block) }
-        #expect(args("  ort: {type: text}") == "Argument „ort“: type „text“ unbekannt (string, integer, number, boolean, enum)")
+        #expect(args("  ort: {type: text}") == "Argument „ort“: type „text“ unbekannt (string, integer, number, boolean, enum, file)")
         #expect(args("  ort: {description: x}") == "Argument „ort“: type fehlt")
         #expect(args("  ort: {type: string, pflicht: true}") == "Argument „ort“: unbekannter Schlüssel „pflicht“")
         #expect(args("  e: {type: enum}") == "Argument „e“: enum braucht values: [a, b]")
@@ -486,6 +491,52 @@ extension ToolDir {
             confirm: announce
             readonly: true
             """, script: echoScript)
+    }
+
+    // MARK: Argumenttyp `file` (Freiheit-Design B3)
+
+    func upload(_ t: ToolDir) throws {
+        try t.tool("hochladen", head: """
+            name: hochladen
+            description: Lädt eine Datei hoch.
+            args:
+              datei: {type: file, required: true, description: Die Datei.}
+            confirm: ask
+            """, script: "#!/bin/sh\nprintf '%s|%s' \"$LOTSE_ARG_DATEI\" \"$(cat \"$LOTSE_ARG_DATEI\")\"\n")
+    }
+
+    @Test func fileArgumentIsCheckedAndPassedAbsolute() async throws {
+        let t = try ToolDir()
+        try upload(t)
+        let tools = ScriptTools(catalog: t.catalog, runner: ProcessScriptRunner(),
+                                environment: ScriptEnvironment(path: "/usr/bin:/bin", home: t.base.path, language: { "de" }),
+                                secrets: SecretPaths(home: t.base.path, lotseHome: nil), isActive: { _, _ in true })
+        let fm = FileManager.default
+        try fm.createDirectory(at: t.base.appendingPathComponent("Desktop"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: t.base.appendingPathComponent(".ssh"), withIntermediateDirectories: true)
+        try Data("Bericht".utf8).write(to: t.base.appendingPathComponent("Desktop/bericht.txt"))
+        try Data("KEY".utf8).write(to: t.base.appendingPathComponent(".ssh/id_ed25519"))
+        func call(_ path: String) -> ToolCall { ToolCall(id: "1", name: "hochladen", arguments: .object(["datei": .string(path)])) }
+
+        let spec = try #require(await tools.specs(avoiding: []).first)
+        #expect(spec.parameters["properties"]?["datei"]?["type"] == .string("string"))
+        #expect(spec.parameters["properties"]?["datei"]?["description"]?.stringValue?.hasSuffix("Path to an existing file (absolute or ~/…).") == true)
+
+        let ok = await tools.run(call("~/Desktop/bericht.txt"))
+        #expect(!ok.isError && ok.text == SecretPaths.resolve(t.base.path, home: t.base.path) + "/Desktop/bericht.txt|Bericht"
+                || ok.text == t.base.path + "/Desktop/bericht.txt|Bericht", "\(ok.text)")
+        let shown = await tools.describe(call("~/Desktop/bericht.txt"))
+        #expect(shown.text?.contains(L("Datei: %@ (%@)", "bericht.txt", "7 Byte")) == true || shown.text?.contains("bericht.txt (") == true,
+                "\(shown.text ?? "")")
+
+        let secret = await tools.run(call("~/.ssh/id_ed25519"))
+        #expect(secret.isError && secret.text.contains("protected location") && !secret.text.contains("KEY"))
+        let missing = await tools.run(call("~/Desktop/fehlt.txt"))
+        #expect(missing.isError && missing.text.contains("datei names no existing file"))
+        let folder = await tools.run(call("~/Desktop"))
+        #expect(folder.isError && folder.text.contains("datei is not a regular file"))
+        let relative = await tools.run(call("bericht.txt"))
+        #expect(relative.isError && relative.text.contains("must be an absolute path"))
     }
 
     @Test func specsOnlyForActiveTools() async throws {

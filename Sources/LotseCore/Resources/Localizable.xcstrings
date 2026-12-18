@@ -5815,36 +5815,36 @@
         }
       }
     },
-    "Argument „%@“: type „%@“ unbekannt (string, integer, number, boolean, enum)": {
+    "Argument „%@“: type „%@“ unbekannt (string, integer, number, boolean, enum, file)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Argument „%@“: type „%@“ unbekannt (string, integer, number, boolean, enum)"
+            "value": "Argument „%@“: type „%@“ unbekannt (string, integer, number, boolean, enum, file)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Argument “%@”: type “%@” unknown (string, integer, number, boolean, enum)"
+            "value": "Argument “%@”: type “%@” unknown (string, integer, number, boolean, enum, file)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Argumento «%@»: type «%@» desconocido (string, integer, number, boolean, enum)"
+            "value": "Argumento «%@»: type «%@» desconocido (string, integer, number, boolean, enum, file)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Argument « %@ » : type « %@ » inconnu (string, integer, number, boolean, enum)"
+            "value": "Argument « %@ » : type « %@ » inconnu (string, integer, number, boolean, enum, file)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Argomento «%@»: type «%@» sconosciuto (string, integer, number, boolean, enum)"
+            "value": "Argomento «%@»: type «%@» sconosciuto (string, integer, number, boolean, enum, file)"
           }
         }
       }
@@ -6869,6 +6869,74 @@
         }
       }
     },
+    "Befehl ausführen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl ausführen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar comando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécuter la commande"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esegui comando"
+          }
+        }
+      }
+    },
+    "Befehl ausführen, legt Dateien an": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl ausführen, legt Dateien an"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run command, creates files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar comando, crea archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécuter la commande, crée des fichiers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esegui comando, crea file"
+          }
+        }
+      }
+    },
     "Befehl fehlt.": {
       "localizations": {
         "de": {
@@ -6899,6 +6967,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manca il comando."
+          }
+        }
+      }
+    },
+    "Befehl legt Dateien an": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl legt Dateien an"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command creates files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El comando crea archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La commande crée des fichiers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il comando crea file"
+          }
+        }
+      }
+    },
+    "Befehl mit Internet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl mit Internet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command with internet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando con Internet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commande avec Internet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando con Internet"
+          }
+        }
+      }
+    },
+    "Befehl mit Internet ausführen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl mit Internet ausführen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run command with internet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar comando con Internet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécuter la commande avec Internet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esegui comando con Internet"
+          }
+        }
+      }
+    },
+    "Befehl mit Internet, nachdem Fremdinhalt gelesen wurde": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl mit Internet, nachdem Fremdinhalt gelesen wurde"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command with internet after reading outside content"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando con Internet tras leer contenido externo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commande avec Internet après lecture de contenu externe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando con Internet dopo aver letto contenuto esterno"
           }
         }
       }
@@ -7001,6 +7205,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comando «Lotse notify»"
+          }
+        }
+      }
+    },
+    "Befehl: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commande : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando: %@"
+          }
+        }
+      }
+    },
+    "Befehle in einer Sandbox: lesen überall außer Geheimnissen, schreiben frei nur im Scratchpad, auf Schreibtisch, Downloads und Dokumente nur neue Dateien, nichts löschen oder überschreiben. Internet nur, wenn der Befehl es anfordert; nach Fremdinhalt fragt Lotse dafür nach.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehle in einer Sandbox: lesen überall außer Geheimnissen, schreiben frei nur im Scratchpad, auf Schreibtisch, Downloads und Dokumente nur neue Dateien, nichts löschen oder überschreiben. Internet nur, wenn der Befehl es anfordert; nach Fremdinhalt fragt Lotse dafür nach."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commands in a sandbox: read anywhere except secrets, write freely only in the scratchpad, only new files on Desktop, Downloads and Documents, nothing deleted or overwritten. Internet only when the command asks for it; after outside content Lotse asks you first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comandos en un sandbox: lectura en todas partes salvo secretos, escritura libre solo en el borrador, solo archivos nuevos en Escritorio, Descargas y Documentos, nada se borra ni se sobrescribe. Internet solo si el comando lo pide; tras contenido externo, Lotse pregunta antes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commandes dans un bac à sable : lecture partout sauf les secrets, écriture libre seulement dans le brouillon, uniquement de nouveaux fichiers sur le Bureau, dans Téléchargements et Documents, rien n’est supprimé ni écrasé. Internet seulement si la commande le demande ; après du contenu externe, Lotse te demande d’abord."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comandi in una sandbox: lettura ovunque tranne i segreti, scrittura libera solo nello scratchpad, solo nuovi file su Scrivania, Download e Documenti, niente viene eliminato o sovrascritto. Internet solo se il comando lo richiede; dopo contenuto esterno Lotse chiede prima."
           }
         }
       }
@@ -8055,6 +8327,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il volume è di sola lettura"
+          }
+        }
+      }
+    },
+    "Datei": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
+    "Datei: %@ (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei: %@ (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File: %@ (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo: %1$@ (%2$@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier : %1$@ (%2$@)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File: %1$@ (%2$@)"
           }
         }
       }
@@ -9691,6 +10031,40 @@
         }
       }
     },
+    "Eingebaut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingebaut"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integrado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intégré"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integrato"
+          }
+        }
+      }
+    },
     "Einrichten": {
       "localizations": {
         "de": {
@@ -10877,6 +11251,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Memoria"
+          }
+        }
+      }
+    },
+    "Geht an: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht an: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Va a: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé à : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Va a: %@"
           }
         }
       }
@@ -12101,6 +12509,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pacchetti installati"
+          }
+        }
+      }
+    },
+    "Internet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet"
           }
         }
       }
@@ -18697,6 +19139,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imposta"
+          }
+        }
+      }
+    },
+    "Shell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        }
+      }
+    },
+    "Shell eingeschaltet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell eingeschaltet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shell turned on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shell activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shell activé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shell attivata"
+          }
+        }
+      }
+    },
+    "Shell einschalten (Befehle in der Sandbox)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell einschalten (Befehle in der Sandbox)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on shell (commands in the sandbox)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar shell (comandos en el sandbox)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le shell (commandes dans le bac à sable)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva shell (comandi nella sandbox)"
           }
         }
       }

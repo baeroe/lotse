@@ -48,6 +48,8 @@ public final class ScriptTools: ToolProvider {
     /// Name und aufgelöster Ordner: nicht abgeschaltet und dort genau der bestätigte Inhalt (hasht den Ordner).
     private let isActive: @Sendable (_ name: String, _ folder: URL) async -> Bool
     private let environment: ScriptEnvironment
+    /// Sperrliste für Argumente vom Typ `file` (die anderen Pfad-Argumente prüft der `ToolExecutor`); nil = keine.
+    private let secrets: SecretPaths?
     private let trace: TraceLog?
     /// Namen der anderen Werkzeuge beim letzten `specs` (für den Reiter: wer muss ausweichen).
     private let taken = OSAllocatedUnfairLock<Set<String>>(initialState: [])
@@ -55,8 +57,9 @@ public final class ScriptTools: ToolProvider {
     private let offered = OSAllocatedUnfairLock<Set<String>>(initialState: [])
 
     public init(catalog: ToolCatalog, runner: any ScriptRunning, environment: ScriptEnvironment, trace: TraceLog? = nil,
-                isActive: @escaping @Sendable (_ name: String, _ folder: URL) async -> Bool) {
+                secrets: SecretPaths? = nil, isActive: @escaping @Sendable (_ name: String, _ folder: URL) async -> Bool) {
         self.catalog = catalog
+        self.secrets = secrets
         self.runner = runner
         self.environment = environment
         self.trace = trace
@@ -98,7 +101,10 @@ public final class ScriptTools: ToolProvider {
             let summary = list.isEmpty ? L("Tool „%@“", entry.name) : L("Tool „%@“ (%@)", entry.name, list.joined(separator: ", "))
             // Für die Rückfrage (`IslandConfirmer.question`): jedes Argument eine Zeile, Texte als JSON-Zeichenkette (ein
             // Zeilenumbruch im Wert kann so keine weitere Argumentzeile vortäuschen), Unsichtbares sichtbar gemacht.
-            let text = args.map { "\($0.argument.name): \(ChangeText.visible(Self.shown($0)))" }.joined(separator: "\n")
+            // Dateien (Typ `file`) zusätzlich mit Name und Größe (B3).
+            let files = args.filter { $0.argument.kind == .file }.compactMap { FileMentions.file($0.text, home: environment.home, base: nil) }
+            let text = (args.map { "\($0.argument.name): \(ChangeText.visible(Self.shown($0)))" } + FileMentions.lines(files, target: nil))
+                .joined(separator: "\n")
             return ActionDescription(kind: .script, summary: ForeignText.line(summary, limit: 160), text: text.isEmpty ? nil : text,
                                      scriptConfirm: manifest.confirm, title: L("Tool „%@“ ausführen", entry.name))
         }
@@ -146,7 +152,7 @@ public final class ScriptTools: ToolProvider {
     /// Wert für die Rückfrage: Text und Auswahl als JSON-Zeichenkette (Anführungszeichen, `\n` statt Umbruch), sonst roh.
     static func shown(_ a: ResolvedArgument) -> String {
         switch a.argument.kind {
-        case .string, .enumeration: jsonString(a.text)
+        case .string, .enumeration, .file: jsonString(a.text)
         case .integer, .number, .boolean: a.text
         }
     }
@@ -222,6 +228,39 @@ public final class ScriptTools: ToolProvider {
               Self.exposedName(name, taken: reservedNames) == call.name else {
             return .failure(.init(ToolError.unknownTool(call.name, offered: offered.withLock { $0.sorted() })))
         }
-        return manifest.resolve(call.arguments, as: call.name).map { (entry, manifest, $0) }
+        return manifest.resolve(call.arguments, as: call.name).flatMap { args in
+            files(args, tool: call.name).map { (entry, manifest, $0) }
+        }
+    }
+
+    /// Argumente vom Typ `file`: absolut (`~`, `$HOME`, `file://` aufgelöst), vorhanden, regulär, nicht auf der Sperrliste;
+    /// das Skript bekommt den absoluten Pfad (B3).
+    private func files(_ args: [ResolvedArgument], tool: String) -> Result<[ResolvedArgument], ScriptToolFailure> {
+        var out: [ResolvedArgument] = []
+        var problems: [ToolError.Problem] = []
+        for a in args {
+            guard a.argument.kind == .file else { out.append(a); continue }
+            let shown = ForeignText.line(a.text, limit: 120)
+            guard let path = SecretPaths.expand(a.text, home: environment.home) else {
+                problems.append(.other(a.argument.name, "must be an absolute path or start with ~/ (got \"\(shown)\")"))
+                continue
+            }
+            if secrets?.protects(path) == true { return .failure(.init(ToolError.protectedPath(a.text))) }
+            var st = stat()
+            guard stat(path, &st) == 0 else {
+                problems.append(.other(a.argument.name, "names no existing file (got \"\(shown)\")"))
+                continue
+            }
+            guard st.st_mode & S_IFMT == S_IFREG else {
+                problems.append(.other(a.argument.name, "is not a regular file (got \"\(shown)\")"))
+                continue
+            }
+            out.append(ResolvedArgument(argument: a.argument, text: (path as NSString).standardizingPath, flag: nil))
+        }
+        guard problems.isEmpty else {
+            return .failure(.init(ToolError.invalidArguments(tool, problems,
+                hint: "Use a path from an earlier result or ask the user; do not invent one.")))
+        }
+        return .success(out)
     }
 }

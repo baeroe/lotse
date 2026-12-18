@@ -103,7 +103,7 @@ public actor AgentLoop: AgentCore {
         case .error: "(Error.)"
         case .maxSteps: "(Not finished – out of steps.)"
         }
-        await history.recordTurn(slot, user: text, answer: stored, foreign: await executor.tainted)
+        await history.recordTurn(slot, user: text, answer: stored, foreign: await executor.tainted, files: await executor.turnFiles)
     }
 
     private func runSteps(
@@ -117,11 +117,15 @@ public actor AgentLoop: AgentCore {
         if let resolveApp, case .openApp(let spoken)? = QuickCommand.parse(text), case .found(let app) = await resolveApp(spoken) {
             return await quickOpen(app, settings: s, out, finalAnswer: &finalAnswer)
         }
-        var messages = window.map { ChatMessage(role: $0.role == .user ? .user : .assistant, content: $0.text) }
+        let lineVariant = variant ?? .forLanguage(s.language)
+        var messages = window.map { e in
+            ChatMessage(role: e.role == .user ? .user : .assistant,
+                        content: [e.text, ContextLine.files(e.files, variant: lineVariant)].filter { !$0.isEmpty }.joined(separator: "\n"))
+        }
         // Nur der Nutzertext geht in den Verlauf; Zeit und Kontextzeile gelten nur für diesen Zug. Die Marke setzt nur die
         // Kontextzeile (wenn sie Fremdes trägt), die Zeit kommt von Lotse.
         let time = ContextLine.now(now(), language: s.language, timeZone: timeZone, variant: variant)
-        let watchLine = await watches?.contextLine(variant: variant ?? .forLanguage(s.language)) ?? ""
+        let watchLine = await watches?.contextLine(variant: lineVariant) ?? ""
         messages.append(ChatMessage(role: .user, content: [text, time, watchLine, context.line].filter { !$0.isEmpty }.joined(separator: "\n")))
         let specs = await executor.specs()
         let system = ChatMessage(role: .system, content: await prompt?() ?? SystemPrompt.harness(variant, language: s.language))

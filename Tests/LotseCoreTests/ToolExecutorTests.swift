@@ -443,4 +443,28 @@ struct ToolExecutorTests {
         #expect(l.map { $0["level"] as? String } == ["auto", "bypass"])
         #expect(l.map { $0["asked"] as? Bool } == [true, false])
     }
+
+    // MARK: Shell (Freiheit-Design B2)
+
+    /// Der reine Lauf zählt je Aufruf als lesend (kein Schreibaufruf im Beleg), mit Netz als schreibend; Ergebnis gerahmt mit
+    /// Quelle `shell`; nach Fremdinhalt fragt das Netz.
+    @Test func shellIsClassifiedPerCallAndFramed() async {
+        let log = CallLog()
+        let provider = FakeProvider(names: ["shell"], log: log, action: { c in
+            let net = c.arguments["network"]?.boolValue ?? false
+            return ActionDescription(kind: .shell, summary: "Befehl", text: "ls", shell: ShellAccess(network: net), readOnly: !net)
+        }, result: { _ in ToolResult(text: "a.txt", isObservation: true, foreignText: true) })
+        let confirmer = FakeConfirmer(answer: .yes, log: log)
+        let e = ToolExecutor(providers: [provider], policy: { ApprovalPolicy() }, announcer: FakeAnnouncer(log: log), confirmer: confirmer,
+                             frameID: { "abc123" }, judge: FakeJudge(.allow))
+        await e.beginTurn(userText: "was liegt da")
+        let pure = await e.execute(ToolCall(id: "1", name: "shell", arguments: .object(["command": .string("ls")])))
+        #expect(pure.text == "‹external source=shell id=abc123›\na.txt\n‹/external id=abc123›")
+        let writes = await e.receiptWrites, state = await e.writeState
+        #expect(writes.isEmpty && !state.anySucceeded)
+        #expect(await e.tainted)  // Ausgabe der Shell ist Fremdinhalt
+        _ = await e.execute(ToolCall(id: "2", name: "shell", arguments: .object(["command": .string("curl x"), "network": .bool(true)])))
+        #expect(confirmer.asked.map(\.1) == [L("Befehl mit Internet, nachdem Fremdinhalt gelesen wurde")])
+        #expect(await e.receiptWrites.map(\.authorization) == [.yes])
+    }
 }

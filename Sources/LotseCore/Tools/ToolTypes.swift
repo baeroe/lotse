@@ -44,8 +44,18 @@ public struct ToolResult: Equatable, Sendable {
 
 /// `skill`: eine eingeschaltete Skill lesen (frei, kein Fremdinhalt). `script`: ein eigenes Skript-Tool (Rückfrage nach
 /// `ActionDescription.scriptConfirm`, Fremdinhalt und Stufe). `save`: Screenshot auf dem Mac ablegen (nur angekündigt).
-/// `watch`: Wache starten oder stoppen (nur angekündigt, schreibt nichts außerhalb von Lotse).
-public enum ActionKind: Sendable { case look, openApp, openURL, mcp, remember, save, skill, script, watch, invalid }
+/// `watch`: Wache starten oder stoppen (nur angekündigt, schreibt nichts außerhalb von Lotse). `shell`: Befehl in der Sandbox
+/// (Freiheit-Design B2; Einstufung nach `ActionDescription.shell`).
+public enum ActionKind: Sendable { case look, openApp, openURL, mcp, remember, save, skill, script, watch, shell, invalid }
+
+/// Was ein Lauf der Shell darf, über die Sandbox hinaus: Netz, neue Dateien in Schreibtisch/Downloads/Dokumente.
+public struct ShellAccess: Equatable, Sendable {
+    public var network: Bool
+    public var write: Bool
+    public init(network: Bool = false, write: Bool = false) { self.network = network; self.write = write }
+    /// Nur Lesen und Schreiben im Scratchpad, ohne Netz: Seatbelt garantiert, dass nichts hinausgeht.
+    public var isPure: Bool { !network && !write }
+}
 
 public struct ActionDescription: Equatable, Sendable {
     public var kind: ActionKind
@@ -61,10 +71,16 @@ public struct ActionDescription: Equatable, Sendable {
     public var title: String?
     /// Name des Werkzeugs, wie das Modell es aufruft (setzt `ToolExecutor`); klein in der Rückfrage-Karte.
     public var tool: String?
+    /// Nur bei `shell`: was der Lauf darf.
+    public var shell: ShellAccess?
+    /// Lesend oder schreibend für genau diesen Aufruf (Schutz gegen erfundene Aktionen, Beleg); nil = aus `ToolSpec.readOnly`.
+    public var readOnly: Bool?
 
     public init(kind: ActionKind, summary: String, text: String? = nil, url: String? = nil, mcpAutoApproved: Bool = false,
-                scriptConfirm: ToolConfirm = .ask, title: String? = nil) {
+                scriptConfirm: ToolConfirm = .ask, title: String? = nil, shell: ShellAccess? = nil, readOnly: Bool? = nil) {
         self.title = title
+        self.shell = shell
+        self.readOnly = readOnly
         self.kind = kind
         self.summary = summary
         self.text = text

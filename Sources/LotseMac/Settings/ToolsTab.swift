@@ -13,6 +13,14 @@ public struct ToolsTab: View {
         let rows = model.rows
         Form {
             Section {
+                Toggle(isOn: Binding(get: { model.shellOn }, set: { on in Task { await model.setShell(on) } })) {
+                    Text(L("Shell"))
+                    Text(L("Befehle in einer Sandbox: lesen überall außer Geheimnissen, schreiben frei nur im Scratchpad, auf Schreibtisch, Downloads und Dokumente nur neue Dateien, nichts löschen oder überschreiben. Internet nur, wenn der Befehl es anfordert; nach Fremdinhalt fragt Lotse dafür nach."))
+                }
+            } header: {
+                Text(L("Eingebaut"))
+            }
+            Section {
                 LabeledContent(L("Ordner")) {
                     HStack {
                         Text(model.rootHint).foregroundStyle(.secondary).textSelection(.enabled)

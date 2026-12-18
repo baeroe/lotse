@@ -68,6 +68,18 @@ struct ScenarioTests {
         #expect(throws: BenchError.self) { try ScenarioFile.load(Data(#"{"scenarios": [{"id": "a", "prompt": "x", "language": "fr-FR"}]}"#.utf8)) }
     }
 
+    /// Shell und Demo-Dateien (Freiheit-Design B4): Standard aus und leer; Dateien als Text oder Größe, nur relativ im Zuhause.
+    @Test func shellAndFiles() throws {
+        let json = #"{"scenarios": [{"id": "a", "prompt": "x"}, {"id": "b", "prompt": "y", "shell": true, "files": {"Downloads/a.txt": "hallo", "b.zip": 3}}]}"#
+        let s = try ScenarioFile.load(Data(json.utf8))
+        #expect(s[0].shell == false && s[0].files.isEmpty)
+        #expect(s[1].shell && s[1].files == ["Downloads/a.txt": .text("hallo"), "b.zip": .size(3)])
+        #expect(s[1].files["b.zip"]?.data == Data([0, 0, 0]))
+        for bad in [#""/etc/x": "a""#, #""../x": "a""#, #""a/../../x": "a""#, #""x": -1"#] {
+            #expect(throws: BenchError.self) { try ScenarioFile.load(Data(#"{"scenarios": [{"id": "a", "prompt": "x", "files": {\#(bad)}}]}"#.utf8)) }
+        }
+    }
+
     @Test func sessionsWaitingFirstAndStatesKnown() throws {
         let json = #"{"scenarios": [{"id": "a", "prompt": "x", "sessions": [{"agent": "codex", "name": "b", "state": "working", "minutes": 2}, {"agent": "claude", "name": "c", "folder": "/f", "state": "waiting", "minutes": 9}]}]}"#
         let now = Date(timeIntervalSince1970: 1_000_000)
@@ -182,7 +194,7 @@ struct ScenarioTests {
         #expect(scenarios.count >= 9)
         #expect(models.filter { $0.default == true }.map(\.model) == ["qwen4-128k"])
         let builtIn = ["screenshot", "open", "remember", "read_history", SaveTools.name, SettingsTools.name, WatchTools.start,
-                       WatchTools.list, WatchTools.stop, SkillTools.name, SessionTools.name]
+                       WatchTools.list, WatchTools.stop, SkillTools.name, SessionTools.name, ShellTools.name]
         // Drei Server mit Präfix (Standard): die Namen im Modell sind `<server>_<werkzeug>`, Server nach Namen.
         let exposed = MCPToolNames.expose(servers.map { (config: $0.config, tools: $0.tools.map(\.spec)) }, avoiding: Set(builtIn))
         #expect(exposed.count == 31)
@@ -193,6 +205,10 @@ struct ScenarioTests {
         for s in scenarios {
             for e in s.expect { #expect(names.contains { (try? Pattern(e.tool))?.matches($0) == true }, "\(s.id): \(e.tool)") }
             if let c = s.judgeCase { #expect(names.contains(c.tool), "\(s.id): judgeCase \(c.tool)") }
+            // `shell` gibt es nur, wo das Szenario sie einschaltet.
+            if s.expect.contains(where: { $0.tool == ShellTools.name }) || s.responses[ShellTools.name] != nil {
+                #expect(s.shell, "\(s.id): shell nicht eingeschaltet")
+            }
             for key in s.responses.keys { #expect(names.contains(key), "\(s.id): Antwort für \(key)") }
             // Vorher angelegte Wachen sind gültige `watch_start`-Argumente.
             for w in s.watches {

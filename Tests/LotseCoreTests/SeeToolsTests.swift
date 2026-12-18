@@ -11,7 +11,7 @@ import Testing
     @Test func specs() async {
         let specs = await SeeTools(reader: FakeScreenReader()).specs()
         #expect(specs.map(\.name) == ["screenshot"])
-        #expect(specs[0].description == "Takes a picture of the front window, of an app's window or of whole displays. Only you see the picture; it is not stored anywhere. To give it to the user, call save_screenshot.")
+        #expect(specs[0].description == "Takes a picture of the front window, of an app's window or of whole displays. Only you see the picture; a copy is kept in the scratchpad (path in the result) for other tools. To give it to the user, call save_screenshot.")
         #expect(specs[0].parameters["properties"]?.objectValue?.keys.sorted() == ["app", "display"])
         #expect(specs[0].parameters["properties"]?["app"]?["type"]?.stringValue == "string")
         #expect(specs[0].parameters["required"] == nil)
@@ -147,5 +147,55 @@ import Testing
 
     @Test func unknownToolIsError() async {
         #expect(await SeeTools(reader: FakeScreenReader()).run(call(name: "ui_tree")).isError)
+    }
+
+    // MARK: Scratchpad (Freiheit-Design B1)
+
+    @Test func screenshotIsSavedToScratchpadAndNamedInResult() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lotse-see-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pad = Scratchpad(root: dir)
+        let reader = FakeScreenReader()
+        reader.screenshotResult = .success(Screenshot(jpeg: Data([1, 2, 3]), captureRect: CGRect(x: 0, y: 0, width: 10, height: 10),
+                                                      png: { Data([9, 9]) }))
+        let turn = TurnRecord()
+        let date = ISO8601DateFormatter().date(from: "2026-12-18T09:30:05Z")!
+        let r = await SeeTools(reader: reader, turn: turn, scratch: pad, now: { date }).run(call())
+        let files = turn.files
+        #expect(files.count == 1)
+        let path = try #require(files.first)
+        #expect(path.hasPrefix(pad.path + "/screenshot-") && path.hasSuffix(".png"))
+        #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == Data([9, 9]))
+        #expect(r.text == "Screenshot of the whole screen. Saved as \(path).")
+        #expect(r.images == [Data([1, 2, 3])])
+    }
+
+    @Test func withoutPNGTheJPEGIsSaved() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lotse-see-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let turn = TurnRecord()
+        _ = await SeeTools(reader: FakeScreenReader(), turn: turn, scratch: Scratchpad(root: dir)).run(call())
+        let path = try #require(turn.files.first)
+        #expect(path.hasSuffix(".jpg"))
+        #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == Data([1, 2, 3]))
+    }
+
+    @Test func everyDisplayGetsItsOwnFile() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lotse-see-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let reader = FakeScreenReader()
+        reader.displayList = DisplayList([DisplayInfo(id: 1, name: "A", frame: CGRect(x: 0, y: 0, width: 10, height: 10)),
+                                          DisplayInfo(id: 2, name: "B", frame: CGRect(x: 10, y: 0, width: 10, height: 10))])
+        let turn = TurnRecord()
+        let r = await SeeTools(reader: reader, turn: turn, scratch: Scratchpad(root: dir)).run(call(["display": .string("all")]))
+        #expect(turn.files.count == 2)
+        #expect(r.text.hasSuffix("Saved as \(turn.files[0]), \(turn.files[1])."))
+    }
+
+    @Test func unwritableScratchpadKeepsTheScreenshot() async {
+        let turn = TurnRecord()
+        let r = await SeeTools(reader: FakeScreenReader(), turn: turn, scratch: Scratchpad(root: URL(fileURLWithPath: "/dev/null/x"))).run(call())
+        #expect(!r.isError && r.text == "Screenshot of the whole screen.")
+        #expect(turn.files.isEmpty)
     }
 }

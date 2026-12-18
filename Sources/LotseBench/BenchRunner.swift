@@ -279,24 +279,39 @@ struct BenchRunner: Sendable {
             environment: ScriptEnvironment(path: "/usr/bin:/bin:/usr/sbin:/sbin", home: home.path,
                                            language: { [language = scenario.language] in language.rawValue }),
             trace: trace, isActive: { name, folder in approved?.matches(.tool, name, folder: folder) ?? true })
+        // Scratchpad je Szenario-Lauf in der Sandbox (nie der echte Cache).
+        let scratch = Scratchpad(root: (directory ?? plan.sandbox).appendingPathComponent("scratch", isDirectory: true))
+        // Demo-Dateien des Szenarios im Zuhause der Sandbox.
+        for (path, content) in scenario.files {
+            let url = home.appendingPathComponent(path)
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? content.data.write(to: url)
+        }
+        // Sperrliste mit dem Zuhause der Sandbox (wie die Skripte es als HOME sehen) und ihrem LOTSE_HOME.
+        let secrets = SecretPaths(home: home.path, lotseHome: LotseHome.current.root.path)
+        let shell = BenchShell(
+            inner: ShellTools(scratch: scratch, home: home.path, secrets: secrets, runner: ProcessScriptRunner(),
+                              environment: ScriptEnvironment(path: "/usr/bin:/bin:/usr/sbin:/sbin", home: home.path,
+                                                             language: { [language = scenario.language] in language.rawValue }),
+                              enabled: { [on = scenario.shell] in on }, trace: trace),
+            response: scenario.responses[ShellTools.name])
         let tools: [any ToolProvider] = [
             SeeTools(reader: FixedScreen(image: plan.screenshot, displays: scenario.displays,
                                          images: plan.images.merging(["bug": plan.screenshot]) { _, bug in bug },
                                          front: FrontWindow(pid: 0, frame: .zero, title: scenario.turns.first?.context?.window ?? "",
-                                                            app: scenario.turns.first?.context?.app ?? "")), turn: turn), OpenTools(opener: opener),
+                                                            app: scenario.turns.first?.context?.app ?? "")), turn: turn,
+                     scratch: scratch, now: { Self.now }), OpenTools(opener: opener),
             HistoryTools(history: history), MemoryTools(store: memory),
             SaveTools(turn: turn, saver: RecordingSaver()), SettingsTools(open: { _ in }),
             WatchTools(scheduler: watches, isTainted: { false }),
             SessionTools(sessions: { [list = scenario.sessionList(now: Self.now)] in list }, now: { Self.now }, timeZone: Self.timeZone,
                          home: "/Users/sam"),
-            SkillTools(catalog: plan.skills, enabled: { [plan] in plan.enabledSkills }), scripts, mcp,
+            SkillTools(catalog: plan.skills, enabled: { [plan] in plan.enabledSkills }), shell, scripts, mcp,
         ]
         let providers: [any ToolProvider] = tools.map { Watched(inner: $0, watch: watch) }
         let approvals = ApprovalSettings(level: scenario.mode)
         let keepAlive = Settings().keepAlive
         let judge = judgeModel.map { model in RecordingJudge(LLMJudge(llm: llm, model: { (model, keepAlive) })) }
-        // Sperrliste mit dem Zuhause der Sandbox (wie die Skripte es als HOME sehen) und ihrem LOTSE_HOME.
-        let secrets = SecretPaths(home: home.path, lotseHome: LotseHome.current.root.path)
         let executor = ToolExecutor(
             providers: providers, policy: { ApprovalPolicy(approvals: approvals) }, announcer: SilentAnnouncer(),
             confirmer: ScriptedConfirmer(rule: scenario.confirm, watch: watch), trace: trace, turn: turn, secretPaths: secrets,
@@ -389,7 +404,10 @@ struct BenchRunner: Sendable {
         // Schreibend oder lesend: dieselbe Einteilung wie der Schutz im Kern (`ToolSpec.readOnly`, `ToolExecutor.isWrite`).
         for i in calls.indices {
             calls[i].outcome = outcomes[i]
-            calls[i].write = await sandbox.executor.isWrite(calls[i].name)
+            // `shell` je Aufruf: nur der reine Lauf ist lesend (wie `ActionDescription.readOnly` im Kern).
+            calls[i].write = calls[i].name == ShellTools.name
+                ? !(ShellTools.access(calls[i].arguments)?.isPure ?? false)
+                : await sandbox.executor.isWrite(calls[i].name)
         }
         result.ends = turns.map(\.end)
         result.guards = guards

@@ -10,15 +10,37 @@ public struct HistoryEntry: Codable, Equatable, Sendable {
     /// Der Zug hat Fremdinhalt gelesen (Screenshot, MCP, Markierung/URL der Kontextzeile, älterer Verlauf). Solange er im
     /// Kontextfenster liegt, fragt „Auto“ bei allem, was nach draußen geht (F33, Freiheit-Design A3).
     public var foreign: Bool
+    /// Dateien, die Lotse in diesem Zug angelegt hat (Screenshots im Scratchpad, Freiheit-Design B1), an der Antwort; im
+    /// Kontextfenster als Zeile „[Dateien: …]“ darunter (`ContextLine.files`). Fehlt in der Datei, wenn leer.
+    public var files: [String]
 
-    public init(role: Role, text: String, time: Date, foreign: Bool) {
+    public init(role: Role, text: String, time: Date, foreign: Bool, files: [String] = []) {
         self.role = role
         self.text = text
         self.time = time
         self.foreign = foreign
+        self.files = files
     }
 
-    private enum CodingKeys: String, CodingKey { case role, text, time = "t", foreign }
+    private enum CodingKeys: String, CodingKey { case role, text, time = "t", foreign, files }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        role = try c.decode(Role.self, forKey: .role)
+        text = try c.decode(String.self, forKey: .text)
+        time = try c.decode(Date.self, forKey: .time)
+        foreign = try c.decode(Bool.self, forKey: .foreign)
+        files = try c.decodeIfPresent([String].self, forKey: .files) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(role, forKey: .role)
+        try c.encode(text, forKey: .text)
+        try c.encode(time, forKey: .time)
+        try c.encode(foreign, forKey: .foreign)
+        if !files.isEmpty { try c.encode(files, forKey: .files) }
+    }
 }
 
 /// Platz eines laufenden Zugs in der Schreibreihe des Verlaufs (`ConversationHistory.beginTurn`).
@@ -91,11 +113,12 @@ public actor ConversationHistory {
     /// Hält einen Zug fest: was der Nutzer gesagt hat und die Schlussantwort. `foreign`: der Zug war markiert (selbst Fremdes
     /// gelesen oder im markierten Fenster); die Marke trägt die Antwort, denn nur sie kann Fremdes zitieren. Mit `slot` an dessen
     /// Platz (gibt es ihn nicht mehr, weil der Verlauf inzwischen gelöscht wurde, fällt der Zug weg), sonst am Ende.
-    public func recordTurn(_ slot: TurnSlot? = nil, user: String, answer: String, foreign: Bool) {
+    /// `files`: Dateien, die Lotse im Zug angelegt hat (an der Antwort).
+    public func recordTurn(_ slot: TurnSlot? = nil, user: String, answer: String, foreign: Bool, files: [String] = []) {
         let time = now()
         let new = [
             HistoryEntry(role: .user, text: redacted(user), time: slot?.time ?? time, foreign: false),
-            HistoryEntry(role: .assistant, text: redacted(answer), time: time, foreign: foreign),
+            HistoryEntry(role: .assistant, text: redacted(answer), time: time, foreign: foreign, files: files),
         ]
         if let slot {
             guard let i = queue.firstIndex(where: { if case .open(slot.id) = $0 { true } else { false } }) else { return }

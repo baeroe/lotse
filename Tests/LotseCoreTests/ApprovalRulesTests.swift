@@ -246,4 +246,18 @@ import Testing
         _ = try #require(rules.applyExternal(with(gpt)))
         #expect(rules.mergedForSave(with(gpt)).model == Self.haiku)
     }
+
+    /// Die Shell von außen einschalten wartet auf „Übernehmen“, ausschalten gilt sofort (B2).
+    @Test func externalShellWaitsAndOffAppliesAtOnce() throws {
+        let rules = ApprovalRules(Settings())
+        var on = Settings()
+        on.shell = true
+        let p = try #require(rules.applyExternal(on))
+        #expect(p.enablesShell && !rules.effective.shell && p.strict.shell == false)
+        #expect(p.question.contains(L("Shell eingeschaltet")) && p.detail(hasKey: { _ in false }).contains(L("Shell einschalten (Befehle in der Sandbox)")))
+        let confirmed = try #require(rules.confirm(p, onto: on))
+        #expect(confirmed.shell && rules.effective.shell)
+        #expect(rules.applyExternal(Settings()) == nil && !rules.effective.shell)
+        #expect(rules.overlay(on).shell == false)
+    }
 }

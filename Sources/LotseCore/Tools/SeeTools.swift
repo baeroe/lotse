@@ -4,13 +4,18 @@ import Foundation
 /// Lage, Name; `Displays`). Bei mehreren Bildschirmen nennt das Ergebnis alle (Lage, vorderes Fenster, Mauszeiger). Nur lesend.
 public struct SeeTools: ToolProvider {
     private let reader: any ScreenReading
-    /// Merkt das letzte gelungene Bild für `save_screenshot`.
+    /// Merkt das letzte gelungene Bild für `save_screenshot` und die abgelegten Dateien für den Verlauf.
     private let turn: TurnRecord?
+    /// Jedes Bild landet hier als Datei (B1); nil: nirgends.
+    private let scratch: Scratchpad?
+    private let now: @Sendable () -> Date
 
-    public init(reader: any ScreenReading, turn: TurnRecord? = nil) { self.reader = reader; self.turn = turn }
+    public init(reader: any ScreenReading, turn: TurnRecord? = nil, scratch: Scratchpad? = nil, now: @escaping @Sendable () -> Date = Date.init) {
+        self.reader = reader; self.turn = turn; self.scratch = scratch; self.now = now
+    }
 
     public func specs() async -> [ToolSpec] {
-        [ToolSpec(name: "screenshot", description: "Takes a picture of the front window, of an app's window or of whole displays. Only you see the picture; it is not stored anywhere. To give it to the user, call save_screenshot.",
+        [ToolSpec(name: "screenshot", description: "Takes a picture of the front window, of an app's window or of whole displays. Only you see the picture; a copy is kept in the scratchpad (path in the result) for other tools. To give it to the user, call save_screenshot.",
                   parameters: .object(["type": .string("object"), "properties": .object([
                       "app": .object(["type": .string("string"), "description": .string(
                           "Optional: name of the app. Captures its frontmost window, even in the background or on another display.")]),
@@ -54,7 +59,10 @@ public struct SeeTools: ToolProvider {
             }
             func finish(_ text: String, _ shots: [Screenshot], shown: Screenshot) -> ToolResult {
                 turn?.recordScreenshot(shown)
-                return .ok(displays.isEmpty ? text : text + " " + displays, images: shots.map(\.jpeg), observation: true, preview: shown.preview)
+                var text = displays.isEmpty ? text : text + " " + displays
+                let files = store(shots)
+                if !files.isEmpty { text += " Saved as " + files.joined(separator: ", ") + "." }
+                return .ok(text, images: shots.map(\.jpeg), observation: true, preview: shown.preview)
             }
             if let app = Self.app(call) {
                 let shot = try await reader.screenshot(app: app)
@@ -89,6 +97,19 @@ public struct SeeTools: ToolProvider {
             return .error(e.modelText)
         } catch {
             return .error(CapabilityError.failed("\(error)").modelText)
+        }
+    }
+
+    /// Legt jedes Bild im Scratchpad ab (PNG, sonst das JPEG) und merkt die Pfade im Zug. Scheitert das, bleibt der Screenshot
+    /// gültig, nur ohne Pfad.
+    private func store(_ shots: [Screenshot]) -> [String] {
+        guard let scratch else { return [] }
+        let date = now()
+        return shots.compactMap { shot in
+            let (data, ext) = shot.png().map { ($0, "png") } ?? (shot.jpeg, "jpg")
+            guard let path = try? scratch.write(data, prefix: "screenshot", ext: ext, date: date) else { return nil }
+            turn?.recordFile(path)
+            return path
         }
     }
 }
