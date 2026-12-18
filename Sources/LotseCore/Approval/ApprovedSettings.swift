@@ -16,6 +16,8 @@ public final class ApprovedSettings: Sendable {
         var approvals: ApprovalSettings
         var skills: [String]
         var disabledTools: [String]
+        /// Fehlt in Kopien von vor Paket B (damals gab es keine Shell): aus.
+        var shell: Bool?
         var voice: VoiceSettings
         /// Fehlt in Kopien von vor dem Cloud-Nachtrag (damals immer Ollama).
         var model: ModelSelection?
@@ -23,14 +25,14 @@ public final class ApprovedSettings: Sendable {
         var ntfy: NoticeSettings.Ntfy?
 
         init(_ s: Settings) {
-            approvals = s.approvals; skills = s.skills; disabledTools = s.disabledTools; voice = s.voice; model = s.model
+            approvals = s.approvals; skills = s.skills; disabledTools = s.disabledTools; shell = s.shell; voice = s.voice; model = s.model
             ntfy = s.notices.ntfy
         }
 
         /// Ohne bestätigtes Modell gilt ein Ollama-Modell aus der Datei, ein Cloud-Modell dort nicht (es wartet dann).
         func applied(to settings: Settings) -> Settings {
             var s = settings
-            s.approvals = approvals; s.skills = skills; s.disabledTools = disabledTools; s.voice = voice
+            s.approvals = approvals; s.skills = skills; s.disabledTools = disabledTools; s.shell = shell ?? false; s.voice = voice
             s.model = model ?? (settings.model.provider.isCloud ? Settings().model : settings.model)
             s.notices.ntfy = ntfy ?? NoticeSettings.Ntfy() // ohne bestätigten Feed wartet einer aus der Datei
             return s

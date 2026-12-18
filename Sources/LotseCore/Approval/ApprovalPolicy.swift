@@ -38,9 +38,14 @@ public struct ApprovalPolicy: Sendable {
     /// Adresse (Pfad und Query tragen Daten), `remember` (stünde in jedem Prompt). Nach Fremdinhalt fragt „Auto“ dort immer.
     public static func goesOutside(_ kind: ActionKind) -> Bool {
         switch kind {
-        case .mcp, .script, .openURL, .remember: true
+        case .mcp, .script, .openURL, .remember, .shell: true
         case .look, .skill, .invalid, .openApp, .save, .watch: false
         }
+    }
+
+    /// Wie `goesOutside(_:)` für eine bestimmte Aktion: die Shell nur mit Netz (ohne sperrt Seatbelt jeden Weg hinaus).
+    public static func goesOutside(_ a: ActionDescription) -> Bool {
+        a.kind == .shell ? a.shell?.network ?? true : goesOutside(a.kind)
     }
 
     /// Grund einer Rückfrage nach Fremdinhalt.
@@ -49,6 +54,7 @@ public struct ApprovalPolicy: Sendable {
         case .openURL: L("URL öffnen, nachdem Fremdinhalt gelesen wurde")
         case .remember: L("Etwas dauerhaft merken, nachdem Fremdinhalt gelesen wurde")
         case .script: L("Eigenes Tool, nachdem Fremdinhalt gelesen wurde")
+        case .shell: L("Befehl mit Internet, nachdem Fremdinhalt gelesen wurde")
         default: L("Geht nach draußen, nachdem Fremdinhalt gelesen wurde")
         }
     }
@@ -60,6 +66,8 @@ public struct ApprovalPolicy: Sendable {
         case .openURL where !hostSpoken(a.url, in: spoken): L("Adresse, die du nicht genannt hast")
         case .remember: L("Etwas dauerhaft merken")
         case .script: L("Eigenes Tool")
+        case .shell where a.shell?.network != false: L("Befehl mit Internet")
+        case .shell: L("Befehl legt Dateien an")
         default: L("Modus „Alles fragen“")
         }
     }
@@ -98,15 +106,23 @@ public struct ApprovalPolicy: Sendable {
             case .announce: return .announce
             case .never: return .free
             }
+        case .shell:
+            // Kein Prüfer (Freiheit-Design B2): die Sandbox begrenzt den Lauf, nach Fremdinhalt fragt nur das Netz.
+            let access = a.shell ?? ShellAccess(network: true, write: true)
+            if access.isPure { return .free }
+            if access.network, tainted { return .confirm(reason: Self.afterForeign(a.kind)) }
+            return .announce
         }
     }
 
-    /// „Alles fragen“: jede Aktion mit Wirkung fragt; frei bleiben Lesen, „Ja, immer“ bei MCP und lesende Skript-Tools vor
-    /// Fremdinhalt. MCP mit `readOnlyHint` fragt trotzdem (der Hinweis kommt vom Server).
+    /// „Alles fragen“: jede Aktion mit Wirkung fragt; frei bleiben Lesen, „Ja, immer“ bei MCP, lesende Skript-Tools vor
+    /// Fremdinhalt und die reine Shell (Seatbelt: nichts hinaus, nur Scratchpad). MCP mit `readOnlyHint` fragt trotzdem (der
+    /// Hinweis kommt vom Server).
     private func askAllRisk(_ a: ActionDescription, tainted: Bool, spoken: String, readOnly: Bool) -> Risk {
-        let reason = tainted && Self.goesOutside(a.kind) ? Self.afterForeign(a.kind) : Self.reason(for: a, spoken: spoken)
+        let reason = tainted && Self.goesOutside(a) ? Self.afterForeign(a.kind) : Self.reason(for: a, spoken: spoken)
         switch a.kind {
         case .look, .skill, .invalid: return .free
+        case .shell: return a.shell?.isPure == true ? .free : .confirm(reason: reason)
         case .mcp: return a.mcpAutoApproved ? .free : .confirm(reason: reason)
         case .script: return readOnly && !tainted ? .free : .confirm(reason: reason)
         case .openApp, .openURL, .remember, .save, .watch: return .confirm(reason: reason)

@@ -182,4 +182,18 @@ struct ConversationHistoryTests {
         await again.load()
         #expect(await again.entries.isEmpty)  // auch beim Lesen kein Umweg über den Link
     }
+
+    /// Dateien eines Zugs (B1) stehen an der Antwort, auch nach dem Neuladen; ohne Dateien fehlt das Feld in der Datei.
+    @Test func filesStayWithTheAnswer() async throws {
+        let rig = Rig(); defer { rig.cleanup() }
+        let h = rig.history()
+        await h.recordTurn(user: "Screenshot", answer: "Gemacht.", foreign: true, files: ["/s/screenshot-1.png"])
+        await h.recordTurn(user: "Danke", answer: "Gern.", foreign: false)
+        let lines = try rig.lines()
+        #expect(lines[1]["files"] as? [String] == ["/s/screenshot-1.png"])
+        #expect(lines[0]["files"] == nil && lines[3]["files"] == nil)
+        let again = rig.history()
+        await again.load()
+        #expect(await again.entries.map(\.files) == [[], ["/s/screenshot-1.png"], [], []])
+    }
 }

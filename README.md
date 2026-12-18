@@ -85,6 +85,11 @@ you approved in `state/` and compares at launch.
 
 ## Extend it
 
+- **Shell** ([docs/tools.md](docs/tools.md#the-built-in-shell)): a built-in `shell` tool, off by default (Settings ›
+  Tools). Commands run in a macOS sandbox: read anywhere except secrets, write freely only in Lotse's scratchpad, only
+  create new files in Desktop, Downloads and Documents, never delete or overwrite; internet only when the command asks for
+  it, and after outside content only with your confirmation. Screenshots land in the scratchpad too, so the next turn can
+  upload one.
 - **Script tools** ([docs/tools.md](docs/tools.md)): a folder with a `TOOL.md` (name, description, arguments) and a
   script in any language. Lotse checks the arguments and runs the script without a shell; stdout goes back to the model.
   Settings › Tools › "New Tool…" creates a working example.
@@ -184,6 +189,11 @@ accepts no other Ollama address), memory, history and the log. No telemetry. Thi
 - **ntfy** (off by default): Lotse subscribes to the topic you set on the server you set, with your token from the
   keychain if you set one. Nothing is sent there; notices come in and are only shown.
 - **Packs**: the search calls the GitHub API when you click "Search"; installing clones the repository you name.
+- **The shell** (off by default): a command with `network: true` reaches whatever it names; after outside content only
+  once you confirm it.
+
+Screenshots Lotse takes are kept as files in `~/Library/Caches/dev.hauss.lotse/scratch/` for 7 days at most (so a later
+turn can hand one on); "Clear history" empties that folder.
 
 ## Development
 

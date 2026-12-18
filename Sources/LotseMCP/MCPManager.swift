@@ -186,7 +186,11 @@ public actor MCPManager: ToolProvider, MCPStatusProviding {
         let approved = config.autoApprove.contains(t.tool) || config.autoApprove.contains("*")
         // Argumente als kompaktes JSON (sortierte Schlüssel), für die Rückfrage.
         let args = (try? call.arguments.encoded()).flatMap { String(data: $0, encoding: .utf8) }
-        return .init(kind: .mcp, summary: "MCP \(t.server): \(t.tool)", text: args, mcpAutoApproved: approved,
+        // Pfade auf vorhandene Dateien: Name, Größe und der Server als Ziel (Freiheit-Design B3, nur Anzeige).
+        let files = FileMentions.lines(FileMentions.files(in: call.arguments, home: FileManager.default.homeDirectoryForCurrentUser.path),
+                                       target: t.server)
+        let text = files.isEmpty ? args : ([args ?? ""] + files).joined(separator: "\n")
+        return .init(kind: .mcp, summary: "MCP \(t.server): \(t.tool)", text: text, mcpAutoApproved: approved,
                      title: L("„%@“ in %@ ausführen", t.tool, t.server))
     }
 

@@ -77,16 +77,40 @@ the rules above are enforced by Lotse, whatever the model believes.
 
 No tool argument may point to these, in any mode, without a question, and nothing runs:
 
-- folders: `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, `~/.mcp-auth`, `~/Library/Keychains`, `~/Library/Cookies`,
-  Safari's cookie folder, and `state/` in Lotse's home,
-- the file `~/.netrc`,
+- folders: `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, `~/.config/op`, `~/.password-store`, `~/.mcp-auth`,
+  `~/Library/Keychains`, `~/Library/Cookies`, Safari's cookie folder, and `state/` in Lotse's home,
+- the files `~/.netrc`, `~/.kube/config`, `~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json`, `~/.pypirc`,
 - browser files under `~/Library`: `Cookies`, `Login Data`, `Web Data` (Chrome and friends), `cookies.sqlite`,
   `logins.json`, `key4.db` and similar (Firefox), `Cookies.binarycookies` (Safari),
-- anywhere, by name: `.env*`, `*.pem`, `*.key`, `id_*`.
+- anywhere, by name: `.env*`, `*.pem`, `*.key`, `id_*` (public certificate bundles such as `cert.pem` and `cacert.pem` are
+  not secrets and stay readable).
 
 Lotse checks every text argument of MCP and script tools that looks like a path (starts with `/`, `~`, `$HOME` or
 `file://`, or is a relative path; one line, at most 1024 characters). Paths are resolved first: `~`, `$HOME`, `..`, symbolic
 links, upper and lower case. A hit returns an error to the model and shows up as "protected location" in the run receipt.
 
 Limit: a folder above a protected place (like `~`) is allowed as an argument; what a script then reads on its own is not
-checked.
+checked. The built-in `shell` is different: the same list is its sandbox's read ban (below).
+
+## The shell sandbox
+
+The built-in `shell` (off by default, [tools.md](tools.md#the-built-in-shell)) runs every command under `sandbox-exec`
+with a profile Lotse builds per call:
+
+- **Reading**: allowed everywhere except the protected places above. The kernel checks the resolved path, so links, hard
+  links and other upper/lower case do not get around it. Names, sizes and dates stay visible (`ls -l` works in a project
+  with a `.env`), contents and the listing of a protected folder do not.
+- **Writing**: free in the scratchpad (`~/Library/Caches/dev.hauss.lotse/scratch/`, files older than 7 days or beyond 1 GB
+  are removed at launch, "Clear history" empties it). With `write: true` also **creating** new files and folders in
+  Desktop, Downloads and Documents. macOS separates creating from writing into an existing file and from deleting, so
+  nothing outside the scratchpad can be overwritten, appended to, renamed or deleted.
+- **Network**: blocked including DNS unless the call sets `network: true`. After outside content Lotse asks first (also in
+  Auto, without the checker: the checker sees only the command and your words, and cannot tell where a URL or the data in
+  it came from).
+- **Always blocked**: LaunchServices (`open`), Apple Events to other apps, the keychain services, `shortcuts`.
+- Environment: no startup files (`zsh -f`), only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR`, `LOTSE_SCRATCH`; no tokens from
+  your shell setup reach the command.
+
+Limits: reading is broad on purpose (that is what makes the shell useful), so a command with `network: true` can send any
+readable file that is not on the list. That is why network after outside content always asks, and why the question shows
+files and target hosts.

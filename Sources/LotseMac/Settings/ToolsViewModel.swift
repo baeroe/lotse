@@ -179,6 +179,14 @@ import Observation
         }
     }
 
+    /// Eingebaute Shell (Freiheit-Design B2), Standard aus.
+    public var shellOn: Bool { settings.settings.shell }
+
+    /// Schalter der Shell: aus gilt sofort; an aus dem Reiter ist die Bestätigung (von außen wartet es im Reiter „Änderungen“).
+    public func setShell(_ on: Bool) async {
+        await settings.update { $0.shell = on }
+    }
+
     /// „Neues Tool…“: Vorlage anlegen und im Finder zeigen. Sie wartet wie jedes neue Tool auf Bestätigung.
     public func createTool() async {
         let catalog = catalog

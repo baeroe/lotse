@@ -84,4 +84,11 @@ public enum ContextLine {
         }
         return "[\(de ? "Wachen" : "Watches"): " + parts.joined(separator: "; ") + "]"
     }
+
+    /// Dateien, die Lotse in einem früheren Zug angelegt hat (Screenshots im Scratchpad, B1), unter dessen Antwort im
+    /// Kontextfenster: „[Dateien: /…/screenshot-….png]“ bzw. „[Files: …]“, leer ohne. Stammt von Lotse, kein Fremdinhalt.
+    public static func files(_ paths: [String], variant: SystemPrompt.Variant) -> String {
+        guard !paths.isEmpty else { return "" }
+        return "[\(variant == .de ? "Dateien" : "Files"): " + paths.map { ForeignText.line($0, limit: 400) }.joined(separator: ", ") + "]"
+    }
 }

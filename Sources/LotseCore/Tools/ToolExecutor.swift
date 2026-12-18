@@ -114,6 +114,9 @@ public actor ToolExecutor {
     /// Was dieser Zug an möglicherweise schreibenden Aufrufen hatte (für den Schutz gegen erfundene Aktionen).
     public var writeState: WriteState { writes }
 
+    /// Dateien, die Lotse in diesem Zug angelegt hat (Screenshots im Scratchpad), für den Verlauf.
+    public var turnFiles: [String] { turn?.files ?? [] }
+
     /// Schreibende Aufrufe des Zugs: wie freigegeben, ob gelungen, Beleg aus dem Ergebnis.
     public var receiptWrites: [RunReceipt.Write] { receipt }
 
@@ -147,7 +150,8 @@ public actor ToolExecutor {
         }
         var (result, authorization, verdict) = await authorizeAndRun(call, provider: provider, action: action)
         // Unbekannte und ungültige Aufrufe zählen nicht: lesend oder schreibend ist dort nicht bekannt (lieber durchlassen).
-        if isWrite(call.name) {
+        // Die Shell stuft je Aufruf ein (`ActionDescription.readOnly`), sonst gilt `ToolSpec.readOnly`.
+        if action.readOnly.map({ !$0 }) ?? isWrite(call.name) {
             writes.record(ok: !result.isError)
             receipt.append(.init(tool: call.name, authorization: authorization, ok: !result.isError,
                                  evidence: result.isError ? nil : RunReceipt.evidence(in: result.text), judge: verdict?.decision.rawValue))
@@ -168,6 +172,7 @@ public actor ToolExecutor {
         switch action.kind {
         case .mcp: "mcp:" + call.name
         case .script: "tool:" + call.name
+        case .shell: "shell"
         case .skill: "skill:" + (call.arguments["name"]?.stringValue ?? "")
         default: call.name
         }
@@ -202,7 +207,7 @@ public actor ToolExecutor {
     ) async -> (ToolResult, RunReceipt.Authorization, JudgeVerdict?) {
         var grant = false
         let rules = await policy()
-        let readOnly = readOnlyNames.contains(call.name)
+        let readOnly = action.readOnly ?? readOnlyNames.contains(call.name)
         let risk = rules.risk(for: action, tainted: foreignContentRead, spoken: spokenText, readOnly: readOnly)
         let level = rules.level.rawValue
         var authorization: RunReceipt.Authorization

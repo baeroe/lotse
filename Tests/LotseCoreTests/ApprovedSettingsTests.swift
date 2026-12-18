@@ -162,4 +162,16 @@ import Testing
         file.model = ModelSelection(provider: .anthropic, id: "claude-haiku-5-5")
         #expect(old.applied(to: file).model == Settings().model)
     }
+
+    /// Shell bei beendetem Lotse eingeschaltet: wartet; eine bestätigte Kopie von vor Paket B (ohne Feld) heißt „aus“.
+    @Test func shellWrittenWhileClosedWaits() throws {
+        let h = try home()
+        _ = launch(h, file: Settings(), firstStart: true)
+        var file = Settings()
+        file.shell = true
+        let (rules, pending, _) = launch(h, file: file)
+        #expect(!rules.effective.shell && pending?.enablesShell == true)
+        let old = try JSONDecoder().decode(ApprovedSettings.Fields.self, from: Data(#"{"approvals":{"level":"auto"},"skills":[],"disabledTools":[],"voice":{}}"#.utf8))
+        #expect(old.applied(to: file).shell == false)
+    }
 }

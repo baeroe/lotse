@@ -290,27 +290,38 @@ final class AppController: NSObject {
         mcp = manager
         mcpStatus.set(manager)
         let turn = TurnRecord()
+        // Scratchpad (Freiheit-Design B1): anlegen und Altes aufräumen, nicht auf dem Main Actor.
+        let scratch = Scratchpad.standard
+        let scratchProblem = await Task.detached { () -> String? in
+            defer { scratch.prune() }
+            do { try scratch.prepare(); return nil } catch { return error.localizedDescription }
+        }.value
+        if let scratchProblem { log.error("Scratchpad: \(scratchProblem, privacy: .public)") }
         let rules = rules, approved = approved
         let watches = WatchScheduler(trace: trace)
         self.watches = watches
         let executorRef = ExecutorRef()
         let activeSkills: @Sendable () -> [String] = { Self.activeSkills(rules, approved) }
         // Schlanke Umgebung für Skripte: PATH der Login-Shell, HOME, Sprache; keine Secrets, keine Lotse-Variablen.
+        let scriptEnvironment = ScriptEnvironment(path: env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin",
+                                                  home: FileManager.default.homeDirectoryForCurrentUser.path,
+                                                  language: { await store.current.language })
         let scripts = ScriptTools(
-            catalog: toolCatalog, runner: ProcessScriptRunner(),
-            environment: ScriptEnvironment(path: env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin",
-                                           home: FileManager.default.homeDirectoryForCurrentUser.path,
-                                           language: { await store.current.language }),
-            trace: trace, isActive: { Self.isToolActive($0, folder: $1, rules, approved) })
+            catalog: toolCatalog, runner: ProcessScriptRunner(), environment: scriptEnvironment,
+            trace: trace, secrets: .standard(), isActive: { Self.isToolActive($0, folder: $1, rules, approved) })
+        // Shell in der Sandbox (Freiheit-Design B2): nur, wenn bestätigt eingeschaltet.
+        let shell = ShellTools(scratch: scratch, home: FileManager.default.homeDirectoryForCurrentUser.path, secrets: .standard(),
+                               runner: ProcessScriptRunner(), environment: scriptEnvironment, enabled: { rules.effective.shell }, trace: trace)
         scriptTools = scripts
         let opener = Opener()
         let providers: [any ToolProvider] = [
-            SeeTools(reader: reader, turn: turn), OpenTools(opener: opener), HistoryTools(history: history), MemoryTools(store: memory),
+            SeeTools(reader: reader, turn: turn, scratch: scratch), OpenTools(opener: opener), HistoryTools(history: history), MemoryTools(store: memory),
             SaveTools(turn: turn, saver: ScreenshotSaver()),
             SettingsTools(open: { [weak self] key in await self?.openSettings(key) }),
             WatchTools(scheduler: watches, isTainted: { await executorRef.value?.tainted ?? true }),
             SessionTools(sessions: { [book = notices.sessions] in book.sessions }),
             SkillTools(catalog: skillCatalog, enabled: activeSkills, fromPack: { [home = approved.home] in PackLock.isPackSkill($0, in: home) }),
+            shell,
             scripts, // weicht aus (`yieldsNames`): bei Kollision heißt es `tool_<name>`
             manager, // MCP zuletzt, weicht den eingebauten aus (`yieldsNames`): bei Kollision bekommt das MCP-Werkzeug den Präfix.
         ]
@@ -504,6 +515,7 @@ final class AppController: NSObject {
                 .map { "\($0.name)=\(approved.approvedHash(.tool, $0.name) ?? "")" }
             return approved.instructions + "\u{0}" + Self.activeSkills(rules, approved).joined(separator: ",") + "\u{0}" + tools.joined(separator: ",")
                 + "\u{0}" + rules.effective.model.qualified // bestätigter Modellwechsel (z. B. zurück zu Ollama): neu vorladen
+                + "\u{0}" + (rules.effective.shell ? "shell" : "") // die Shell ändert die Werkzeugliste
         }.value
     }
 
@@ -585,7 +597,8 @@ final class AppController: NSObject {
             let detail = p.detail(hasKey: { keyed.contains($0) })
             items.append(ReviewItem(
                 id: "settings", version: p.question + detail, title: ApprovalTexts.settingsTitle, subtitle: ApprovalTexts.settingsSubtitle,
-                meanwhile: ApprovalTexts.settingsMeanwhile, detail: p.question + "\n\n" + detail, runsCode: false,
+                meanwhile: ApprovalTexts.settingsMeanwhile, detail: p.question + "\n\n" + detail,
+                runsCode: p.enablesShell,
                 discardTitle: ApprovalTexts.reject,
                 accept: { [weak self] in await self?.acceptRelaxation(p); return nil },
                 discard: { [weak self] in self?.rules.reject(); await self?.refreshReview(); return nil }))
@@ -1197,9 +1210,12 @@ final class AppController: NSObject {
         statusItem = item
     }
 
-    /// Bricht den laufenden Zug ab, leert Verlauf (samt Datei) und Fremdinhalt-Marke.
+    /// Bricht den laufenden Zug ab, leert Verlauf (samt Datei), Fremdinhalt-Marke und Scratchpad.
     @objc private func clearHistory() {
-        Task { [agent] in await agent?.value.reset() }
+        Task { [agent] in
+            await agent?.value.reset()
+            await Task.detached { Scratchpad.standard.clear() }.value
+        }
     }
 
     @objc private func showSettings() { settingsWindow.show() }

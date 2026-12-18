@@ -47,6 +47,9 @@ extension Settings {
         Set(old.disabledTools).subtracting(disabledTools).sorted()
     }
 
+    /// Schaltet `self` gegenüber `old` die Shell ein? (Sie führt Befehle aus, wie ein eigenes Tool.)
+    public func enablesShell(from old: Settings) -> Bool { shell && !old.shell }
+
     /// Ein Cloud-Modell, das `self` gegenüber `old` einschaltet oder wechselt (Anbieter oder ID): dann gehen Prompt, Gedächtnis,
     /// Kontext, Screenshots und Werkzeug-Ergebnisse an einen anderen Anbieter. Zurück zu Ollama lockert nichts.
     public func newCloudModel(from old: Settings) -> ModelSelection? {
@@ -59,11 +62,11 @@ extension Settings {
     /// Anweisungen sind seit V2 Aufgabe 5 die Datei `instructions.md` und laufen über den bestätigten Stand (`ApprovedState`).
     func needsConfirmation(from old: Settings) -> Bool {
         !approvalRelaxations(from: old).isEmpty || !addedSkills(from: old).isEmpty || !enabledTools(from: old).isEmpty
-            || !newVoiceEndpoints(from: old).isEmpty || newCloudModel(from: old) != nil || newNoticeFeed(from: old) != nil
+            || enablesShell(from: old) || !newVoiceEndpoints(from: old).isEmpty || newCloudModel(from: old) != nil || newNoticeFeed(from: old) != nil
     }
 
     func hasSameApprovals(as other: Settings) -> Bool {
-        approvals == other.approvals && skills == other.skills && Set(disabledTools) == Set(other.disabledTools)
+        approvals == other.approvals && skills == other.skills && Set(disabledTools) == Set(other.disabledTools) && shell == other.shell
             && voice.stt.target == other.voice.stt.target && voice.tts.target == other.voice.tts.target && model == other.model
             && notices.ntfy.target == other.notices.ntfy.target
     }
@@ -77,6 +80,7 @@ extension Settings {
         s.approvals = .strictest(approvals, old.approvals)
         s.skills = skills.filter { old.skills.contains($0) }
         s.disabledTools = disabledTools + old.disabledTools.filter { !disabledTools.contains($0) }
+        s.shell = shell && old.shell
         let endpoints = newVoiceEndpoints(from: old).map(\.kind)
         if endpoints.contains(.stt) { s.voice.stt = old.voice.stt }
         if endpoints.contains(.tts) {
@@ -112,6 +116,7 @@ public struct PendingRelaxation: Equatable, Sendable {
         for name in addedSkills where !s.skills.contains(name) { s.skills.append(name) }
         let enabled = Set(enabledTools)
         s.disabledTools.removeAll { enabled.contains($0) }
+        if enablesShell, e.shell == strict.shell { s.shell = requested.shell }
         let endpoints = voiceEndpoints.map(\.kind)
         if endpoints.contains(.stt), e.voice.stt == strict.voice.stt { s.voice.stt = requested.voice.stt }
         if endpoints.contains(.tts), e.voice.tts == strict.voice.tts { s.voice.tts = requested.voice.tts }
@@ -133,6 +138,8 @@ public struct PendingRelaxation: Equatable, Sendable {
     public var addedSkills: [String] { requested.addedSkills(from: strict) }
     /// Eigene Tools, die die Datei wieder einschalten will.
     public var enabledTools: [String] { requested.enabledTools(from: strict) }
+    /// Die Datei will die Shell einschalten.
+    public var enablesShell: Bool { requested.enablesShell(from: strict) }
 
     private static func shown(_ name: String) -> String { ChangeText.visible(String(name.prefix(SkillCatalog.maxNameLength))) }
 
@@ -140,6 +147,7 @@ public struct PendingRelaxation: Equatable, Sendable {
     /// `hasKey`: steht für diese Art ein API-Schlüssel im Schlüsselbund (die App schaut nach)?
     public func detail(hasKey: (VoiceEndpointChange.Kind) -> Bool) -> String {
         (changes + addedSkills.map { L("Skill „%@“ einschalten", Self.shown($0)) } + enabledTools.map { L("Tool „%@“ einschalten", Self.shown($0)) }
+            + (enablesShell ? [L("Shell einschalten (Befehle in der Sandbox)")] : [])
             + voiceEndpoints.map { ApprovalTexts.voiceEndpointDetail($0, hasKey: hasKey($0.kind)) }
             + (cloudModel.map { [ApprovalTexts.cloudModelDetail($0)] } ?? [])
             + (noticeFeed.map { [ApprovalTexts.noticeFeedDetail($0)] } ?? []))
@@ -161,6 +169,7 @@ public struct PendingRelaxation: Equatable, Sendable {
             let names = tools.map { L("„%@“", Self.shown($0)) }
             parts.append(tools.count == 1 ? L("Tool %@ eingeschaltet", Self.list(names)) : L("Tools %@ eingeschaltet", Self.list(names)))
         }
+        if enablesShell { parts.append(L("Shell eingeschaltet")) }
         parts += voiceEndpoints.map(ApprovalTexts.voiceEndpointQuestion)
         if let m = cloudModel { parts.append(ApprovalTexts.cloudModelQuestion(m)) }
         if let f = noticeFeed { parts.append(ApprovalTexts.noticeFeedQuestion(f)) }
@@ -187,7 +196,7 @@ public final class ApprovalRules: Sendable {
 
     public init(_ settings: Settings = Settings()) { state = OSAllocatedUnfairLock(initialState: State(effective: settings)) }
 
-    /// Nur Modus, Prüfer-Modell, Skills, abgeschaltete Tools, Spracherkennung/Vorlesen (`voice`), das Modell und der ntfy-Feed sind
+    /// Nur Modus, Prüfer-Modell, Skills, abgeschaltete Tools, Shell, Spracherkennung/Vorlesen (`voice`), das Modell und der ntfy-Feed sind
     /// maßgeblich.
     public var effective: Settings { state.withLock { $0.effective } }
     /// Lockerung von außen, die auf Antwort wartet; höchstens eine.
@@ -236,6 +245,7 @@ public final class ApprovalRules: Sendable {
             s.approvals = relaxed.approvals
             s.skills = relaxed.skills
             s.disabledTools = relaxed.disabledTools
+            s.shell = relaxed.shell
             s.voice.stt = relaxed.voice.stt
             s.voice.tts = relaxed.voice.tts
             s.model = relaxed.model
@@ -260,6 +270,7 @@ public final class ApprovalRules: Sendable {
         s.approvals = e.approvals
         s.skills = e.skills
         s.disabledTools = e.disabledTools
+        s.shell = e.shell
         s.voice = e.voice
         s.model = e.model
         s.notices.ntfy = e.notices.ntfy

@@ -13,6 +13,10 @@ public enum LotsePaths {
     public static var logDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Lotse", isDirectory: true)
     }
+    /// Arbeitsordner für Screenshots und die Shell (`Scratchpad`, Freiheit-Design B1).
+    public static var scratchDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/dev.hauss.lotse/scratch", isDirectory: true)
+    }
 }
 
 public struct Settings: Codable, Equatable, Sendable {
@@ -39,6 +43,8 @@ public struct Settings: Codable, Equatable, Sendable {
     /// Tool muss man ohnehin erst bestätigen; ein zweiter Schalter „einschalten“ wäre dieselbe Entscheidung noch einmal.
     /// Abschalten gilt sofort, Einschalten von außen (Name hier entfernt) erst nach Bestätigung.
     public var disabledTools: [String] = []
+    /// Werkzeug `shell` (Freiheit-Design B2): Standard aus; von außen eingeschaltet erst nach Bestätigung, aus gilt sofort.
+    public var shell = false
     /// Spracherkennung und Vorlesen (V2 Aufgabe 8). Ein von außen gesetzter Endpunkt wartet auf Bestätigung (`ApprovalRules`).
     public var voice = VoiceSettings()
     /// Meldungen von herdr, `Lotse notify` und ntfy; ein von außen gesetzter ntfy-Feed wartet auf Bestätigung.
@@ -66,7 +72,7 @@ public struct Settings: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case model, ollamaURL, think, keepAlive, pushToTalkKey, language
-        case announceMs, maxSteps, trace, approvals, skills, disabledTools, voice, notices, sessions
+        case announceMs, maxSteps, trace, approvals, skills, disabledTools, shell, voice, notices, sessions
     }
 
     /// Vor V2 Aufgabe 8: `speakAnswers: true` hieß Vorlesen mit Apple. settings.json hat keine Schema-Version; das Fehlen von
@@ -97,6 +103,7 @@ public struct Settings: Codable, Equatable, Sendable {
         approvals = try c.decodeIfPresent(ApprovalSettings.self, forKey: .approvals) ?? d.approvals
         skills = try c.decodeIfPresent([String].self, forKey: .skills) ?? d.skills
         disabledTools = try c.decodeIfPresent([String].self, forKey: .disabledTools) ?? d.disabledTools
+        shell = try c.decodeIfPresent(Bool.self, forKey: .shell) ?? d.shell
         if let v = try c.decodeIfPresent(VoiceSettings.self, forKey: .voice) {
             voice = v
         } else if try legacy.decodeIfPresent(Bool.self, forKey: .speakAnswers) == true {

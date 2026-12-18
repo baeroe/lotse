@@ -10,10 +10,14 @@ public struct ToolArgument: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case string, integer, number, boolean
         case enumeration([String])
+        /// Pfad zu einer vorhandenen Datei (Freiheit-Design B3): Lotse prüft, dass es sie gibt, dass sie regulär ist und nicht
+        /// auf der Sperrliste liegt, und gibt dem Skript den absoluten Pfad; die Rückfrage zeigt Name und Größe.
+        case file
 
         public var title: String {
             switch self {
             case .string: L("Text")
+            case .file: L("Datei")
             case .integer: L("ganze Zahl")
             case .number: L("Zahl")
             case .boolean: L("ja/nein")
@@ -192,6 +196,7 @@ public struct ToolManifest: Equatable, Sendable {
         case "integer": kind = .integer
         case "number": kind = .number
         case "boolean": kind = .boolean
+        case "file": kind = .file
         case "enum":
             guard case .list(let items)? = fields["values"] else { throw Problem(L("Argument „%@“: enum braucht values: [a, b]", name)) }
             var values: [String] = []
@@ -203,7 +208,7 @@ public struct ToolManifest: Equatable, Sendable {
             guard !values.isEmpty else { throw Problem(L("Argument „%@“: values ist leer", name)) }
             kind = .enumeration(values)
         default:
-            throw Problem(L("Argument „%@“: type „%@“ unbekannt (string, integer, number, boolean, enum)", name, "\(shown(type))"))
+            throw Problem(L("Argument „%@“: type „%@“ unbekannt (string, integer, number, boolean, enum, file)", name, "\(shown(type))"))
         }
         if fields["values"] != nil, type != "enum" { throw Problem(L("Argument „%@“: values gibt es nur bei type: enum", name)) }
         let description = ChangeText.cleaned(try text("description") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -228,7 +233,7 @@ public struct ToolManifest: Equatable, Sendable {
             guard case .scalar(let raw, let quoted) = v else { throw Problem(L("Argument „%@“: default muss ein einzelner Wert sein", name)) }
             let candidate: JSONValue?
             switch kind {
-            case .string: candidate = .string(raw)
+            case .string, .file: candidate = .string(raw)
             case .integer: candidate = quoted ? nil : Int(raw).map { .number(Double($0)) }
             case .number: candidate = quoted ? nil : Double(raw).flatMap { $0.isFinite ? .number($0) : nil }
             case .boolean: candidate = quoted ? nil : bool(raw).map(JSONValue.bool)
@@ -259,6 +264,7 @@ public struct ToolManifest: Equatable, Sendable {
             var p: [String: JSONValue] = [:]
             switch a.kind {
             case .string: p["type"] = .string("string")
+            case .file: p["type"] = .string("string")
             case .integer: p["type"] = .string("integer")
             case .number: p["type"] = .string("number")
             case .boolean: p["type"] = .string("boolean")
@@ -266,7 +272,9 @@ public struct ToolManifest: Equatable, Sendable {
                 p["type"] = .string("string")
                 p["enum"] = .array(values.map(JSONValue.string))
             }
-            if !a.description.isEmpty { p["description"] = .string(a.description) }
+            if a.kind == .file {
+                p["description"] = .string((a.description.isEmpty ? "" : a.description + " ") + "Path to an existing file (absolute or ~/…).")
+            } else if !a.description.isEmpty { p["description"] = .string(a.description) }
             if let m = a.minimum { p["minimum"] = .number(m) }
             if let m = a.maximum { p["maximum"] = .number(m) }
             if let d = a.defaultValue { p["default"] = d }
@@ -299,8 +307,8 @@ extension ToolArgument {
     /// nil, wenn `value` passt; sonst das Problem (für das Modell, `ToolError`).
     func check(_ value: JSONValue) -> ToolError.Problem? {
         switch kind {
-        case .string:
-            guard let s = value.stringValue else { return .type(name, "text", got: value) }
+        case .string, .file:
+            guard let s = value.stringValue else { return .type(name, kind == .file ? "a file path" : "text", got: value) }
             return Self.textProblem(s).map { .other(name, $0) }
         case .enumeration(let values):
             guard let s = value.stringValue, values.contains(s) else { return .notAllowed(name, values, got: value) }

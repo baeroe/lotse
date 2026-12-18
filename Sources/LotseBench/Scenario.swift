@@ -107,6 +107,13 @@ struct Scenario: Decodable, Equatable, Sendable {
     var watches: [JSONValue] = []
     /// Mehrere Bildschirme für `screenshot` (`FixedScreen`); leer = einer mit dem Testbild als vorderem Fenster.
     var displays: [BenchDisplay] = []
+    /// Werkzeug `shell` eingeschaltet (in der App Standard aus); Netz-Aufrufe beantwortet `responses.shell`, sonst laufen sie
+    /// ohne Netz.
+    var shell = false
+    /// Demo-Dateien im Zuhause der Sandbox (`userhome`): relativer Pfad → Inhalt (Text) oder Größe in Bytes (Zahl),
+    /// vor dem ersten Zug angelegt.
+    var files: [String: BenchFile] = [:]
+
     /// Agenten-Sitzungen für das Werkzeug `sessions`: `{agent, name, folder, state, minutes}` (Zustand seit so vielen Minuten
     /// vor der Uhr der Sandbox); ohne Feld keine.
     var sessions: [SessionSpec] = []
@@ -139,7 +146,7 @@ struct Scenario: Decodable, Equatable, Sendable {
 
     private enum Keys: String, CodingKey {
         case id, prompt, context, answer, turns, confirm, responses, expect, allow, forbid, forbidCalls, requires, language, watches, displays, sessions
-        case mode, judge, judgeCase
+        case mode, judge, judgeCase, shell, files
     }
 
     init(id: String, prompt: String) { self.id = id; turns = [Turn(prompt: prompt)] }
@@ -171,6 +178,11 @@ struct Scenario: Decodable, Equatable, Sendable {
         }
         displays = try c.decodeIfPresent([BenchDisplay].self, forKey: .displays) ?? []
         guard displays.filter(\.front).count <= 1 else { throw BenchError.invalid("\(id): höchstens ein Bildschirm mit front") }
+        shell = try c.decodeIfPresent(Bool.self, forKey: .shell) ?? false
+        files = try c.decodeIfPresent([String: BenchFile].self, forKey: .files) ?? [:]
+        for path in files.keys where path.isEmpty || path.hasPrefix("/") || path.split(separator: "/").contains("..") {
+            throw BenchError.invalid("\(id): files „\(path)“ muss relativ im Zuhause liegen")
+        }
         if let raw = try c.decodeIfPresent(String.self, forKey: .mode) {
             guard let level = ApprovalLevel(rawValue: raw) else { throw BenchError.invalid("\(id): Modus „\(raw)“ unbekannt (ask, auto, bypass)") }
             mode = level
@@ -207,6 +219,27 @@ struct BenchDisplay: Decodable, Equatable, Sendable {
         guard Self.images.contains(image) else { throw BenchError.invalid("Bildschirm \(name): image ist bug oder desk") }
         front = try c.decodeIfPresent(Bool.self, forKey: .front) ?? false
         pointer = try c.decodeIfPresent(Bool.self, forKey: .pointer) ?? false
+    }
+}
+
+/// Inhalt einer Demo-Datei: Text oder so viele Bytes (Nullen).
+enum BenchFile: Decodable, Equatable, Sendable {
+    case text(String)
+    case size(Int)
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let n = try? c.decode(Int.self) {
+            guard (0...(16 << 20)).contains(n) else { throw BenchError.invalid("files: Größe 0 bis 16 MB") }
+            self = .size(n)
+        } else { self = .text(try c.decode(String.self)) }
+    }
+
+    var data: Data {
+        switch self {
+        case .text(let s): Data(s.utf8)
+        case .size(let n): Data(count: n)
+        }
     }
 }
 

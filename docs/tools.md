@@ -67,7 +67,7 @@ Each argument is a small map, written inline (`{type: string, required: true}`) 
 
 | Key | Meaning |
 |---|---|
-| `type` | `string`, `integer`, `number`, `boolean` or `enum` |
+| `type` | `string`, `integer`, `number`, `boolean`, `enum` or `file` |
 | `description` | Shown to the model. |
 | `required` | `true` if the model must always pass it. |
 | `default` | Used when the model leaves it out (not together with `required`). |
@@ -83,6 +83,11 @@ passes may be at most 4096 characters.
 
 Lotse rejects a call with missing, unknown or wrongly typed arguments, or values outside `minimum`/`maximum`, and tells the model why;
 your script only ever sees checked values.
+
+`file` is a path to an existing file (absolute, `~/…`, `$HOME/…` or `file://…`). Lotse checks that it exists, is a regular file
+and is not a protected place ([safety.md](safety.md#protected-places)), and passes the absolute path to your script. The
+confirmation shows the file's name and size. Use it for uploads and converters; screenshots Lotse took this session are in
+the scratchpad (`~/Library/Caches/dev.hauss.lotse/scratch/`), and the `screenshot` result names the path.
 
 ## Other languages: AppleScript, JavaScript, Python …
 
@@ -169,6 +174,33 @@ newlines, or look like a path. When your script hands a value to another program
 - Switching a tool off in the Tools tab works immediately. Switching it on by editing `settings.json` (`disabledTools`) from outside
   needs a confirmation.
 - Name clashes: if a built-in or MCP tool already has the name, the model sees yours as `tool_<name>` (marked in the Tools tab).
+
+## The built-in `shell`
+
+For quick jobs you do not want to write a tool for ("what is the biggest file in Downloads?", "how much disk space is
+left?", "fetch that page"), Lotse has a built-in `shell` tool. It is **off by default**; switch it on in Settings › Tools ›
+Built in. Switching it on by editing `settings.json` from outside waits for "Apply" in the Changes tab.
+
+`shell(command, network?, write?)` runs `/bin/zsh -f -c <command>` (no startup files) in a macOS sandbox (`sandbox-exec`),
+in the scratchpad folder, with only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR` and `LOTSE_SCRATCH` set, a 60 s time limit
+for the whole process group, and output cut to 16 KB (stdout) and 4 KB (stderr).
+
+| | Without flags | `write: true` | `network: true` |
+|---|---|---|---|
+| Read files | everywhere except protected places | same | same |
+| Scratchpad | create, change, delete | same | same |
+| Desktop, Downloads, Documents | nothing | **only new files and folders** | nothing |
+| Anywhere else | nothing | nothing | nothing |
+| Internet | no (not even DNS) | no | yes |
+
+Always blocked: opening apps or URLs (`open`), AppleScript to other apps, the keychain, Shortcuts. Deleting, overwriting or
+appending outside the scratchpad is impossible, also with `write: true` (to change a file, build a new one in the
+scratchpad and copy it out under a new name).
+
+Confirmation: a run without flags is free in every mode (the sandbox is the boundary). `write` is announced ("Ask
+everything" asks). `network` is announced in Auto until the turn has seen outside content; after that Lotse asks, without
+the checker. The question shows the whole command and, for uploads, each file with its size and the target host. The
+output reaches the model framed as outside content.
 
 ## Log
 
