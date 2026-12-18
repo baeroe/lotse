@@ -1,19 +1,15 @@
 import LotseCore
 import SwiftUI
 
-/// Einrichtungsschritt „Agenten“ beim ersten Start (Design-Nachtrag Sitzungen, Abschnitt 6): herdr läuft schon mit, je
-/// erkanntem Agenten ein Schalter, der die Hooks einrichtet bzw. Lotses eigene wieder entfernt (`NoticesViewModel.changeHooks`).
+/// Einrichtungsschritt „Agenten“ beim ersten Start (Design-Nachtrag Leitstelle): je erkanntem Agenten ein Schalter, der die Hooks einrichtet bzw. Lotses eigene wieder entfernt (`NoticesViewModel.changeHooks`).
 /// „Fertig“ schließt und führt die Pills einmal vor.
 public struct AgentsSetupView: View {
     let model: NoticesViewModel
-    /// herdr läuft (Socket da): seine Agenten erscheinen ohne Hooks.
-    let herdr: Bool
     let onDone: () -> Void
     let onLater: () -> Void
 
-    public init(model: NoticesViewModel, herdr: Bool, onDone: @escaping () -> Void, onLater: @escaping () -> Void) {
+    public init(model: NoticesViewModel, onDone: @escaping () -> Void, onLater: @escaping () -> Void) {
         self.model = model
-        self.herdr = herdr
         self.onDone = onDone
         self.onLater = onLater
     }
@@ -32,11 +28,8 @@ public struct AgentsSetupView: View {
             .padding(.top, 20)
             Form {
                 Section {
-                    LabeledContent(L("Agenten in herdr")) {
-                        Text(herdr ? L("Läuft, Sitzungen erscheinen sofort") : L("Nicht gefunden")).foregroundStyle(.secondary)
-                    }
                     if model.hookStates.isEmpty {
-                        Text(L("Kein Claude Code, Codex oder pi gefunden.")).foregroundStyle(.secondary)
+                        Text(L("Claude Code nicht gefunden.")).foregroundStyle(.secondary)
                     }
                     ForEach(model.hookStates, id: \.agent) { state in
                         Toggle(isOn: Binding(get: { state.status == .on },

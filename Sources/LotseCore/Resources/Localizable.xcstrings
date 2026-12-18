@@ -1191,40 +1191,6 @@
         }
       }
     },
-    "%@ ließ sich nicht entfernen: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ließ sich nicht entfernen: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ could not be removed: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo eliminar %@: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de supprimer %@ : %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossibile rimuovere %@: %@"
-          }
-        }
-      }
-    },
     "%@ ließ sich nicht schreiben: %@": {
       "localizations": {
         "de": {
@@ -4285,40 +4251,6 @@
         }
       }
     },
-    "Agenten in herdr": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agenten in herdr"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agents in herdr"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentes en herdr"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agents dans herdr"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agenti in herdr"
-          }
-        }
-      }
-    },
     "Aktion behauptet, aber nicht ausgeführt.": {
       "localizations": {
         "de": {
@@ -4927,40 +4859,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come origine del pacchetto sono supportati solo https://, file://, github:user/repo e percorsi locali."
-          }
-        }
-      }
-    },
-    "Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A foreign file %@ is in the way; Lotse does not change it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En su lugar hay un archivo ajeno %@; Lotse no lo modifica."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un fichier étranger %@ occupe la place ; Lotse ne le modifie pas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al suo posto c’è un file estraneo %@; Lotse non lo modifica."
           }
         }
       }
@@ -7957,6 +7855,40 @@
         }
       }
     },
+    "Claude Code nicht gefunden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code nicht gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code not found."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró Claude Code."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code introuvable."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code non trovato."
+          }
+        }
+      }
+    },
     "Cloud · %@": {
       "localizations": {
         "de": {
@@ -8089,40 +8021,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modello cloud: %@ · %@"
-          }
-        }
-      }
-    },
-    "Codex fragt einmal unter /hooks, ob es neuen Hooks vertrauen soll.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex fragt einmal unter /hooks, ob es neuen Hooks vertrauen soll."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex asks once in /hooks whether to trust new hooks."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex pregunta una vez en /hooks si debe confiar en los hooks nuevos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex demande une fois dans /hooks s’il doit faire confiance aux nouveaux hooks."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex chiede una volta in /hooks se fidarsi dei nuovi hook."
           }
         }
       }
@@ -12479,40 +12377,6 @@
         }
       }
     },
-    "In ~/.codex/config.toml sind Hooks abgeschaltet (hooks = false unter [features]).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In ~/.codex/config.toml sind Hooks abgeschaltet (hooks = false unter [features])."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hooks are turned off in ~/.codex/config.toml (hooks = false under [features])."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los hooks están desactivados en ~/.codex/config.toml (hooks = false en [features])."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les hooks sont désactivés dans ~/.codex/config.toml (hooks = false sous [features])."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gli hook sono disattivati in ~/.codex/config.toml (hooks = false sotto [features])."
-          }
-        }
-      }
-    },
     "Installiere %@ …": {
       "localizations": {
         "de": {
@@ -12883,40 +12747,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessuna chiave API per %@. Aggiungila nelle Impostazioni, in «Generali»."
-          }
-        }
-      }
-    },
-    "Kein Claude Code, Codex oder pi gefunden.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Claude Code, Codex oder pi gefunden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Claude Code, Codex or pi found."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se encontró Claude Code, Codex ni pi."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun Claude Code, Codex ou pi trouvé."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun Claude Code, Codex o pi trovato."
           }
         }
       }
@@ -13737,40 +13567,6 @@
         }
       }
     },
-    "Laufende Agenten erkennen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laufende Agenten erkennen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detect running agents"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detectar agentes en ejecución"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Détecter les agents en cours"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rileva gli agenti in esecuzione"
-          }
-        }
-      }
-    },
     "Laut packs.lock.json aus einem Paket, aber der Inhalt passt nicht dazu: Herkunft unbekannt.": {
       "localizations": {
         "de": {
@@ -14549,40 +14345,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esegue in silenzio (dopo contenuti esterni Lotse chiede comunque)"
-          }
-        }
-      }
-    },
-    "Läuft, Sitzungen erscheinen sofort": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Läuft, Sitzungen erscheinen sofort"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running, sessions appear right away"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En ejecución, las sesiones aparecen enseguida"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En cours, les sessions apparaissent tout de suite"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In esecuzione, le sessioni appaiono subito"
           }
         }
       }

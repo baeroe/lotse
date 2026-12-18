@@ -12,9 +12,9 @@ import Testing
 
     func book(_ clock: Clock) -> SessionBook { SessionBook(now: { clock.now }) }
 
-    func report(_ state: SessionReport.State, id: String = "s1", agent: String = "claude", pid: Int32? = nil, pane: String? = nil,
+    func report(_ state: SessionReport.State, id: String = "s1", agent: String = "claude", pid: Int32? = nil,
                 cwd: String? = "/Users/x/shop") -> SessionReport {
-        SessionReport(agent: agent, state: state, id: id, folder: cwd, pid: pid, pane: pane)
+        SessionReport(agent: agent, state: state, id: id, folder: cwd, pid: pid)
     }
 
     @Test func hookEventsBecomeNoticesOnlyOnChange() throws {
@@ -38,67 +38,17 @@ import Testing
         #expect(b.sessions.isEmpty)
     }
 
-    @Test func herdrListIsSilentEventsAreNot() throws {
-        let clock = Clock(), b = book(clock)
-        b.herdrSnapshot([HerdrAgent(paneID: "w1:p1", agent: "claude", name: "lotse", status: "blocked", folder: "/x/lotse")])
-        #expect(b.sessions.map(\.state) == [.waiting])
-        clock.advance(1)
-        #expect(b.herdrStatus(pane: "w1:p1", agent: "claude", status: "working")?.notice(.init()) == nil)
-        clock.advance(1)
-        #expect(b.herdrStatus(pane: "w1:p1", agent: "claude", status: "done")?.notice(.init())?.text == "ist fertig")
-        // Neues Pane erst aus dem Ereignis: Liste ohne Zustand, das Ereignis bleibt ein Wechsel.
-        b.herdrSnapshot([HerdrAgent(paneID: "w1:p1", agent: "claude", name: "lotse", status: "done"),
-                         HerdrAgent(paneID: "w1:p2", agent: "codex", name: "shop", status: "blocked")], statesForNew: false)
-        clock.advance(1)
-        let change = try #require(b.herdrStatus(pane: "w1:p2", agent: "codex", status: "blocked"))
-        #expect(change.previous == .unknown)
-        #expect(change.notice(.init()) == Notice.Draft(source: "codex", title: "shop", text: "wartet auf dich", priority: 4))
-        // Pane weg → Sitzung weg.
-        b.herdrSnapshot([])
-        #expect(b.sessions.isEmpty)
-    }
-
-    @Test func hookInHerdrPaneMergesAndNotifiesOnce() throws {
-        let clock = Clock(), b = book(clock)
-        b.herdrSnapshot([HerdrAgent(paneID: "w1:p1", agent: "claude", name: "lotse Meldungen", status: "working", folder: "/x/lotse")])
-        clock.advance(1)
-        let first = try #require(b.herdrStatus(pane: "w1:p1", agent: "claude", status: "blocked"))
-        #expect(first.notice(.init()) != nil)
-        clock.advance(1)
-        let second = try #require(b.report(report(.waiting, pid: 4242, pane: "w1:p1", cwd: "/x/lotse")))
-        #expect(second.session.id == "herdr:w1:p1")
-        #expect(second.notice(.init()) == nil)  // herdr meldete das Warten schon
-        let s = try #require(b.sessions.first)
-        #expect(b.sessions.count == 1)
-        #expect(s.name == "lotse Meldungen" && s.pid == 4242 && s.pane == "w1:p1" && s.sources == [.herdr, .hook])
-    }
-
-    @Test func processesMergeWithHooksAndHerdr() {
-        let clock = Clock(), b = book(clock)
-        b.herdrSnapshot([HerdrAgent(paneID: "w1:p1", agent: "claude", name: "lotse", status: "idle", folder: "/x/lotse")])
-        _ = b.report(report(.working, id: "abc", pid: 100, cwd: "/x/shop"))
-        b.processSnapshot([AgentProcess(pid: 100, ppid: 1, agent: "claude", folder: "/x/shop"),
-                           AgentProcess(pid: 200, ppid: 1, agent: "claude", folder: "/x/lotse"),
-                           AgentProcess(pid: 300, ppid: 1, agent: "codex", folder: "/x/other")], alive: { _ in true })
-        let sessions = b.sessions
-        #expect(sessions.count == 3)
-        #expect(sessions.map(\.state) == [.working, .idle, .unknown])
-        #expect(sessions[0].id == "hook:abc" && sessions[0].sources == [.hook, .process])
-        #expect(sessions[1].id == "herdr:w1:p1" && sessions[1].pid == 200)
-        #expect(sessions[2].id == "process:300" && sessions[2].name == "other" && sessions[2].agent == "codex")
-    }
-
     @Test func endedProcessesAndOldHooksDisappear() {
         let clock = Clock(), b = book(clock)
         _ = b.report(report(.working, id: "a", pid: 100))
         _ = b.report(report(.working, id: "b"))
-        b.processSnapshot([], alive: { $0 != 100 })
-        #expect(b.sessions.map(\.id) == ["hook:b"])
+        b.prune(alive: { $0 != 100 })
+        #expect(b.sessions.map(\.id) == ["b"])
         clock.advance(SessionBook.maxAge - 1)
-        b.processSnapshot([], alive: { _ in true })
+        b.prune(alive: { _ in true })
         #expect(b.sessions.count == 1)
         clock.advance(2)
-        b.processSnapshot([], alive: { _ in true })
+        b.prune(alive: { _ in true })
         #expect(b.sessions.isEmpty)
     }
 
@@ -111,9 +61,9 @@ import Testing
         _ = b.report(report(.waiting, id: "x"))
         clock.advance(1)
         _ = b.report(report(.working, id: "w2"))
-        #expect(b.sessions.map(\.id) == ["hook:x", "hook:w2", "hook:w1", "hook:d"])
+        #expect(b.sessions.map(\.id) == ["x", "w2", "w1", "d"])
         let pills = SessionPills.visible(b.sessions, limit: 2)
-        #expect(pills.shown.map(\.id) == ["hook:x", "hook:w2"] && pills.more == 2)
+        #expect(pills.shown.map(\.id) == ["x", "w2"] && pills.more == 2)
     }
 
     /// Pills nur eingeschaltet, mit Sitzungen, beim Zuhören ohne offene Rückfrage oder in Ruhe angetippt; nie beim Erkennen
@@ -149,11 +99,5 @@ import Testing
         #expect(AgentSession.displayFolder("/Users/x/dev", home: "/Users/x") == "~/dev")
         #expect(AgentSession.displayFolder("/Users/xy", home: "/Users/x") == "/Users/xy")
         #expect(AgentSession.displayFolder("/Users/x", home: "/Users/x") == "~")
-    }
-
-    @Test func herdrStates() {
-        #expect(AgentSession.State(herdr: "blocked") == .waiting)
-        #expect(AgentSession.State(herdr: "idle") == .idle)
-        #expect(AgentSession.State(herdr: "seltsam") == .unknown)
     }
 }

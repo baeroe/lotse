@@ -19,7 +19,7 @@ public struct SessionTools: ToolProvider {
         [
             ToolSpec(
                 name: Self.name,
-                description: "Lists the coding agent sessions on this Mac (Claude Code, Codex, pi and others in herdr) with their state "
+                description: "Lists the Claude Code sessions on this Mac with their state "
                     + "(waiting for you, working, finished, ready, unknown), since when, and folder. Waiting ones first. "
                     + "Use it when the user asks what their agents are doing or which one needs them.",
                 parameters: .object(["type": .string("object"), "properties": .object([:])]),

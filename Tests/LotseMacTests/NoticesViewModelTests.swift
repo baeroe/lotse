@@ -26,13 +26,13 @@ import Testing
         defer { try? FileManager.default.removeItem(at: dir) }
         await m.reload()
         #expect(m.soundChoices == ["Glass", "Hero"])
-        await m.update { $0.herdr.done = false }
+        await m.update { $0.agents.done = false }
         await m.setSound("Hero", urgent: false)
         await m.setSound("../x", urgent: true)
-        #expect(!m.notices.herdr.done && m.notices.sound == "Hero" && m.notices.urgentSound == "")
+        #expect(!m.notices.agents.done && m.notices.sound == "Hero" && m.notices.urgentSound == "")
         #expect(played == ["Hero"])
         let saved = try Settings.decode(Data(contentsOf: dir.appendingPathComponent("settings.json")))
-        #expect(saved.notices.sound == "Hero" && !saved.notices.herdr.done)
+        #expect(saved.notices.sound == "Hero" && !saved.notices.agents.done)
     }
 
     @Test func ntfyServerAndTopicAreChecked() async {
@@ -69,12 +69,10 @@ import Testing
         #expect(m.hookStates.map(\.agent) == [.claude] && m.hookStates.first?.status == .off && m.knownSessions == 2)
         m.changeHooks(.claude, install: true)
         #expect(m.hookStates.first?.status == .on && m.hookMessage == "Claude Code: Hooks eingerichtet." && m.hookError == nil)
-        m.changeHooks(.codex, install: true)
-        #expect(m.hookError?.hasPrefix("Codex: ") == true)
         m.changeHooks(.claude, install: false)
         #expect(m.hookStates.first?.status == .off)
         await m.updateSessions { $0.pills = false }
         let saved = try Settings.decode(Data(contentsOf: dir.appendingPathComponent("settings.json")))
-        #expect(!saved.sessions.pills && saved.sessions.processes)
+        #expect(!saved.sessions.pills && saved.sessions.hooks)
     }
 }

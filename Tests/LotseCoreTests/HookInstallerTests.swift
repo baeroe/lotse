@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LotseCore
 
-/// Nur in Temp-Ordnern: das echte `~/.claude`, `~/.codex` und `~/.pi` fasst kein Test an.
+/// Nur in Temp-Ordnern: das echte `~/.claude` fasst kein Test an.
 @Suite struct HookInstallerTests {
     struct Fixture {
         let root: URL
@@ -11,7 +11,7 @@ import Testing
         var backups: [String] { (try? FileManager.default.contentsOfDirectory(atPath: installer.backups.path))?.sorted() ?? [] }
     }
 
-    func fixture(_ dirs: [String] = [".claude", ".codex", ".pi/agent"], lotse: String = "/Applications/Lotse's.app/Contents/MacOS/Lotse") throws -> Fixture {
+    func fixture(_ dirs: [String] = [".claude"], lotse: String = "/Applications/Lotse's.app/Contents/MacOS/Lotse") throws -> Fixture {
         let root = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true).appendingPathComponent("hooks-" + UUID().uuidString.prefix(8))
         let home = root.appendingPathComponent("home", isDirectory: true)
         for d in dirs { try FileManager.default.createDirectory(at: home.appendingPathComponent(d), withIntermediateDirectories: true) }
@@ -100,46 +100,17 @@ import Testing
         let f = try fixture(); defer { try? FileManager.default.removeItem(at: f.root) }
         // Ohne settings.json: neu angelegt, nichts zu sichern.
         #expect(try f.installer.install(.claude) == .changed(backup: nil))
+        _ = try f.installer.uninstall(.claude)
+        try FileManager.default.removeItem(at: f.installer.file(.claude))
         // Verknüpfung (Dotfiles): bleibt Verknüpfung, das Ziel ändert sich.
-        let dotfiles = f.root.appendingPathComponent("dotfiles-hooks.json")
+        let dotfiles = f.root.appendingPathComponent("dotfiles-settings.json")
         try Data("{}".utf8).write(to: dotfiles)
-        try FileManager.default.createSymbolicLink(at: f.installer.file(.codex), withDestinationURL: dotfiles)
-        _ = try f.installer.install(.codex)
-        let attrs = try FileManager.default.attributesOfItem(atPath: f.installer.file(.codex).path)
+        try FileManager.default.createSymbolicLink(at: f.installer.file(.claude), withDestinationURL: dotfiles)
+        _ = try f.installer.install(.claude)
+        let attrs = try FileManager.default.attributesOfItem(atPath: f.installer.file(.claude).path)
         #expect(attrs[.type] as? FileAttributeType == .typeSymbolicLink)
-        #expect(try String(contentsOf: dotfiles, encoding: .utf8).contains("PermissionRequest"))
-        #expect(f.installer.state(.codex).status == .on)
-    }
-
-    @Test func codexNotes() throws {
-        let f = try fixture(); defer { try? FileManager.default.removeItem(at: f.root) }
-        #expect(f.installer.state(.codex).notes.count == 1)  // Vertrauen in /hooks
-        try Data("model = \"x\"\n[features]\nhooks = false # aus\n".utf8).write(to: f.home.appendingPathComponent(".codex/config.toml"))
-        #expect(f.installer.state(.codex).notes.count == 2)
-        #expect(HookInstaller.codexHooksDisabled("[features]\ncodex_hooks = false"))
-        #expect(HookInstaller.codexHooksDisabled("features.hooks = false"))
-        #expect(!HookInstaller.codexHooksDisabled("[other]\nhooks = false\n[features]\nhooks = true"))
-    }
-
-    @Test func piExtensionIsOwnFileOnly() throws {
-        let f = try fixture(); defer { try? FileManager.default.removeItem(at: f.root) }
-        #expect(f.installer.state(.pi).status == .off)
-        #expect(try f.installer.install(.pi) == .changed(backup: nil))
-        let text = try String(contentsOf: f.installer.file(.pi), encoding: .utf8)
-        #expect(text.hasPrefix("// lotse-session-hook"))
-        #expect(text.contains(#"const LOTSE = "/Applications/Lotse's.app/Contents/MacOS/Lotse";"#))
-        #expect(text.contains("execFile(LOTSE, args"))
-        #expect(f.installer.state(.pi).status == .on)
-        #expect(try f.installer.install(.pi) == .unchanged)
-        guard case .changed(let backup?) = try f.installer.uninstall(.pi) else { Issue.record("keine Sicherung"); return }
-        #expect(FileManager.default.fileExists(atPath: backup.path))
-        #expect(!FileManager.default.fileExists(atPath: f.installer.file(.pi).path))
-        // Fremde Datei am selben Platz: nie angefasst.
-        try Data("// meins\n".utf8).write(to: f.installer.file(.pi))
-        guard case .broken = f.installer.state(.pi).status else { Issue.record("nicht broken"); return }
-        #expect(throws: HomeEditor.Failure.self) { try f.installer.install(.pi) }
-        #expect(throws: HomeEditor.Failure.self) { try f.installer.uninstall(.pi) }
-        #expect(try String(contentsOf: f.installer.file(.pi), encoding: .utf8) == "// meins\n")
+        #expect(try String(contentsOf: dotfiles, encoding: .utf8).contains("lotse-session-hook"))
+        #expect(f.installer.state(.claude).status == .on)
     }
 
     @Test func commandLine() throws {
@@ -158,9 +129,12 @@ import Testing
         let f = try fixture([".claude"]); defer { try? FileManager.default.removeItem(at: f.root) }
         let bin = f.root.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: bin.appendingPathComponent("pi").path, contents: Data("#!/bin/sh\n".utf8), attributes: [.posixPermissions: 0o755])
-        #expect(AgentDetection.installed(home: f.home, path: "/nirgends:\(bin.path)") == [.claude, .pi])
+        FileManager.default.createFile(atPath: bin.appendingPathComponent("claude").path, contents: Data("#!/bin/sh\n".utf8), attributes: [.posixPermissions: 0o755])
         #expect(AgentDetection.installed(home: f.home, path: "") == [.claude])
+        let bare = f.root.appendingPathComponent("leer", isDirectory: true)
+        try FileManager.default.createDirectory(at: bare, withIntermediateDirectories: true)
+        #expect(AgentDetection.installed(home: bare, path: "/nirgends:\(bin.path)") == [.claude])
+        #expect(AgentDetection.installed(home: bare, path: "/nirgends").isEmpty)
     }
 
     /// `HOME` gilt (vorher las `Lotse hooks status` immer das echte Home); relativ oder leer: das Home des Kontos.

@@ -147,18 +147,17 @@ enum Modes {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let all: [(String, String, AgentSession.State)] = [
             ("claude", demo("Checkout reparieren", "checkout fix"), .waiting),
-            ("codex", demo("Rechnungsexport", "invoice export"), .working),
-            ("pi", "portfolio", .done),
+            ("claude", demo("Rechnungsexport", "invoice export"), .working),
+            ("claude", "portfolio", .done),
             ("claude", "shop api", .working),
-            ("codex", demo("Abrechnungstests", "billing tests"), .waiting),
+            ("claude", demo("Abrechnungstests", "billing tests"), .waiting),
             ("claude", demo("Ticket-Sync für SHOP und BILL", "ticket sync for SHOP and BILL"), .working),
-            ("pi", "release notes", .done),
+            ("claude", "release notes", .done),
             ("claude", "docs", .idle),
         ]
         let picked = count == 1 ? [all[0]] : Array(all.prefix(count))
         return picked.enumerated().map { i, s in
-            AgentSession(id: "demo:\(i)", agent: s.0, name: s.1, folder: nil, state: s.2, changed: now.addingTimeInterval(Double(-i * 60)),
-                         sources: [.hook])
+            AgentSession(id: "demo:\(i)", agent: s.0, name: s.1, folder: nil, state: s.2, changed: now.addingTimeInterval(Double(-i * 60)))
         }.sorted { $0.state < $1.state }
     }
 
@@ -195,7 +194,7 @@ enum Modes {
             Sample(name: "watch", mode: .watch(id: "w1", title: demo("Mail von Ada", "Mail from Ada"),
                                                text: demo("Ada hat geantwortet: Die Rechnung für BILL ist freigegeben.",
                                                           "Ada replied: the BILL invoice is approved."))),
-            // Meldung von außen (herdr: ein Agent wartet), dringend, mit „Öffnen“.
+            // Meldung von außen (ein Agent wartet), dringend, mit „Öffnen“.
             Sample(name: "notice", mode: .notice(id: "n1", title: L("Dringend · %@", "claude · shop"), text: demo("wartet auf dich", "is waiting for you"),
                                                  link: true, urgent: true)),
             // Sprechtaste gehalten: unter dem Gesicht je Agenten-Sitzung eine Pill (1, 3, 8 = sechs und „+2“).
@@ -319,12 +318,11 @@ enum Modes {
         await voiceModel.reload() // eigene Wörter schon im ersten Bild
         // Meldungen: ntfy mit Demo-Server, Töne fest (nicht die des Rechners).
         await model.update { $0.notices.ntfy = NoticeSettings.Ntfy(enabled: true, server: "https://ntfy.example.com", topic: "lotse") }
-        // Beispiel-Hooks statt des echten Homes: Claude Code eingerichtet, pi ohne Hooks.
+        // Beispiel-Hooks statt des echten Homes: Claude Code eingerichtet.
         let demoHome = URL(fileURLWithPath: "/Users/sam")
         let noticesModel = NoticesViewModel(settings: model, secrets: SampleSecrets(), sounds: { ["Glass", "Hero", "Ping", "Pop"] }, play: { _ in },
                                             hookStates: [
                                                 HookInstaller.State(agent: .claude, status: .on, file: demoHome.appendingPathComponent(".claude/settings.json"), notes: []),
-                                                HookInstaller.State(agent: .pi, status: .off, file: demoHome.appendingPathComponent(".pi/agent/extensions/lotse-session.ts"), notes: []),
                                             ], sessionCount: { 3 })
         await noticesModel.reload()
         let settings = SettingsWindowController(general: model, memory: memoryModel, protocolModel: protocolModel, mcp: mcpModel,
@@ -340,7 +338,7 @@ enum Modes {
         }
         // Einrichtungsschritt „Agenten“ beim ersten Start (Beispiel-Hooks wie im Reiter).
         for dark in [false, true] {
-            try shot(AgentsSetupView(model: noticesModel, herdr: true, onDone: {}, onLater: {}),
+            try shot(AgentsSetupView(model: noticesModel, onDone: {}, onLater: {}),
                      name: "onboarding-agents-\(dark ? "dark" : "light").png", size: AgentsSetupView.size, dark: dark, into: folder)
         }
         // README: Reiter Tools so hoch, dass alle Beispiel-Tools ganz zu sehen sind.

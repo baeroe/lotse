@@ -1,8 +1,7 @@
 import Foundation
 
-/// Eine laufende Sitzung eines Coding-Agenten (Design-Nachtrag Sitzungen): aus herdr, aus einem Hook (`Lotse session`) oder als
-/// erkannter Prozess, im `SessionBook` zu einer Sitzung zusammengeführt. Name und Ordner kommen von außen (Fremdinhalt): eine
-/// Zeile, Unsichtbares entfernt, gekürzt.
+/// Eine laufende Sitzung eines Coding-Agenten (Design-Nachtrag Leitstelle), im `SessionBook` aus den Quellen zusammengeführt.
+/// Name und Ordner kommen von außen (Fremdinhalt): eine Zeile, Unsichtbares entfernt, gekürzt.
 public struct AgentSession: Equatable, Sendable, Identifiable {
     public static let maxName = 60, maxFolder = 300
 
@@ -13,17 +12,12 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
         case working
         /// Fertig, noch nicht angesehen.
         case done
-        /// Bereit (herdr: angesehen; Hook: Sitzung gestartet).
+        /// Bereit (Sitzung gestartet, wartet auf einen Prompt).
         case idle
         /// Nur als Prozess bekannt.
         case unknown
 
         public static func < (a: State, b: State) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
-
-        /// herdr-Status (`idle`, `working`, `blocked`, `done`, `unknown`).
-        public init(herdr status: String) {
-            self = status == "blocked" ? .waiting : State(rawValue: status) ?? .unknown
-        }
 
         /// Englisch fürs Modell.
         public var modelText: String {
@@ -37,11 +31,6 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
         }
     }
 
-    public enum Source: String, Comparable, Sendable {
-        case herdr, hook, process
-        public static func < (a: Source, b: Source) -> Bool { a.rawValue < b.rawValue }
-    }
-
     public var id: String
     public var agent: String
     public var name: String
@@ -51,16 +40,13 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
     public var changed: Date
     /// Letztes Lebenszeichen.
     public var seen: Date
-    public var sources: Set<Source>
-    /// Sprungziel in herdr.
-    public var pane: String?
     /// Prozess des Agenten (Sprung zur Terminal-App, Aufräumen, wenn er endet).
     public var pid: Int32?
 
     public init(id: String, agent: String, name: String, folder: String? = nil, state: State, changed: Date, seen: Date? = nil,
-                sources: Set<Source>, pane: String? = nil, pid: Int32? = nil) {
+                pid: Int32? = nil) {
         self.id = id; self.agent = agent; self.name = name; self.folder = folder; self.state = state; self.changed = changed
-        self.seen = seen ?? changed; self.sources = sources; self.pane = pane; self.pid = pid
+        self.seen = seen ?? changed; self.pid = pid
     }
 
     /// Name aus fremder Quelle: eine Zeile, gekürzt.
@@ -89,7 +75,7 @@ public struct SessionChange: Equatable, Sendable {
 
     public init(session: AgentSession, previous: AgentSession.State?) { self.session = session; self.previous = previous }
 
-    /// Schalter „Wartet auf dich“ / „Ist fertig“ (`notices.herdr.blocked`/`done`, gelten für alle Quellen).
+    /// Schalter „Wartet auf dich“ / „Ist fertig“ (`notices.agents.waiting`/`done`).
     public struct Options: Equatable, Sendable {
         public var waiting = true
         public var done = true
@@ -114,7 +100,7 @@ public struct SessionChange: Equatable, Sendable {
 public struct SessionReport: Equatable, Sendable {
     public enum State: String, CaseIterable, Sendable { case working, waiting, done, idle, ended }
 
-    public static let maxID = 128, maxRawName = 200, maxRawFolder = 1000, maxPane = 64
+    public static let maxID = 128, maxRawName = 200, maxRawFolder = 1000
 
     public var agent: String
     public var state: State
@@ -122,19 +108,15 @@ public struct SessionReport: Equatable, Sendable {
     public var name: String?
     public var folder: String?
     public var pid: Int32?
-    public var pane: String?
 
-    public init(agent: String, state: State, id: String, name: String? = nil, folder: String? = nil, pid: Int32? = nil, pane: String? = nil) {
-        self.agent = agent; self.state = state; self.id = id; self.name = name; self.folder = folder; self.pid = pid; self.pane = pane
+    public init(agent: String, state: State, id: String, name: String? = nil, folder: String? = nil, pid: Int32? = nil) {
+        self.agent = agent; self.state = state; self.id = id; self.name = name; self.folder = folder; self.pid = pid
     }
 
     /// Kennung: 1–128 Zeichen aus `[A-Za-z0-9._:-]`.
     public static func validID(_ s: String) -> Bool {
         !s.isEmpty && s.count <= maxID && s.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "._:-".unicodeScalars.contains($0)) }
     }
-
-    /// herdr-Pane: wie eine Kennung, höchstens 64 Zeichen.
-    public static func validPane(_ s: String) -> Bool { s.count <= maxPane && validID(s) }
 
     /// Agent: wie eine Meldungsquelle, aber ohne Ersatz (`Notice.source` machte aus Unsinn „notify“).
     public static func validAgent(_ s: String) -> Bool {
@@ -147,7 +129,7 @@ public struct SessionReport: Equatable, Sendable {
     static func parse(_ value: JSONValue) -> Result<SessionReport, NoticeSocketServer.Problem> {
         typealias P = NoticeSocketServer.Problem
         guard case .object(let o) = value else { return .failure(P(text: "session must be an object")) }
-        let known: Set<String> = ["agent", "state", "id", "name", "cwd", "pid", "pane"]
+        let known: Set<String> = ["agent", "state", "id", "name", "cwd", "pid"]
         if let k = o.keys.sorted().first(where: { !known.contains($0) }) { return .failure(P(text: "unknown field \(Notice.source(k))")) }
         func string(_ k: String, max: Int) -> Result<String?, P> {
             switch o[k] {
@@ -172,10 +154,8 @@ public struct SessionReport: Equatable, Sendable {
             }
             let id = try string("id", max: maxID).get() ?? pid.map { "pid-\($0)" }
             guard let id, validID(id) else { return .failure(P(text: "id must be 1 to 128 of A-Z a-z 0-9 . _ : - (or give pid)")) }
-            let pane = try string("pane", max: maxPane).get()
-            if let pane, !validPane(pane) { return .failure(P(text: "pane is invalid")) }
             return .success(SessionReport(agent: agent, state: state, id: id, name: try string("name", max: maxRawName).get(),
-                                          folder: try string("cwd", max: maxRawFolder).get(), pid: pid, pane: pane))
+                                          folder: try string("cwd", max: maxRawFolder).get(), pid: pid))
         } catch let p as P {
             return .failure(p)
         } catch {
@@ -189,7 +169,6 @@ public struct SessionReport: Equatable, Sendable {
         if let name { o["name"] = .string(name) }
         if let folder { o["cwd"] = .string(folder) }
         if let pid { o["pid"] = .number(Double(pid)) }
-        if let pane { o["pane"] = .string(pane) }
         return ((try? JSONValue.object(["session": .object(o)]).encoded()) ?? Data()) + Data([10])
     }
 }

@@ -34,8 +34,8 @@ import Testing
         let n = try #require(Notice.make(Notice.Draft(source: "claude", title: "PR \"42\"", text: "fertig"), id: "n1", now: now))
         #expect(n.historyText == "[Meldung claude] PR \\\"42\\\": fertig")
         #expect(n.header == "claude · PR \"42\"")
-        let urgent = try #require(Notice.make(Notice.Draft(source: "herdr", title: "", text: "wartet", priority: 4), id: "n2", now: now))
-        #expect(urgent.header == "Dringend · herdr")
+        let urgent = try #require(Notice.make(Notice.Draft(source: "claude", title: "", text: "wartet", priority: 4), id: "n2", now: now))
+        #expect(urgent.header == "Dringend · claude")
     }
 }
 

@@ -10,30 +10,26 @@ import Testing
         func add(_ r: SessionReport) { lock.withLock { items.append(r) } }
     }
 
-    func run(_ args: [String], stdin: String = "", env: [String: String] = [:],
+    func run(_ args: [String], stdin: String = "",
              result: NoticeSocketClient.Result = .delivered) -> (NotifyCommand.Output, [SessionReport]) {
         let sent = Sent()
-        let out = SessionCommand.run(args, stdin: { Data(stdin.utf8) }, environment: env) { sent.add($0); return result }
+        let out = SessionCommand.run(args, stdin: { Data(stdin.utf8) }) { sent.add($0); return result }
         return (out, sent.reports)
     }
 
     @Test func readsTheHookInput() {
         let input = #"{"session_id":"abc-123","cwd":"/Users/x/shop","hook_event_name":"Stop","transcript_path":"/t"}"#
-        let (out, sent) = run(["--agent", "claude", "--state", "done", "--pid", "4242", "--hook-input"], stdin: input,
-                              env: ["HERDR_ENV": "1", "HERDR_PANE_ID": "w1:p3"])
+        let (out, sent) = run(["--agent", "claude", "--state", "done", "--pid", "4242", "--hook-input"], stdin: input)
         #expect(out == NotifyCommand.Output())
-        #expect(sent == [SessionReport(agent: "claude", state: .done, id: "abc-123", folder: "/Users/x/shop", pid: 4242, pane: "w1:p3")])
+        #expect(sent == [SessionReport(agent: "claude", state: .done, id: "abc-123", folder: "/Users/x/shop", pid: 4242)])
     }
 
     @Test func idFromPidAndExplicitValuesWin() {
-        let (_, a) = run(["--agent", "pi", "--state", "working", "--pid", "77"])
-        #expect(a.first?.id == "pid-77" && a.first?.pane == nil)
-        let (_, b) = run(["--agent", "codex", "--state", "idle", "--id", "mine", "--cwd", "/a", "--hook-input"],
+        let (_, a) = run(["--agent", "claude", "--state", "working", "--pid", "77"])
+        #expect(a.first?.id == "pid-77")
+        let (_, b) = run(["--agent", "claude", "--state", "idle", "--id", "mine", "--cwd", "/a", "--hook-input"],
                          stdin: #"{"session_id":"other","cwd":"/b"}"#)
         #expect(b.first?.id == "mine" && b.first?.folder == "/a")
-        // Ohne HERDR_ENV=1 kein Pane.
-        let (_, c) = run(["--agent", "pi", "--state", "working", "--pid", "77"], env: ["HERDR_PANE_ID": "w1:p1"])
-        #expect(c.first?.pane == nil)
     }
 
     @Test func rejectsBadInput() {
@@ -57,7 +53,7 @@ import Testing
     }
 
     @Test func socketParsesSessionLines() {
-        let r = SessionReport(agent: "claude", state: .waiting, id: "abc", name: "lotse", folder: "/x", pid: 12, pane: "w1:p1")
+        let r = SessionReport(agent: "claude", state: .waiting, id: "abc", name: "lotse", folder: "/x", pid: 12)
         #expect(NoticeSocketServer.message(r.line.dropLast()) == .success(.session(r)))
         func problem(_ s: String) -> String? {
             if case .failure(let p) = NoticeSocketServer.message(Data(s.utf8)) { return p.text }
@@ -67,8 +63,8 @@ import Testing
         #expect(problem(#"{"session":{"agent":"claude","state":"done","id":"x"},"title":"t"}"#) == "session must be the only field")
         #expect(problem(#"{"session":{"agent":"claude","state":"done"}}"#) != nil)
         #expect(problem(#"{"session":{"agent":"claude","state":"done","pid":3.5}}"#) == "pid must be a process id")
-        #expect(NoticeSocketServer.message(Data(#"{"session":{"agent":"pi","state":"ended","pid":9}}"#.utf8))
-                == .success(.session(SessionReport(agent: "pi", state: .ended, id: "pid-9", pid: 9))))
+        #expect(NoticeSocketServer.message(Data(#"{"session":{"agent":"claude","state":"ended","pid":9}}"#.utf8))
+                == .success(.session(SessionReport(agent: "claude", state: .ended, id: "pid-9", pid: 9))))
     }
 }
 
@@ -83,7 +79,7 @@ extension NoticeSocketTests {
         let server = NoticeSocketServer(path: path, onNotice: nil, onSession: { sent.add($0) })
         try server.start()
         defer { server.stop() }
-        let r = SessionReport(agent: "codex", state: .working, id: "t1", folder: "/x")
+        let r = SessionReport(agent: "claude", state: .working, id: "t1", folder: "/x")
         #expect(NoticeSocketClient.send(r, to: path) == .delivered)
         #expect(sent.reports == [r])
         // Meldungen sind hier abgeschaltet.

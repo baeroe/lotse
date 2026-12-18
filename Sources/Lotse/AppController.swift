@@ -168,7 +168,7 @@ final class AppController: NSObject {
         case watch(WatchNotice)
         case notice(Notice)
     }
-    /// Meldungen von außen (herdr, `Lotse notify`, ntfy): Quellen nach `Settings.notices`, Liste fürs Menü.
+    /// Meldungen von außen (Agenten, `Lotse notify`, ntfy): Quellen nach `Settings.notices`, Liste fürs Menü.
     private lazy var notices: NoticeHub = {
         let hub = NoticeHub(home: approved.home)
         hub.onShow = { [weak self] notice in self?.enqueue(.notice(notice)) }
@@ -1241,8 +1241,7 @@ final class AppController: NSObject {
         if agentsWindow == nil {
             let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.title = L("Agenten")
-            let herdr = FileManager.default.fileExists(atPath: HerdrSocket.defaultPath().path)
-            let view = AgentsSetupView(model: noticesModel, herdr: herdr, onDone: { [weak self] in
+            let view = AgentsSetupView(model: noticesModel, onDone: { [weak self] in
                 self?.agentsWindow?.close()
                 self?.demoPills()
             }, onLater: { [weak self] in self?.agentsWindow?.close() })

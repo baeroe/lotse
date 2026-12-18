@@ -2,23 +2,16 @@ import AppKit
 import LotseCore
 import os
 
-/// Klick auf eine Pill: zur Sitzung springen. herdr-Pane fokussieren (`pane.focus`), dann die Terminal-App nach vorn holen,
-/// in der der Agent läuft: die erste normale App in der Eltern-Kette seines Prozesses, bei herdr ohne bekannte PID die eines
-/// herdr-Prozesses. Lotse sendet dafür keine Tasten und klickt nichts.
+/// Klick auf eine Pill: zur Sitzung springen, die Terminal-App nach vorn holen, in der der Agent läuft: die erste normale App
+/// in der Eltern-Kette seines Prozesses. Lotse sendet dafür keine Tasten und klickt nichts.
 public enum SessionJump {
     nonisolated private static let log = Logger(subsystem: "dev.hauss.lotse", category: "sessions")
 
-    public static func perform(_ session: AgentSession, herdrSocket: URL = HerdrSocket.defaultPath()) {
-        let pane = session.pane, pid = session.pid
+    public static func perform(_ session: AgentSession) {
+        let pid = session.pid
         Task.detached {
-            if let pane {
-                do { try HerdrSocket(path: herdrSocket).focus(pane: pane) } catch {
-                    log.error("herdr-Pane nicht fokussiert: \(String(describing: error), privacy: .public)")
-                }
-            }
             var candidates: [Int32] = []
             if let pid { candidates += [pid] + ProcessScan.ancestors(of: pid) }
-            if pane != nil { candidates += ProcessScan.pids(named: "herdr").flatMap { [$0] + ProcessScan.ancestors(of: $0) } }
             await MainActor.run { activate(candidates) }
         }
     }

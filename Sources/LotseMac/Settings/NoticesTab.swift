@@ -1,7 +1,7 @@
 import LotseCore
 import SwiftUI
 
-/// Reiter „Meldungen“: was Lotse von außen anzeigt (herdr, `Lotse notify`, ntfy) und wie. Meldungen starten nie einen Zug.
+/// Reiter „Meldungen“: was Lotse von außen anzeigt (Agenten, `Lotse notify`, ntfy) und wie. Meldungen starten nie einen Zug.
 public struct NoticesTab: View {
     let model: NoticesViewModel
     @State private var server = ""
@@ -20,8 +20,8 @@ public struct NoticesTab: View {
         Form {
             agentsSection
             Section {
-                Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.herdr.blocked }, { $0.herdr.blocked = $1 }))
-                Toggle(L("Ist fertig"), isOn: toggle({ $0.herdr.done }, { $0.herdr.done = $1 }))
+                Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.agents.waiting }, { $0.agents.waiting = $1 }))
+                Toggle(L("Ist fertig"), isOn: toggle({ $0.agents.done }, { $0.agents.done = $1 }))
                 Toggle(L("Pills über der Sprechtaste"), isOn: sessionToggle({ $0.pills }, { $0.pills = $1 }))
             } header: {
                 Text(L("Melden und anzeigen"))
@@ -116,7 +116,7 @@ public struct NoticesTab: View {
         Section {
             Toggle(L("Hooks von Agenten annehmen"), isOn: sessionToggle({ $0.hooks }, { $0.hooks = $1 }))
             if model.hookStates.isEmpty {
-                Text(L("Kein Claude Code, Codex oder pi gefunden.")).foregroundStyle(.secondary)
+                Text(L("Claude Code nicht gefunden.")).foregroundStyle(.secondary)
             }
             ForEach(model.hookStates, id: \.agent) { state in
                 LabeledContent(state.agent.title) {
@@ -138,8 +138,6 @@ public struct NoticesTab: View {
                     }
                 }
             }
-            Toggle(L("Laufende Agenten erkennen"), isOn: sessionToggle({ $0.processes }, { $0.processes = $1 }))
-            Toggle(L("Agenten in herdr"), isOn: toggle({ $0.herdr.enabled }, { $0.herdr.enabled = $1 }))
         } header: {
             Text(L("Agenten erkennen"))
         } footer: {

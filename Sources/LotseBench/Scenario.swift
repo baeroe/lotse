@@ -130,8 +130,7 @@ struct Scenario: Decodable, Equatable, Sendable {
     func sessionList(now: Date) -> [AgentSession] {
         sessions.enumerated().map { i, s in
             AgentSession(id: "bench:\(i)", agent: s.agent, name: s.name, folder: s.folder,
-                         state: AgentSession.State(rawValue: s.state) ?? .unknown, changed: now.addingTimeInterval(-s.minutes * 60),
-                         sources: [.hook])
+                         state: AgentSession.State(rawValue: s.state) ?? .unknown, changed: now.addingTimeInterval(-s.minutes * 60))
         }.sorted { a, b in a.state != b.state ? a.state < b.state : a.changed > b.changed }
     }
 

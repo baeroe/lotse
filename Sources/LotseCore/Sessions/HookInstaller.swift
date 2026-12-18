@@ -1,20 +1,14 @@
 import Foundation
 
-/// Agenten, für die Lotse Hooks einrichten kann (Design-Nachtrag Sitzungen, Abschnitt 3).
+/// Agenten, für die Lotse Hooks einrichten kann (Design-Nachtrag Leitstelle: nur Claude Code).
 public enum HookAgent: String, CaseIterable, Sendable, Identifiable {
-    case claude, codex, pi
+    case claude
     public var id: String { rawValue }
 
-    public var title: String {
-        switch self {
-        case .claude: "Claude Code"
-        case .codex: "Codex"
-        case .pi: "pi"
-        }
-    }
+    public var title: String { "Claude Code" }
 }
 
-/// Hooks für Claude Code, Codex und pi einrichten und entfernen. Arbeitet immer auf dem übergebenen Home-Ordner (Tests: Temp-
+/// Hooks für Claude Code einrichten und entfernen. Arbeitet immer auf dem übergebenen Home-Ordner (Tests: Temp-
 /// Ordner), sichert jede fremde Datei vor einer Änderung, ändert nichts, wenn schon alles stimmt, und entfernt nur eigene Einträge
 /// (Marke `lotse-session-hook`). Eine unlesbare oder kaputte Datei wird nie beschrieben.
 public struct HookInstaller: Sendable {
@@ -37,7 +31,7 @@ public struct HookInstaller: Sendable {
         public var status: Status
         /// Die Datei, die Lotse ändert.
         public var file: URL
-        /// Hinweise (englisch und in der Oberflächensprache), z. B. Codex mit abgeschalteten Hooks.
+        /// Hinweise (englisch und in der Oberflächensprache).
         public var notes: [HomeEditor.Failure]
 
         public init(agent: HookAgent, status: Status, file: URL, notes: [HomeEditor.Failure] = []) {
@@ -68,34 +62,14 @@ public struct HookInstaller: Sendable {
 
     // MARK: Orte
 
-    public func configDirectory(_ agent: HookAgent) -> URL {
-        switch agent {
-        case .claude: home.appendingPathComponent(".claude", isDirectory: true)
-        case .codex: home.appendingPathComponent(".codex", isDirectory: true)
-        case .pi: home.appendingPathComponent(".pi/agent", isDirectory: true)
-        }
-    }
+    public func configDirectory(_ agent: HookAgent) -> URL { home.appendingPathComponent(".claude", isDirectory: true) }
 
-    public func file(_ agent: HookAgent) -> URL {
-        switch agent {
-        case .claude: configDirectory(agent).appendingPathComponent("settings.json")
-        case .codex: configDirectory(agent).appendingPathComponent("hooks.json")
-        case .pi: configDirectory(agent).appendingPathComponent("extensions/lotse-session.ts")
-        }
-    }
+    public func file(_ agent: HookAgent) -> URL { configDirectory(agent).appendingPathComponent("settings.json") }
 
-    /// Ereignis → (Matcher, Zustand) je Agent mit JSON-Hooks.
+    /// Ereignis → (Matcher, Zustand).
     static func events(_ agent: HookAgent) -> [(event: String, matcher: String?, state: String)] {
-        switch agent {
-        case .claude:
-            [("SessionStart", nil, "idle"), ("UserPromptSubmit", nil, "working"), ("PostToolUse", nil, "working"),
-             ("Notification", "permission_prompt|elicitation_dialog", "waiting"), ("Stop", nil, "done"), ("SessionEnd", nil, "ended")]
-        case .codex:
-            [("SessionStart", nil, "idle"), ("UserPromptSubmit", nil, "working"), ("PostToolUse", nil, "working"),
-             ("PermissionRequest", nil, "waiting"), ("Stop", nil, "done"), ("SessionEnd", nil, "ended")]
-        case .pi:
-            []
-        }
+        [("SessionStart", nil, "idle"), ("UserPromptSubmit", nil, "working"), ("PostToolUse", nil, "working"),
+         ("Notification", "permission_prompt|elicitation_dialog", "waiting"), ("Stop", nil, "done"), ("SessionEnd", nil, "ended")]
     }
 
     /// Einfache Anführungszeichen für POSIX-sh.
@@ -111,37 +85,16 @@ public struct HookInstaller: Sendable {
 
     public func state(_ agent: HookAgent) -> State {
         let f = file(agent)
-        var notes: [HomeEditor.Failure] = []
-        if agent == .codex, configDirectory(agent).isExistingDirectory {
-            if Self.codexHooksDisabled(try? String(contentsOf: configDirectory(agent).appendingPathComponent("config.toml"), encoding: .utf8)) {
-                notes.append(.text("In ~/.codex/config.toml sind Hooks abgeschaltet (hooks = false unter [features])."))
-            }
-            notes.append(.text("Codex fragt einmal unter /hooks, ob es neuen Hooks vertrauen soll."))
-        }
         guard configDirectory(agent).isExistingDirectory else { return State(agent: agent, status: .missing, file: f, notes: []) }
         let status: Status
-        switch agent {
-        case .claude, .codex:
-            switch readJSON(f) {
-            case .failure(let e): status = .broken(e.localized)
-            case .success(let root):
-                let ours = Self.ownCommands(root)
-                let wanted = Set(Self.events(agent).map { "\($0.event)|\($0.matcher ?? "")|\(command(agent, state: $0.state))" })
-                status = ours.isEmpty ? .off : (ours == wanted ? .on : .outdated)
-            }
-        case .pi:
-            switch readText(f) {
-            case .failure(let e): status = .broken(e.localized)
-            case .success(nil): status = .off
-            case .success(let text?):
-                if !text.hasPrefix("// \(Self.marker)") {
-                    status = .broken(L("Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht.", f.lastPathComponent))
-                } else {
-                    status = text == piExtension() ? .on : .outdated
-                }
-            }
+        switch readJSON(f) {
+        case .failure(let e): status = .broken(e.localized)
+        case .success(let root):
+            let ours = Self.ownCommands(root)
+            let wanted = Set(Self.events(agent).map { "\($0.event)|\($0.matcher ?? "")|\(command(agent, state: $0.state))" })
+            status = ours.isEmpty ? .off : (ours == wanted ? .on : .outdated)
         }
-        return State(agent: agent, status: status, file: f, notes: notes)
+        return State(agent: agent, status: status, file: f, notes: [])
     }
 
     // MARK: Einrichten, Entfernen
@@ -150,51 +103,26 @@ public struct HookInstaller: Sendable {
         guard configDirectory(agent).isExistingDirectory else {
             throw .text("%@ ist auf diesem Mac nicht eingerichtet (%@ fehlt).", agent.title, Self.tilde(configDirectory(agent).path, home: home.path))
         }
-        switch agent {
-        case .claude, .codex:
-            let f = file(agent)
-            let root = try readJSON(f).get()
-            var next = Self.removingOwn(root)
-            var hooks = next["hooks"]?.objectValue ?? [:]
-            for e in Self.events(agent) {
-                var group: [String: JSONValue] = ["hooks": .array([.object([
-                    "type": .string("command"), "command": .string(command(agent, state: e.state)), "timeout": .number(Double(Self.timeout)),
-                ])])]
-                if let m = e.matcher { group["matcher"] = .string(m) }
-                hooks[e.event] = .array((hooks[e.event]?.arrayValue ?? []) + [.object(group)])
-            }
-            next["hooks"] = .object(hooks)
-            return try store(.object(next), over: root, to: f, agent: agent)
-        case .pi:
-            let f = file(agent)
-            let old = try readText(f).get()
-            if let old, !old.hasPrefix("// \(Self.marker)") {
-                throw .text("Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht.", f.lastPathComponent)
-            }
-            let text = piExtension()
-            if old == text { return .unchanged }
-            let backup = try old.map { _ throws(HomeEditor.Failure) in try self.backup(f, agent: agent) }
-            try Self.replace(f, with: Data(text.utf8), mode: 0o644)
-            return .changed(backup: backup)
+        let f = file(agent)
+        let root = try readJSON(f).get()
+        var next = Self.removingOwn(root)
+        var hooks = next["hooks"]?.objectValue ?? [:]
+        for e in Self.events(agent) {
+            var group: [String: JSONValue] = ["hooks": .array([.object([
+                "type": .string("command"), "command": .string(command(agent, state: e.state)), "timeout": .number(Double(Self.timeout)),
+            ])])]
+            if let m = e.matcher { group["matcher"] = .string(m) }
+            hooks[e.event] = .array((hooks[e.event]?.arrayValue ?? []) + [.object(group)])
         }
+        next["hooks"] = .object(hooks)
+        return try store(.object(next), over: root, to: f, agent: agent)
     }
 
     public func uninstall(_ agent: HookAgent) throws(HomeEditor.Failure) -> Outcome {
         let f = file(agent)
-        switch agent {
-        case .claude, .codex:
-            guard FileManager.default.fileExists(atPath: f.path) else { return .unchanged }
-            let root = try readJSON(f).get()
-            return try store(.object(Self.removingOwn(root)), over: root, to: f, agent: agent)
-        case .pi:
-            guard let old = try readText(f).get() else { return .unchanged }
-            guard old.hasPrefix("// \(Self.marker)") else {
-                throw .text("Am Platz liegt eine fremde Datei %@; Lotse ändert sie nicht.", f.lastPathComponent)
-            }
-            let backup = try backup(f, agent: agent)
-            guard unlink(f.path) == 0 else { throw .text("%@ ließ sich nicht entfernen: %@", f.lastPathComponent, String(cString: strerror(errno))) }
-            return .changed(backup: backup)
-        }
+        guard FileManager.default.fileExists(atPath: f.path) else { return .unchanged }
+        let root = try readJSON(f).get()
+        return try store(.object(Self.removingOwn(root)), over: root, to: f, agent: agent)
     }
 
     // MARK: JSON
@@ -314,69 +242,6 @@ public struct HookInstaller: Sendable {
         }
     }
 
-    // MARK: Codex, pi
-
-    /// `hooks = false` (oder `codex_hooks = false`) unter `[features]`.
-    static func codexHooksDisabled(_ toml: String?) -> Bool {
-        guard let toml else { return false }
-        var inFeatures = false
-        for raw in toml.split(whereSeparator: \.isNewline) {
-            let line = raw.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init)?
-                .trimmingCharacters(in: .whitespaces) ?? ""
-            if line.hasPrefix("[") { inFeatures = line == "[features]"; continue }
-            let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            if parts.count == 2, parts[1] == "false" {
-                if inFeatures, ["hooks", "codex_hooks"].contains(parts[0]) { return true }
-                if !inFeatures, ["features.hooks", "features.codex_hooks"].contains(parts[0]) { return true }
-            }
-        }
-        return false
-    }
-
-    /// Erweiterung für pi: ruft Lotse ohne Shell (`execFile`), Meldungen nacheinander.
-    public func piExtension() -> String {
-        let bin = String(decoding: (try? JSONValue.string(lotse).encoded()) ?? Data("\"\"".utf8), as: UTF8.self)
-        return """
-            // \(Self.marker)
-            // Installed by Lotse (`Lotse hooks install pi`); `Lotse hooks uninstall pi` removes it. Tells Lotse what pi is doing.
-            // @ts-nocheck
-            import { execFile } from "node:child_process";
-
-            const LOTSE = \(bin);
-            let id: string | undefined;
-            let queue = Promise.resolve();
-
-            function send(state: string, ctx: any): void {
-              try {
-                const sid = ctx?.sessionManager?.getSessionId?.();
-                if (typeof sid === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(sid)) id = sid;
-              } catch {}
-              const args = ["session", "--agent", "pi", "--state", state, "--pid", String(process.pid), "--cwd", process.cwd()];
-              if (id) args.push("--id", id);
-              queue = queue.then(() => new Promise((resolve) => {
-                try {
-                  execFile(LOTSE, args, { timeout: 5000 }, () => resolve(undefined));
-                } catch {
-                  resolve(undefined);
-                }
-              }));
-            }
-
-            export default function (pi) {
-              let root = false;
-              pi.on("session_start", (_event, ctx) => {
-                if (ctx?.mode !== "tui") return;
-                root = true;
-                send(ctx?.isIdle?.() === false ? "working" : "idle", ctx);
-              });
-              pi.on("agent_start", (_event, ctx) => { if (root) send("working", ctx); });
-              pi.on("agent_settled", (_event, ctx) => { if (root && ctx?.isIdle?.() === true) send("done", ctx); });
-              try { pi.on("session_shutdown", (_event, ctx) => { if (root) send("ended", ctx); }); } catch {}
-            }
-
-            """
-    }
-
     static func tilde(_ path: String, home: String) -> String { AgentSession.displayFolder(path, home: home) }
 }
 
@@ -387,7 +252,7 @@ extension URL {
     }
 }
 
-/// Installierte Agenten fürs Onboarding und den Reiter: Konfigurationsordner (`~/.claude`, `~/.codex`, `~/.pi`) oder Befehl im PATH.
+/// Installierter Agent fürs Onboarding und den Reiter: Konfigurationsordner `~/.claude` oder Befehl `claude` im PATH.
 public enum AgentDetection {
     /// Home des Nutzers für Hooks und Erkennung: ein gesetztes, absolutes `HOME` gilt (Tests, `HOME=… Lotse hooks status`),
     /// sonst das Home des Kontos. `FileManager.homeDirectoryForCurrentUser` allein liest `HOME` nicht.
@@ -401,7 +266,7 @@ public enum AgentDetection {
     public static func installed(home: URL, path: String) -> [HookAgent] {
         let dirs = path.split(separator: ":").map(String.init).filter { !$0.isEmpty }
         return HookAgent.allCases.filter { agent in
-            let config = home.appendingPathComponent(agent == .pi ? ".pi" : ".\(agent.rawValue)", isDirectory: true)
+            let config = home.appendingPathComponent(".\(agent.rawValue)", isDirectory: true)
             return config.isExistingDirectory || dirs.contains { FileManager.default.isExecutableFile(atPath: "\($0)/\(agent.rawValue)") }
         }
     }
@@ -411,7 +276,7 @@ public enum AgentDetection {
 public enum HooksCommand {
     public static let usage = """
         Usage: Lotse hooks install <agent> | uninstall <agent> | status [<agent>]
-        Agents: claude (Claude Code, ~/.claude/settings.json), codex (~/.codex/hooks.json), pi (~/.pi/agent/extensions/lotse-session.ts).
+        Agents: claude (Claude Code, ~/.claude/settings.json).
         The hooks call `Lotse session` so Lotse knows when an agent works, waits for you or is done. Before every change the old
         file is copied to ~/.lotse/backups/hooks; uninstall removes only Lotse's own entries.
 
@@ -422,7 +287,7 @@ public enum HooksCommand {
         func fail(_ why: String) -> NotifyCommand.Output { NotifyCommand.Output(stderr: "\(why)\n\(usage)", code: 2) }
         guard args.count <= 2 else { return fail("Too many arguments.") }
         let agent = args.count == 2 ? HookAgent(rawValue: args[1]) : nil
-        if args.count == 2, agent == nil { return fail("Unknown agent \(String(args[1].prefix(40))) (claude, codex, pi).") }
+        if args.count == 2, agent == nil { return fail("Unknown agent \(String(args[1].prefix(40))) (claude).") }
         switch args[0] {
         case "status":
             let lines = (agent.map { [$0] } ?? HookAgent.allCases).map { a -> String in
@@ -439,7 +304,7 @@ public enum HooksCommand {
             }
             return NotifyCommand.Output(stdout: lines.joined(separator: "\n") + "\n")
         case "install", "uninstall":
-            guard let agent else { return fail("\(args[0]) needs an agent (claude, codex, pi).") }
+            guard let agent else { return fail("\(args[0]) needs an agent (claude).") }
             do {
                 let outcome = try args[0] == "install" ? installer.install(agent) : installer.uninstall(agent)
                 switch outcome {
@@ -448,8 +313,7 @@ public enum HooksCommand {
                 case .changed(let backup):
                     let saved = backup.map { " Backup: \(HookInstaller.tilde($0.path, home: installer.home.path))." } ?? ""
                     let done = args[0] == "install" ? "hooks installed" : "hooks removed"
-                    let extra = agent == .codex && args[0] == "install" ? " Codex asks once in /hooks to trust them." : ""
-                    return NotifyCommand.Output(stdout: "\(agent.rawValue): \(done) in \(HookInstaller.tilde(installer.file(agent).path, home: installer.home.path)).\(saved)\(extra)\n")
+                    return NotifyCommand.Output(stdout: "\(agent.rawValue): \(done) in \(HookInstaller.tilde(installer.file(agent).path, home: installer.home.path)).\(saved)\n")
                 }
             } catch {
                 return NotifyCommand.Output(stderr: "\(agent.rawValue): \(error.message)\n", code: 1)

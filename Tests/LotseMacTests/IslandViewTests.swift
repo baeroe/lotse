@@ -159,7 +159,7 @@ import Testing
 
 @Suite struct IslandPillsTests {
     func session(_ id: String, _ state: AgentSession.State = .working) -> AgentSession {
-        AgentSession(id: id, agent: "claude", name: id, folder: nil, state: state, changed: Date(), sources: [.hook])
+        AgentSession(id: id, agent: "claude", name: id, folder: nil, state: state, changed: Date())
     }
 
     /// Beim Zuhören stehen sie, beim Loslassen gehen sie mit der Aufnahme; ausgeschaltet oder ohne Sitzungen nie.

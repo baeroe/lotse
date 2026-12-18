@@ -3,10 +3,10 @@ import LotseCore
 import LotseMac
 import os
 
-/// Meldungen von außen (Design-Nachtrag Meldungen) und Agenten-Sitzungen (Design-Nachtrag Sitzungen): startet und stoppt die
-/// Quellen nach `Settings.notices`/`sessions` (herdr, Socket für `Lotse notify` und `Lotse session`, ntfy, Prozess-Erkennung),
-/// reicht alles durch das `NoticeCenter` bzw. das `SessionBook` und meldet Neues an die App. Meldungen zu Agenten entstehen aus
-/// Zustandswechseln im Buch. Startet nie einen Zug und ruft nie ein Werkzeug auf.
+/// Meldungen von außen (Design-Nachtrag Meldungen) und Agenten-Sitzungen (Design-Nachtrag Leitstelle): startet und stoppt die
+/// Quellen nach `Settings.notices`/`sessions` (Socket für `Lotse notify` und die Hooks, ntfy), reicht alles durch das
+/// `NoticeCenter` bzw. das `SessionBook` und meldet Neues an die App. Meldungen zu Agenten entstehen aus Zustandswechseln im
+/// Buch. Startet nie einen Zug und ruft nie ein Werkzeug auf.
 final class NoticeHub {
     let center = NoticeCenter()
     let sessions = SessionBook()
@@ -22,8 +22,8 @@ final class NoticeHub {
     private var config = NoticeSettings()
     private var sessionConfig = SessionSettings()
     private var configured = false
-    private var herdr: Task<Void, Never>?
-    private var processes: Task<Void, Never>?
+    /// Räumt Sitzungen beendeter Prozesse weg.
+    private var pruning: Task<Void, Never>?
     private var ntfy: Task<Void, Never>?
     private var socket: NoticeSocketServer?
     /// Schalter „Wartet auf dich“/„Ist fertig“, gelesen bei jedem Wechsel (Umschalten ohne Neuverbinden).
@@ -36,23 +36,16 @@ final class NoticeHub {
         let old = config, oldSessions = sessionConfig
         config = notices
         sessionConfig = settings
-        sessionOptions.withLock { $0 = SessionChange.Options(waiting: notices.herdr.blocked, done: notices.herdr.done) }
+        sessionOptions.withLock { $0 = SessionChange.Options(waiting: notices.agents.waiting, done: notices.agents.done) }
         defer { configured = true }
-        if !configured || old.herdr.enabled != notices.herdr.enabled {
-            herdr?.cancel()
-            herdr = nil
-            if notices.herdr.enabled {
-                let feed = HerdrFeed(socket: HerdrSocket(path: HerdrSocket.defaultPath()), book: self.sessions,
-                                     onChange: sessionChanger(), onList: sessionLister())
-                herdr = Task.detached { await feed.run() }
-            }
-        }
-        if !configured || oldSessions.processes != settings.processes {
-            processes?.cancel()
-            processes = nil
-            if settings.processes {
-                let feed = ProcessFeed(book: self.sessions, onList: sessionLister())
-                processes = Task.detached { await feed.run() }
+        if pruning == nil {
+            let book = sessions, listed = sessionLister()
+            pruning = Task.detached {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(30))
+                    book.prune(alive: ProcessScan.isAlive)
+                    listed()
+                }
             }
         }
         if !configured || old.notify.enabled != notices.notify.enabled || oldSessions.hooks != settings.hooks {
@@ -134,8 +127,7 @@ final class NoticeHub {
     }
 
     func stop() {
-        herdr?.cancel()
-        processes?.cancel()
+        pruning?.cancel()
         ntfy?.cancel()
         socket?.stop()
         socket = nil

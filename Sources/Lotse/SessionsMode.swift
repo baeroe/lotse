@@ -10,8 +10,7 @@ extension Modes {
         L10n.language = .en
         let path = NoticeSocketServer.path(in: LotseHome.current)
         let out = SessionCommand.run(Array(arguments.dropFirst(2)),
-                                     stdin: { FileHandle.standardInput.readData(upToCount: SessionCommand.maxHookInput + 1) },
-                                     environment: ProcessInfo.processInfo.environment) { NoticeSocketClient.send($0, to: path) }
+                                     stdin: { FileHandle.standardInput.readData(upToCount: SessionCommand.maxHookInput + 1) }) { NoticeSocketClient.send($0, to: path) }
         FileHandle.standardOutput.write(Data(out.stdout.utf8))
         FileHandle.standardError.write(Data(out.stderr.utf8))
         exit(out.code)
@@ -19,7 +18,7 @@ extension Modes {
 }
 
 extension Modes {
-    /// `hooks` als erstes Argument: Hooks für Claude Code, Codex und pi einrichten/entfernen/prüfen (`HooksCommand`), ohne
+    /// `hooks` als erstes Argument: Hooks für Claude Code einrichten/entfernen/prüfen (`HooksCommand`), ohne
     /// Oberfläche, Ausgabe englisch. Die Hooks rufen genau dieses Binary auf.
     static func isHooksCommand(_ arguments: [String]) -> Bool { arguments.dropFirst().first == "hooks" }
 
