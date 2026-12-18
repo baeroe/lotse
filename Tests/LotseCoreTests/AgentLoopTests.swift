@@ -390,7 +390,11 @@ struct AgentLoopTests {
             let executor = ToolExecutor(providers: [AttentionTools(desk: desk)],
                                         policy: { ApprovalPolicy(approvals: ApprovalSettings(level: .bypass)) },
                                         announcer: FakeAnnouncer(), confirmer: confirmer)
-            let agent = AgentLoop(llm: llm, executor: executor, settings: { Settings() }, attention: { [item] })
+            // Feste Antworten folgen `Settings.language`, nicht der Systemsprache (CI läuft englisch).
+            var settings = Settings()
+            settings.language = "de"
+            let fixed = settings
+            let agent = AgentLoop(llm: llm, executor: executor, settings: { fixed }, attention: { [item] })
             var events: [AgentEvent] = []
             for await e in agent.run(userText: "Erlaub das", context: TurnContext(line: "", foreign: false)) { events.append(e) }
             #expect(llm.requests.isEmpty && confirmer.asked.count == 1)
