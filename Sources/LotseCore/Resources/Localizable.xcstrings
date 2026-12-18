@@ -5203,6 +5203,74 @@
         }
       }
     },
+    "Anmeldeobjekt nicht geändert: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldeobjekt nicht geändert: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login item not changed: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ítem de inicio no modificado: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élément d’ouverture non modifié : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elemento login non modificato: %@"
+          }
+        }
+      }
+    },
+    "Anmeldeobjekte öffnen …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldeobjekte öffnen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Login Items…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ítems de inicio…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les Réglages Système…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Elementi login…"
+          }
+        }
+      }
+    },
     "Antwort an Claude, nur mit deinem Ja": {
       "localizations": {
         "de": {
@@ -7477,6 +7545,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comandi in una sandbox: lettura ovunque tranne i segreti, scrittura libera solo nello scratchpad, solo nuovi file su Scrivania, Download e Documenti, niente viene eliminato o sovrascritto. Internet solo se il comando lo richiede; dopo contenuto esterno Lotse chiede prima."
+          }
+        }
+      }
+    },
+    "Bei der Anmeldung starten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei der Anmeldung starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir à l’ouverture de session"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri al login"
           }
         }
       }
@@ -10503,6 +10605,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le urgenti (priorità 4 e 5) restano nel menu «Notifiche» finché non le segni come lette; fino ad allora l’icona nella barra dei menu mostra un punto."
+          }
+        }
+      }
+    },
+    "Dringende Meldungen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dringende Meldungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urgent notices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos urgentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications urgentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifiche urgenti"
           }
         }
       }
@@ -15467,40 +15603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lotse ti mostra quale sessione di Claude Code ha bisogno di te: un'autorizzazione, una domanda, finito o un errore. Un clic ti porta lì."
-          }
-        }
-      }
-    },
-    "Lotse, dringende Meldungen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lotse, dringende Meldungen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lotse, urgent notices"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lotse, avisos urgentes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lotse, notifications urgentes"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lotse, notifiche urgenti"
           }
         }
       }
@@ -27775,6 +27877,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "parte a breve"
+          }
+        }
+      }
+    },
+    "macOS wartet auf deine Freigabe unter Anmeldeobjekte.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS wartet auf deine Freigabe unter Anmeldeobjekte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is waiting for your approval in Login Items."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS espera tu aprobación en Ítems de inicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS attend votre autorisation dans Réglages Système, rubrique Ouverture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS attende la tua approvazione in Elementi login."
           }
         }
       }

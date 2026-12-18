@@ -339,7 +339,7 @@ enum Modes {
         await noticesModel.reload()
         let settings = SettingsWindowController(general: model, memory: memoryModel, protocolModel: protocolModel, mcp: mcpModel,
                                                 skills: skillsModel, tools: toolsModel, voice: voiceModel, notices: noticesModel,
-                                                permissions: samplePermissions)
+                                                permissions: samplePermissions, loginItem: LoginItemModel(service: FixedLoginItem()))
         let tabs: [(String, SettingsTab)] = [("general", .general), ("voice", .voice), ("notices", .notices), ("approvals", .approvals), ("memory", .memory),
                                              ("protocol", .log), ("mcp", .mcp), ("skills", .skills), ("tools", .tools), ("packs", .packs),
                                              ("permissions", .permissions), ("changes", .changes)]
@@ -391,14 +391,20 @@ enum Modes {
         try shot(VoiceTab(model: wordsModel).frame(width: SettingsTab.width, height: 900), name: "settings-voice-words.png",
                  size: CGSize(width: SettingsTab.width, height: 900), into: folder)
         // Allgemein ganz, mit den eigenen Anweisungen unten (im Fenster erst nach dem Scrollen sichtbar).
-        try shot(GeneralTab(model: model).frame(width: 620, height: 800), name: "settings-general-full.png",
-                 size: CGSize(width: 620, height: 800), into: folder)
+        try shot(GeneralTab(model: model, loginItem: LoginItemModel(service: FixedLoginItem(.on))).frame(width: 620, height: 800),
+                 name: "settings-general-full.png", size: CGSize(width: 620, height: 800), into: folder)
+        // Start bei der Anmeldung eingetragen, aber macOS wartet auf die Freigabe: Hinweis mit Knopf zu den Anmeldeobjekten.
+        for dark in [false, true] {
+            try shot(GeneralTab(model: model, loginItem: LoginItemModel(service: FixedLoginItem(.requiresApproval))).frame(width: 620, height: 300),
+                     name: "settings-general-login-approval-\(dark ? "dark" : "light").png", size: CGSize(width: 620, height: 300), dark: dark,
+                     into: folder)
+        }
         // Cloud-Modell gewählt: Modell-ID mit Liste, Schlüssel-Status, Satz, was den Mac verlässt.
         await model.setProvider(.anthropic)
         await model.reload()
         for dark in [false, true] {
-            try shot(GeneralTab(model: model).frame(width: 620, height: 460), name: "settings-general-cloud-\(dark ? "dark" : "light").png",
-                     dark: dark, into: folder)
+            try shot(GeneralTab(model: model, loginItem: LoginItemModel(service: FixedLoginItem())).frame(width: 620, height: 460),
+                     name: "settings-general-cloud-\(dark ? "dark" : "light").png", dark: dark, into: folder)
         }
         await model.setProvider(.ollama)
         // Gedächtnis voller als die 4000 Zeichen für den Prompt: Hinweis unter der Liste.

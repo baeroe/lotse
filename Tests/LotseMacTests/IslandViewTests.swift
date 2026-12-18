@@ -148,7 +148,18 @@ import Testing
             return try #require(rep.colorAt(x: Int(rep.size.width) - 3, y: 3)).alphaComponent
         }
         #expect(try alpha(true) > 0.9 && alpha(false) < 0.1)
-        #expect(StatusIcon.image(badge: true).accessibilityDescription == "Lotse, dringende Meldungen")
+    }
+
+    /// Menüleisten-Verwalter (Thaw, Ice) erkennen das Zeichen an AXIdentifier bzw. AXDescription: beide bleiben mit und ohne
+    /// Punkt gleich, der Zustand steht nur im Wert.
+    @Test func statusIconIdentityStaysFixed() {
+        let button = NSButton()
+        for badge in [false, true, false] {
+            StatusIcon.apply(to: button, badge: badge)
+            #expect(button.accessibilityIdentifier() == StatusIcon.identifier)
+            #expect(button.image?.accessibilityDescription == "Lotse")
+            #expect((button.accessibilityValue() as? String) == (badge ? L("Dringende Meldungen") : nil))
+        }
     }
 
     @Test func noticeVoiceOver() {
