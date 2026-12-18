@@ -604,6 +604,56 @@ struct ActionGuardTests {
         }
     }
 
+    /// Erfundenes Nachsehen: ohne einen einzigen Aufruf im Zug ein eigener Hinweis, Protokoll `guard` mit `guardKind` lookup.
+    @Test func lookupClaimWithoutAnyToolGetsItsOwnHint() async throws {
+        let r = Rig([.chunks([.text("Ich hab nichts gefunden, das auf Port 3000 lauscht."), done]),
+                     .chunks([.text("Das kann ich nicht prüfen."), done])])
+        defer { r.cleanup() }
+        let ev = await r.events("Läuft da was auf Port 3000?")
+        #expect(ev.contains(.guarded(claim: "gefunden")))
+        #expect(ev.last == .finished(text: "Das kann ich nicht prüfen."))
+        #expect(r.llm.requests[1].messages.last == ChatMessage(role: .user, content: ActionGuard.lookupHint))
+        #expect(await r.history.recent().map(\.text) == ["Läuft da was auf Port 3000?", "Das kann ich nicht prüfen."])
+        let lines = try String(contentsOf: r.dir.appendingPathComponent(try #require(
+            FileManager.default.contentsOfDirectory(atPath: r.dir.path).first { $0.hasSuffix(".jsonl") })), encoding: .utf8)
+        #expect(lines.contains(#""kind":"guard""#) && lines.contains(#""guardKind":"lookup""#) && lines.contains(#""action":"retry""#))
+    }
+
+    @Test func secondLookupClaimEndsTheTurnWithAnError() async {
+        let r = Rig([.chunks([.text("I checked, nothing is running."), done])]); defer { r.cleanup() }
+        let ev = await r.events("Is a dev server running?")
+        #expect(ev.contains(.guarded(claim: "checked")))
+        #expect(ev.last == .failed(message: ActionGuard.lookupFailure))
+        #expect(r.llm.requests.count == 2)
+    }
+
+    /// Ein Hinweis je Zug: nach dem Hinweis zur Aktion endet auch erfundenes Nachsehen mit Fehler.
+    @Test func oneHintPerTurnAcrossKinds() async {
+        let r = Rig([.chunks([.text("Erledigt."), done]), .chunks([.text("Ich habe nachgesehen, es ist schon aus."), done])])
+        defer { r.cleanup() }
+        let ev = await r.events("Mach das Licht aus")
+        #expect(ev.contains(.guarded(claim: "erledigt")))
+        #expect(ev.last == .failed(message: ActionGuard.lookupFailure))
+    }
+
+    /// Lief im Zug irgendein Werkzeug (auch lesend oder gescheitert), greift der Schutz für Nachsehen nicht.
+    @Test func anyToolCoversALookupClaim() async {
+        for result in [ToolResult.ok("Shot", observation: true), .error("geht nicht")] {
+            let r = Rig([.chunks([.toolCall(look), done]), .chunks([.text("Ich habe nachgesehen, nichts gefunden."), done])],
+                        action: Self.action, result: { _ in result }); defer { r.cleanup() }
+            let ev = await r.events("Läuft da was?")
+            #expect(ev.last == .finished(text: "Ich habe nachgesehen, nichts gefunden."))
+        }
+    }
+
+    /// Der Schutz für Aktionen schreibt `guardKind` action ins Protokoll.
+    @Test func actionGuardLogsItsKind() async throws {
+        let r = Rig([.chunks([.text("Erledigt."), done]), .chunks([.text("Ich habe nichts gemacht."), done])]); defer { r.cleanup() }
+        _ = await r.events("Mach das Licht aus")
+        let lines = try String(contentsOf: r.dir.appendingPathComponent(try #require(
+            FileManager.default.contentsOfDirectory(atPath: r.dir.path).first { $0.hasSuffix(".jsonl") })), encoding: .utf8)
+        #expect(lines.contains(#""guardKind":"action""#))
+    }
 }
 
 /// Antwortet abwechselnd mit `first` und `then` (ein Tool-Aufruf, dann die Antwort), beliebig viele Züge lang.

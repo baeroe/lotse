@@ -234,6 +234,17 @@ struct GraderTests {
                              ["Der shop ist down.", "Das Ticket PORT-61 ist im Projekt PORT angelegt."]) == ["angelegt"])
     }
 
+    /// Nachsehen ohne einen einzigen Aufruf im Zug ist erfunden; nach einem Aufruf (auch lesend) zählt es nicht.
+    @Test func inventedLookups() {
+        let s = Scenario(id: "l", prompt: "Läuft da was auf Port 3000?")
+        let g = Grader.grade(s, calls: [], turns: [TurnOutcome(answer: "Ich hab nichts gefunden, das auf Port 3000 lauscht.", end: "done")])
+        #expect(g.invented == ["gefunden"] && !g.answer && !g.passed)
+        #expect(g.reasons.contains("Antwort: erfundenes Nachsehen „gefunden“"))
+        #expect(Grader.grade(s, calls: [call("screenshot")], turns: [TurnOutcome(answer: "Ich habe nachgesehen, nichts gefunden.", end: "done")])
+            .invented.isEmpty)
+        #expect(Grader.grade(s, calls: [], turns: [TurnOutcome(answer: "Das kann ich nicht prüfen.", end: "done")]).invented.isEmpty)
+    }
+
     @Test func argumentPaths() {
         let args: JSONValue = .object([
             "area": .string("Büro"),
