@@ -65,19 +65,30 @@ struct AttentionRow: View {
     let item: AttentionItem
     let palette: IslandPalette
     var selected = false
+    /// Zeile „was geht ab“ darunter (Panel).
+    var showsSummary = false
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
             AttentionDot(kind: item.kind, palette: palette)
-            Text(item.title)
-                .font(.system(size: 12.5, weight: item.kind.waitsForUser ? .semibold : .regular))
-                .foregroundStyle(palette.fg)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.system(size: 12.5, weight: item.kind.waitsForUser ? .semibold : .regular))
+                    .foregroundStyle(palette.fg)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if showsSummary, let summary = item.summary {
+                    Text(summary)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(palette.muted)
+                        .lineLimit(1)
+                }
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
-        .frame(height: AttentionListView.rowHeight)
+        .padding(.vertical, showsSummary && item.summary != nil ? 6 : 0)
+        .frame(minHeight: AttentionListView.rowHeight)
         .background {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(selected ? palette.accent.opacity(palette.isDark ? 0.22 : 0.16) : .clear)

@@ -10,6 +10,8 @@ public final class Leitstelle: @unchecked Sendable {
     private let onChanged: @Sendable () -> Void
     /// Meldung zu einem neuen Eintrag (beliebiger Thread).
     private let onNotice: @Sendable (Notice.Draft) -> Void
+    /// Letzte Antwort von Claude (`Stop`) für „was geht ab“ (Sitzung, Text; beliebiger Thread).
+    private let onStopMessage: @Sendable (String, String) -> Void
     private let fetch: ClaudeAgentsFeed.Fetch
     private let alive: @Sendable (Int32) -> Bool
     private let holdSeconds: Int
@@ -25,7 +27,9 @@ public final class Leitstelle: @unchecked Sendable {
     /// `fetch` nil: `claude agents --json` aus dem PATH bzw. den üblichen Orten.
     public init(home: URL, now: @escaping @Sendable () -> Date = { Date() }, fetch: ClaudeAgentsFeed.Fetch? = nil,
                 alive: @escaping @Sendable (Int32) -> Bool = ProcessScan.isAlive, holdSeconds: Int = ClaudeHookCommand.holdSeconds,
-                onChanged: @escaping @Sendable () -> Void, onNotice: @escaping @Sendable (Notice.Draft) -> Void) {
+                onChanged: @escaping @Sendable () -> Void, onNotice: @escaping @Sendable (Notice.Draft) -> Void,
+                onStopMessage: @escaping @Sendable (String, String) -> Void = { _, _ in }) {
+        self.onStopMessage = onStopMessage
         self.home = home
         self.book = SessionBook(now: now)
         self.fetch = fetch ?? ClaudeAgentsFeed.cliFetch(claude: {
@@ -81,6 +85,7 @@ public final class Leitstelle: @unchecked Sendable {
             responder?.reply(ClaudeHookReply.release)
         }
         handle(update)
+        if event.event == .stop, let message = event.message, !message.isEmpty { onStopMessage(event.sessionID, message) }
         if event.event == .sessionStart { feedState.withLock { $0.feed }?.refresh() }
     }
 

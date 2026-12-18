@@ -171,7 +171,10 @@ final class AppController: NSObject {
     /// Meldungen von außen (Agenten, `Lotse notify`, ntfy): Quellen nach `Settings.notices`, Liste fürs Menü.
     private lazy var notices: NoticeHub = {
         let hub = NoticeHub(home: approved.home) { [leitstelle] event, responder in leitstelle.receive(event, responder: responder) }
-        hub.onShow = { [weak self] notice in self?.enqueue(.notice(notice)) }
+        hub.onShow = { [weak self] notice in
+            self?.enqueue(.notice(notice))
+            self?.triage(notice)
+        }
         hub.onListChanged = { [weak self] in self?.refreshNoticeMenu() }
         return hub
     }()
@@ -180,7 +183,36 @@ final class AppController: NSObject {
         Task { @MainActor in self?.sessionsChanged() }
     }, onNotice: { [weak self] draft in
         Task { @MainActor in self?.notices.submit(draft) }
+    }, onStopMessage: { [weak self] session, message in
+        Task { @MainActor in self?.summarize(session: session, message: message) }
     })
+    /// Hintergrundarbeit der Leitstelle („was geht ab“, Meldungen einordnen), nie während eines Nutzer-Zugs.
+    private let idle = IdleQueue()
+    private var summarizer: SessionSummarizer?
+    /// Eigener Hintergrund-Zug für Meldungen (eigener Executor, damit er nie einer Wache in die Quere kommt).
+    private var noticeTriage: WatchCheckRunner?
+
+    /// Nur mit lokalem Modell: Claudes Antwort und fremde Meldungen gehen nicht in die Cloud.
+    private var localModel: Bool { rules.overlay(settings).model.provider == .ollama }
+
+    private func summarize(session: String, message: String) {
+        guard localModel, let summarizer else { return }
+        Task { [idle, leitstelle] in
+            await idle.enqueue(key: "summary:" + session) {
+                if let line = await summarizer.summarize(message) { leitstelle.setSummary(line, session: session) }
+            }
+        }
+    }
+
+    /// Meldung von außen (nicht von der Leitstelle selbst): im Hintergrund einordnen; wichtig → Eintrag in der Liste.
+    private func triage(_ notice: Notice) {
+        guard notice.source != "claude", localModel, settings.sessions.enabled, let noticeTriage else { return }
+        Task { [idle, leitstelle] in
+            await idle.enqueue(key: "notice:" + notice.id) {
+                if let line = await noticeTriage.triage(notice) { leitstelle.addNotice(line) }
+            }
+        }
+    }
 
     /// „Das musst du tun“ in Insel, Panel und Menü, dazu der Zähler im Reiter.
     private func sessionsChanged() {
@@ -370,6 +402,15 @@ final class AppController: NSObject {
         let checker = WatchCheckRunner(llm: llm, executor: background, settings: { [rules] in rules.overlay(await store.current) },
                                        prompt: prompt, trace: trace)
         await watches.configure(check: { await checker.run($0) }, events: { [weak self] event in await self?.watchEvent(event) })
+        let triageExecutor = ToolExecutor(providers: providers, policy: { rules.policy }, announcer: NoAnnouncement(),
+                                          confirmer: NoConfirmation(), background: true)
+        noticeTriage = WatchCheckRunner(llm: llm, executor: triageExecutor, settings: { [rules] in rules.overlay(await store.current) },
+                                        prompt: prompt)
+        summarizer = SessionSummarizer(llm: llm, config: { [rules, store] in
+            let s = rules.overlay(await store.current)
+            guard s.model.provider == .ollama else { return nil }
+            return (s.model(for: .main), s.keepAlive, s.appLanguage)
+        })
         await watches.activate()
         model.modeObservers.append { [weak self] mode in self?.islandModeChanged(mode) }
         model.onWatchStop = { [weak self] id in self?.stopWatches([id]) }
@@ -925,6 +966,7 @@ final class AppController: NSObject {
             watchBusySeq += 1
             let seq = watchBusySeq
             Task { [watches] in await watches?.setBusy(busy, seq: seq) }
+            Task { [idle] in await idle.setBusy(busy, seq: seq) }
         }
         // Nicht aus dem Beobachter heraus senden: die übrigen Beobachter sähen sonst einen veralteten Modus.
         if mode == .idle, !queuedNotices.isEmpty { Task { self.deliverQueuedNotice() } }

@@ -49,10 +49,10 @@ public struct WatchCheckRunner: Sendable {
 
     private let llm: any LLMClient
     private let executor: ToolExecutor
-    private let settings: @Sendable () async -> Settings
+    let settings: @Sendable () async -> Settings
     private let prompt: @Sendable () async -> String
-    private let now: @Sendable () -> Date
-    private let timeZone: TimeZone
+    let now: @Sendable () -> Date
+    let timeZone: TimeZone
     private let limit: Duration
     /// Beleg je Prüfung (`RunReceipt`); die Zeile `watch` mit Dauer und Tokens schreibt der Scheduler.
     private let trace: TraceLog?
@@ -109,14 +109,45 @@ public struct WatchCheckRunner: Sendable {
     }
 
     private func loop(_ w: Watch, _ stats: Stats) async -> WatchCheckResult.Outcome {
-        await executor.beginTurn(userText: w.check ?? "", foreignContext: false, taintedHistory: w.foreign || !w.reported.isEmpty)
         let s = await settings()
-        let system = ChatMessage(role: .system, content: await prompt() + "\n\n" + Self.instruction)
         let time = ContextLine.now(now(), language: s.language, timeZone: timeZone)
-        var messages = [ChatMessage(role: .user, content: Self.userMessage(w, time: time))]
+        let task = Job(instruction: Self.instruction, report: Self.reportSpec, hint: Self.reportHint, notOffered: Self.notOffered,
+                        invalid: WatchReport.invalid, excluded: Self.excluded)
+        let outcome = await background(task, check: w.check ?? "", message: Self.userMessage(w, time: time),
+                                       tainted: w.foreign || !w.reported.isEmpty, stats: stats) { args -> WatchReport? in
+            if case .success(let r) = WatchReport.parse(args) { r } else { nil }
+        }
+        switch outcome {
+        case .done(let r): return r.found ? .found(r.message) : .notFound
+        case .failed(let why): return .failed(why)
+        case .cancelled: return .cancelled
+        }
+    }
+
+    /// Ein eingeschränkter Hintergrund-Zug mit eigenem Abschluss-Werkzeug (Wachen, Meldungen der Leitstelle).
+    struct Job: Sendable {
+        var instruction: String
+        var report: ToolSpec
+        var hint: String
+        var notOffered: String
+        var invalid: String
+        var excluded: Set<String>
+    }
+
+    enum Outcome<R: Sendable>: Sendable { case done(R), failed(String), cancelled }
+
+    /// Schritte bis zum Abschluss-Werkzeug: angeboten nur lesende Werkzeuge ohne `excluded`, die nicht fragen müssten, dazu der
+    /// Abschluss; gelesen wird nur dessen Aufruf (`parse`), nie freier Text.
+    func background<R: Sendable>(_ task: Job, check: String, message: String, tainted: Bool, stats: Stats,
+                                 parse: (JSONValue) -> R?) async -> Outcome<R> {
+        await executor.beginTurn(userText: check, foreignContext: false, taintedHistory: tainted)
+        let s = await settings()
+        let system = ChatMessage(role: .system, content: await prompt() + "\n\n" + task.instruction)
+        var messages = [ChatMessage(role: .user, content: message)]
+        let reportName = task.report.name
         for _ in 0..<Self.maxSteps {
             if Task.isCancelled { return .cancelled }
-            let offered = await executor.backgroundSpecs(excluding: Self.excluded) + [Self.reportSpec]
+            let offered = await executor.backgroundSpecs(excluding: task.excluded) + [task.report]
             let names = Set(offered.map(\.name))
             let request = ChatRequest(model: s.model(for: .main), messages: [system] + messages, tools: offered,
                                       think: s.thinkValue, keepAlive: s.keepAlive)
@@ -135,21 +166,21 @@ public struct WatchCheckRunner: Sendable {
                 return .failed(Self.describe(error))
             }
             if Task.isCancelled { return .cancelled }
-            stats.add(chunkStats, tools: calls.map(\.name))
+            stats.add(chunkStats, tools: calls.map(\.name).filter { $0 != reportName })
             messages.append(ChatMessage(role: .assistant, content: text, toolCalls: calls, providerData: providerData))
-            if let call = calls.first(where: { $0.name == Self.reportTool }), case .success(let r) = WatchReport.parse(call.arguments) {
-                return r.found ? .found(r.message) : .notFound
+            if let call = calls.first(where: { $0.name == reportName }), let r = parse(call.arguments) {
+                return .done(r)
             }
             if calls.isEmpty {
-                messages.append(ChatMessage(role: .user, content: Self.reportHint))
+                messages.append(ChatMessage(role: .user, content: task.hint))
                 continue
             }
             for call in calls {
                 if Task.isCancelled { return .cancelled }
-                let result: ToolResult = if call.name == Self.reportTool {
-                    .error(WatchReport.invalid)
+                let result: ToolResult = if call.name == reportName {
+                    .error(task.invalid)
                 } else if !names.contains(call.name) {
-                    .error(Self.notOffered)  // nie etwas außerhalb der Auswahl, auch wenn der Executor es kennt
+                    .error(task.notOffered)  // nie etwas außerhalb der Auswahl, auch wenn der Executor es kennt
                 } else {
                     await executor.execute(call)
                 }
@@ -157,7 +188,7 @@ public struct WatchCheckRunner: Sendable {
                                             toolCallID: call.id, isObservation: result.isObservation))
             }
         }
-        return .failed("no watch_report after \(Self.maxSteps) steps")
+        return .failed("no \(reportName) after \(Self.maxSteps) steps")
     }
 
     /// Fürs Protokoll; ohne Texte von Servern (die könnten Geheimnisse nennen).
@@ -172,7 +203,7 @@ public struct WatchCheckRunner: Sendable {
     }
 
     /// Messwerte über alle Schritte, auch wenn das Zeitlimit greift.
-    private final class Stats: @unchecked Sendable {
+    final class Stats: @unchecked Sendable {
         private let lock = NSLock()
         private var value = WatchCheckResult(outcome: .notFound)
         func add(_ s: ChatStats, tools: [String]) {
@@ -180,7 +211,7 @@ public struct WatchCheckRunner: Sendable {
                 value.steps += 1
                 value.promptTokens += s.promptTokens
                 value.outputTokens += s.outputTokens
-                value.tools += tools.filter { $0 != WatchCheckRunner.reportTool }
+                value.tools += tools
             }
         }
         var result: WatchCheckResult { lock.withLock { value } }

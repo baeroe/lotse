@@ -54,9 +54,12 @@ public struct AttentionItem: Equatable, Sendable, Identifiable {
     public var answers: [Answer]
     /// Nur aus der Liste bekannt (kein Hook): Lotse kann nur hinführen.
     public var fromListOnly: Bool
+    /// „Was geht ab“ der Sitzung (lokales Modell, bereinigt), nur zur Anzeige.
+    public var summary: String?
 
     public init(id: String, session: String, kind: Kind, place: String, tool: String? = nil, preview: String? = nil, detail: String? = nil,
-                since: Date, answers: [Answer] = [], fromListOnly: Bool = false) {
+                since: Date, answers: [Answer] = [], fromListOnly: Bool = false, summary: String? = nil) {
+        self.summary = summary
         self.id = id; self.session = session; self.kind = kind; self.place = place; self.tool = tool; self.preview = preview
         self.detail = detail; self.since = since; self.answers = answers; self.fromListOnly = fromListOnly
     }

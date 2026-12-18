@@ -408,16 +408,16 @@ public final class SessionBook: Sendable {
                 let detail = ask.kind == .question ? AttentionItem.clean(ask.questions.first?.question, AttentionItem.maxDetail) : nil
                 out.append(AttentionItem(id: ask.item, session: id, kind: ask.kind, place: place, tool: ask.tool.flatMap { AttentionItem.clean($0, 40) },
                                          preview: AttentionItem.clean(ask.preview, AttentionItem.maxPreview), detail: detail, since: ask.since,
-                                         answers: answers(ask).map(cleanAnswer)))
+                                         answers: answers(ask).map(cleanAnswer), summary: e.summary))
             } else if let w = e.wait {
                 out.append(AttentionItem(id: w.item, session: id, kind: e.listWait == .question ? .question : .permission, place: place,
-                                         since: w.at, fromListOnly: true))
+                                         since: w.at, fromListOnly: true, summary: e.summary))
             }
             if let f = e.failure {
-                out.append(AttentionItem(id: f.item, session: id, kind: .error, place: place, detail: f.text, since: f.at))
+                out.append(AttentionItem(id: f.item, session: id, kind: .error, place: place, detail: f.text, since: f.at, summary: e.summary))
             }
             if let d = e.done, e.ask == nil, e.wait == nil {
-                out.append(AttentionItem(id: d.item, session: id, kind: .done, place: place, detail: d.text, since: d.at))
+                out.append(AttentionItem(id: d.item, session: id, kind: .done, place: place, detail: d.text, since: d.at, summary: e.summary))
             }
         }
         return AttentionItem.sorted(out)

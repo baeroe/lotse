@@ -91,7 +91,7 @@ public struct AttentionPanelView: View {
                 ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
                     let isSelected = index == model.selected
                     Button { model.select(index); model.handle(.jump) } label: {
-                        AttentionRow(item: item, palette: p, selected: isSelected)
+                        AttentionRow(item: item, palette: p, selected: isSelected, showsSummary: true)
                     }
                     .buttonStyle(.plain)
                     .help(item.title)
