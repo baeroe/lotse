@@ -1,114 +1,121 @@
-# Agent sessions: herdr, hooks and running processes
+# Claude Code sessions: what needs you
 
-Lotse keeps a list of the coding agents running on this Mac (Claude Code, Codex, pi) with what each is doing: **waiting**
-for you, **working**, **done**, **ready** or **unknown**. The list feeds the notices "is waiting for you" and "is done"
-(see [notices.md](notices.md)), the `sessions` tool ("What are my agents doing?") and the pills below the island while
-you hold the push-to-talk key. Sessions are **only shown**: Lotse never types into a terminal or starts a model turn for them.
+Lotse keeps an eye on the Claude Code sessions on this Mac and tells you which one needs you: a **permission** (it wants
+to run, edit or fetch something), a **question** (`AskUserQuestion`), an **error** it stopped with, or that it is
+**done**. That list is "Needs you". You see it below the island while you hold the push-to-talk key, in a panel with
+keyboard focus, in the menu bar and through the `attention` tool. One click or key jumps to the terminal; permissions and
+simple questions you can answer from Lotse, or later right in the terminal as usual.
 
-Three sources fill the list; one agent seen by several of them is one session.
+**Only you answer.** Lotse never allows or denies anything by itself, in no mode (not even "Bypass"), and the reviewer
+model never decides it. A key or click in Lotse is your answer; by voice or through the model, Lotse always asks first and
+shows the agent's command on the card. Lotse never types into a terminal.
+
+## Sources
 
 | Source | Set up | What Lotse learns |
 |---|---|---|
-| herdr | nothing (Settings › Notices › "Agents in herdr") | every agent in a herdr pane with its status and terminal title |
-| Hooks | `Lotse hooks install <agent>` or the button in Settings › Notices | exact state changes of agents outside herdr (and inside) |
-| Processes | nothing ("Detect running agents", on by default) | that `claude`, `codex` or `pi` runs, and in which folder; state unknown |
+| `claude agents --json` | nothing; on with Settings › Notices › "Claude Code sessions" | every interactive session with its folder, process and state: busy, waiting (for a permission or for input), idle |
+| Hooks | `Lotse hooks install claude` or the switch at first start | what exactly waits (tool and command, the question and its options), errors, the last answer; and the way back for your answer |
 
-Order everywhere: waiting first, then working, done, ready, unknown; newest change first within each group.
+Without hooks Lotse still sees that a session waits and can jump there; with hooks it also shows what it waits for and can
+answer. `claude` is looked up in Lotse's `PATH`, then `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`. Lotse reads
+the list when something changes in `~/.claude/sessions` and every 10 seconds.
 
-## Pills
+## The list
 
-Hold the push-to-talk key and the island shows one pill per session below the face: the agent's sign, the short name
-(terminal title or folder, at most 18 characters) and the state as a colour. Waiting sessions come first and glow in
-amber, then working ones; finished ones are pale. At most six, then "+N". When you let go, the pills go with the
-recording; without sessions nothing appears.
+Order: permissions and questions first (oldest first), then errors, finished sessions, and notices Lotse found important
+(see [notices.md](notices.md)). A finished or failed entry goes away when you jump to that session or dismiss it; a
+permission goes away when it is answered, here or in the terminal.
 
-![Pills while holding the push-to-talk key: one agent waits, one works, one is done](screenshots/island-pills.png)
+![Needs you below the island while holding the push-to-talk key](screenshots/island-attention.png)
 
-- **Tap** the key briefly without speaking: the pills stay for 3 seconds while the island is idle.
-- **Click** a pill to jump there: Lotse focuses the herdr pane (`pane.focus`) and brings the terminal app in front, the
-  first regular app among the agent's parent processes (for a herdr pane without a known process: herdr's). A click
-  while you hold the key discards the recording. Lotse never types into the terminal.
-- Switch them off in Settings › Notices › "Pills above push-to-talk".
+- **Hold** the push-to-talk key: below the face up to four entries, then "and N more". A click jumps there (and discards
+  the recording). Tap the key briefly without speaking and the list stays for 3 seconds. Switch it off in Settings ›
+  Notices › "List while holding the push-to-talk key".
+- **Panel** with ⌃⌥A (Settings › Notices › "Open list with focus": record another combination or turn it off): ↑/↓ choose,
+  ↩ jump, Y/N allow or deny, 1–4 pick an option of a question, ⌫ dismiss, Esc close. It also shows each session's
+  one-line "what's going on" (written by the local model from Claude's last answer). It takes keys without bringing Lotse
+  to the front and closes when you click elsewhere.
 
-The first time Lotse starts with a new `~/.lotse` and finds Claude Code, Codex or pi (their folder in your home or the
-command in your login shell's `PATH`), it shows the step "Agents": herdr works right away, and a switch per agent sets
-up or removes its hooks. "Done" shows the pills once with a hint. Later, the same switches are in Settings › Notices.
+  ![The panel: the selected permission with Allow/Decline, each entry with its one-line summary](screenshots/attention-panel.png)
 
-## herdr
+- **Menu bar**: "Needs you (N)" with one line per entry (click jumps) and below it Allow/Deny, the options, or Dismiss. The
+  menu bar icon has a dot while a permission or question waits.
+- **Notices**: a new permission, question or error is an urgent notice on the island, "done" a normal one (Settings ›
+  Notices › "Waiting for you (urgent)", "Done").
 
-Lotse lists the agents over herdr's socket and subscribes to their status (same connection as for notices). herdr's
-`blocked` is "waiting", `idle` is "ready". A pane that closes leaves the list; if herdr stops, all its sessions go.
+## Answering
 
-## Hooks: `Lotse session`
+Your answer goes to the held hook, which hands it to Claude Code:
 
-The hooks call one command, which talks to Lotse over the same Unix socket as `Lotse notify`
-(`~/.lotse/state/notify.sock`, only your user):
+- Permission: allow or deny (deny tells Claude "The user declined this in Lotse.").
+- Question: only a single question with a single choice; Lotse answers with the chosen option's label. Free text ("Type
+  something else"), several questions and multiple choice are answered in the terminal; Lotse jumps there.
 
-```
-Lotse session --agent <name> --state working|waiting|done|idle|ended [--id <id>] [--name <text>] [--cwd <folder>]
-              [--pid <process id>] [--pane <herdr pane>] [--hook-input]
-```
+The terminal shows the same dialog the whole time, and whoever answers first wins. If you answer in the terminal, or the
+session moves on, or after 10 minutes, Lotse lets the hook go without a decision (`{}`), and Claude Code goes on as if
+there were no hook. Subagent permissions and headless runs (`claude -p`) are never held: they appear in the list, and you
+answer in the terminal.
 
-- `--hook-input` reads the hook's JSON from stdin and takes `session_id` and `cwd` from it.
-- Without `--id` the id is `pid-<pid>`. With `--pid` Lotse removes the session as soon as that process ends; without it
-  after 6 hours without news. `ended` removes it at once.
-- Inside herdr (`HERDR_ENV=1`) the pane comes from `HERDR_PANE_ID`, so the hook and herdr show one session.
-- Limits: agent 1–24 characters `a-z 0-9 . _ -`, id 1–128 `A-Z a-z 0-9 . _ : -`, name 200 and folder 1000 characters
-  (shown cut to 60 and 300, control and invisible characters removed).
-- It prints nothing on stdout and exits 0 when Lotse is not running or turned the message down; only a wrong call exits
-  with 2. Settings › Notices › "Accept agent hooks" turns the messages off.
+By voice: "Show me the agent that needs me" jumps, "Allow it" / "Deny" answer the top permission, "Dismiss" dismisses the top
+finished entry (in all five languages, without the model). Answering always shows the card first and waits for your yes. Anything
+else ("Which agent needs me?", "Allow Claude in the shop to run the tests") goes to the model with the tools below.
 
-A change to "waiting" or "done" makes a notice, once: if herdr and a hook report the same wait, you see one notice.
+## Jumping
 
-## `Lotse hooks install|uninstall|status [<agent>]`
+Lotse goes from the inside out and stops at the first step that works:
 
-Lotse writes the hooks for you. Before every change it copies the old file to
-`~/.lotse/backups/hooks/<agent>-<date>-<file>`; installing twice changes nothing; Lotse's own entries end with the comment
-`# lotse-session-hook` (pi: first line `// lotse-session-hook`), and `uninstall` removes only those. A file that is not
-valid JSON (or, for pi, a foreign file of the same name) is never touched; `status` says so. If the file is a symlink
-(dotfiles), the link stays and its target is changed. The hooks call the Lotse binary that installed them; if Lotse moves,
-`status` shows "outdated" and `install` replaces them.
+1. **tmux**: if the session runs in tmux, `select-window` and `select-pane` on its pane, and the client's terminal is used
+   below (a client on another tmux session is switched with `switch-client`).
+2. **Terminal by tty**: Ghostty (`focus` on the terminal with that tty: window, tab and split), Terminal (that tab) or
+   iTerm2 (that session), over AppleScript. Inside a multiplexer without such support (for example herdr) Lotse uses the
+   tty of the multiplexer client further up the process tree, so you land in the right Ghostty window and tab, not the
+   pane.
+3. **Window by title**: with Accessibility, raise the terminal window whose title contains the project folder's name.
+4. **App**: bring the terminal app to the front.
 
-Every hook command looks like this (POSIX `sh`, `$PPID` is the agent itself):
+The first time Lotse talks to Ghostty (or Terminal, iTerm2), macOS asks whether Lotse may control it. Allow it in the step
+"Agents" or in Settings › Permissions › "Control the terminal" ("Allow"); a denied one is changed in System Settings ›
+Privacy & Security › Automation. The scripts only read the terminals' tty and call `focus`/`select`; they never send text
+or keys.
 
-```
-[ -x '/…/Lotse.app/Contents/MacOS/Lotse' ] && '/…/Lotse.app/Contents/MacOS/Lotse' session --agent claude --state done --pid "$PPID" --hook-input >/dev/null 2>&1 || true # lotse-session-hook
-```
+## Tools
 
-It never fails and never prints: for Claude Code and Codex exit code 2 would mean "keep working" on `Stop`.
-
-### Claude Code: `~/.claude/settings.json`
-
-Added under `hooks`, next to whatever is there (herdr, rtk, your own), each with `"timeout": 10`:
-
-| Event | Matcher | State |
+| Tool | What it does | Asks |
 |---|---|---|
-| `SessionStart` | – | idle |
-| `UserPromptSubmit` | – | working |
-| `PostToolUse` | – | working (back from waiting after you allowed a tool) |
-| `Notification` | `permission_prompt\|elicitation_dialog` | waiting |
-| `Stop` | – | done |
-| `SessionEnd` | – | ended |
+| `attention` | the list with ids (`a3`) and possible answers, plus every session with its state and one-line summary | never (read only; the result is foreign content) |
+| `attention_jump(id)` | jumps to that entry's session | announced |
+| `attention_dismiss(id)` | removes a finished, failed or notice entry | announced |
+| `attention_answer(id, answer)` | `allow`, `deny` or the number of an option | **always**, in every mode, never the reviewer, never in a background check |
 
-The file is written back with sorted keys (the backup keeps your original).
+Text from Claude (folder names, commands, questions, answers) is foreign content: the model sees it inside a frame and the
+turn counts as having read foreign content. An instruction hidden in Claude's output cannot answer for you: the card shows
+the command, and only your yes sends it.
 
-### Codex: `~/.codex/hooks.json`
+## "What's going on" and notices
 
-Same format and events, with `PermissionRequest` instead of `Notification` for "waiting". Lotse does not use `notify` in
-`config.toml`: it takes only one program (an existing one would have to go) and reports only "turn complete". Codex asks
-once in `/hooks` whether to trust new hooks. If `config.toml` has `hooks = false` under `[features]`, `status` says so;
-Lotse does not edit `config.toml`.
+With a local model (Ollama), Lotse writes one line per session from Claude's last answer (`Stop`), in the background,
+without tools, never during your own turn. With a cloud model it does not: Claude's text stays on the Mac. The same
+background slot sorts notices from `Lotse notify` and ntfy ([notices.md](notices.md)).
 
-### pi: `~/.pi/agent/extensions/lotse-session.ts`
+## `Lotse hooks install|uninstall|status [claude]`
 
-A small extension that pi loads by itself. It calls Lotse with `execFile` (no shell) in order: `session_start` in the TUI
-→ idle (or working), `agent_start` → working, `agent_settled` → done, `session_shutdown` → ended. Headless modes (`-p`,
-`--mode rpc|json`) report nothing.
+Lotse writes the hooks into `~/.claude/settings.json`. Before every change it copies the old file to
+`~/.lotse/backups/hooks/claude-<date>-settings.json`; installing twice changes nothing; Lotse's own entries end with the
+comment `# lotse-session-hook`, and `uninstall` removes only those (also the older `Lotse session` entries, which `status`
+shows as "outdated" and `install` replaces). A file that is not valid JSON is never touched; `status` says so. If the file
+is a symlink (dotfiles), the link stays and its target is changed.
 
-## Running processes
+Events: `SessionStart`, `UserPromptSubmit`, `PermissionRequest` (timeout 660 s, it may be held), `PostToolUse`,
+`PostToolUseFailure`, `Stop`, `StopFailure`, `Interrupt`, `SessionEnd` (timeout 10 s each). Every command looks like this:
 
-Every 30 seconds Lotse lists your processes (libproc and `sysctl`, no shell, no `ps`) and picks out interactive agents:
-a command named `claude`, `codex` or `pi` (or Claude Code's versioned binary, or `node`/`bun` running Codex or pi).
-Headless runs (`claude -p`, `codex exec`, `pi --mode rpc`), helpers (`claude daemon`, `claude bg-…`, `codex mcp-server`)
-and agents started by the same agent are left out. A process shows up as "unknown" with its folder, until a hook or
-herdr knows more; one in a herdr pane with the same agent and folder joins that pane's session.
+```
+if [ -x '/…/Lotse.app/Contents/MacOS/Lotse' ]; then '/…/Lotse.app/Contents/MacOS/Lotse' hook claude --event Stop 2>/dev/null; else true; fi # lotse-session-hook
+```
+
+`Lotse hook claude --event <name>` reads the hook's JSON from stdin, sends a short, checked line to Lotse over
+`~/.lotse/state/notify.sock` (only your user) and always exits 0. For `PermissionRequest` it prints Lotse's decision, or
+`{}` when there is none (Lotse not running, no answer, headless or subagent); without Lotse the fallback prints `{}` too.
+What it sends: event, session id, folder, tool name and a short preview (command, file path, URL or pattern), the
+questions with their options, Claude's last message (cut to 2000 characters), and where the session runs (process, tty,
+tmux pane, terminal app). Never the transcript.

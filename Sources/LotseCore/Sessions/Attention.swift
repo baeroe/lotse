@@ -81,6 +81,8 @@ public struct AttentionItem: Equatable, Sendable, Identifiable {
 
     /// Befehl/Datei in Backticks, ohne Backticks darin.
     static func code(_ s: String) -> String { "`" + s.replacingOccurrences(of: "`", with: "'") + "`" }
+    /// Fürs Modell in Anführungszeichen statt Backticks (sonst übernimmt es sie als Markdown in die gesprochene Antwort).
+    static func quoted(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "'") + "\"" }
 
     enum Action { case run, edit, fetch, use }
 
@@ -123,9 +125,9 @@ public struct AttentionItem: Equatable, Sendable, Identifiable {
                 line = "Claude in \(p) waits for a permission (details only in the terminal)"
             } else {
                 switch action {
-                case .run: line = "Claude in \(p) wants to run \(Self.code(preview ?? ""))"
-                case .edit: line = "Claude in \(p) wants to edit \(Self.code(preview ?? ""))"
-                case .fetch: line = "Claude in \(p) wants to fetch \(Self.code(preview ?? ""))"
+                case .run: line = "Claude in \(p) wants to run \(Self.quoted(preview ?? ""))"
+                case .edit: line = "Claude in \(p) wants to edit \(Self.quoted(preview ?? ""))"
+                case .fetch: line = "Claude in \(p) wants to fetch \(Self.quoted(preview ?? ""))"
                 case .use: line = "Claude in \(p) wants to use \(tool ?? "a tool")"
                 }
             }

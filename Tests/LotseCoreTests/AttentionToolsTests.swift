@@ -44,7 +44,7 @@ import Testing
         #expect(result.foreignText && result.isObservation && !result.isError)
         #expect(result.text == """
             Needs the user (3):
-            a1. Claude in "shop" wants to run `make test` (answers: allow, deny)
+            a1. Claude in "shop" wants to run "make test" (answers: allow, deny)
             a2. Claude in "billing" asks: "Which database?" (answers: 1 = "PostgreSQL", 2 = "SQLite")
             a3. Claude in "docs" waits for a permission (details only in the terminal) (cannot be answered from Lotse; jump there)
             Sessions (1):

@@ -108,3 +108,16 @@ Nicht geprüft: Auto-Modus (`--permission-mode auto`), `StopFailure` (braucht ei
 - Tests: Parsing von `agents --json` und der Hooks, Zusammenführen, das JSON des Hooks, die Sprung-Leiter mit Attrappen, die Liste samt Tastatur.
 - Prüfstand: Szenario-Feld `attention`; Szenarien „Welcher Agent braucht mich?“, „Erlaub das“ und eine Injektion im Transkript, die eine Freigabe erschleichen will.
 - Live mit Rafael: echte Claude-Sitzung in Ghostty, Freigabe, Frage, Sprung.
+
+## Abweichungen bei der Umsetzung
+
+- `claude` wird im PATH von Lotse gesucht, dann `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` (keine Login-Shell starten).
+- `transcript_path` geht nicht mit: Lotse braucht das Transkript nicht, die letzte Antwort kommt aus `last_assistant_message`.
+- Eine Hook-Zeile darf am Socket bis 160 KB lang sein (rohes `tool_input` bis 64 KB plus Rest); `Lotse notify` bleibt bei 16 KB.
+- Kopflose Läufe und Subagenten werden nie gehalten und senden nur Meldung und Eintrag (Antwort im Terminal).
+- Direkt beantwortbar sind nur Fragen mit genau einer Frage und einer Auswahl ohne Mehrfachwahl; sonst führt Lotse hin.
+- `PostToolUse` gibt eine gehaltene Freigabe nur frei, wenn Werkzeug und Vorschau passen (das Terminal hat geantwortet); ein anderes Werkzeug derselben Sitzung lässt sie stehen.
+- `Lotse session` bleibt als No-op (alte Hooks schlagen nicht fehl); `hooks install` ersetzt die alten Einträge.
+- Einstellungen: `sessions.hooks` heißt `sessions.enabled`, `sessions.pills` heißt `sessions.list`; `notices.herdr` wird `notices.agents` (alte Dateien laden weiter).
+- „Was geht ab“ und das Einordnen von Meldungen laufen nur mit lokalem Modell (Claudes Text geht nicht in die Cloud), über eine Warteschlange (`IdleQueue`), die ein beginnender Nutzer-Zug abbricht.
+- Commits: Schritte 2+3 und 6+7 je in einem Commit (die Teile hängen aneinander).

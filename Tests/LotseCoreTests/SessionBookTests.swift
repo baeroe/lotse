@@ -34,7 +34,7 @@ import Testing
         #expect(u.hold == "r1" && u.added.count == 1)
         #expect(item.kind == .permission && item.place == "shop" && item.answers == [.allow, .deny])
         #expect(item.title == "Claude in shop will `rm -rf build` ausführen")
-        #expect(item.modelLine == "Claude in \"shop\" wants to run `rm -rf build` (answers: allow, deny)")
+        #expect(item.modelLine == "Claude in \"shop\" wants to run \"rm -rf build\" (answers: allow, deny)")
         #expect(b.sessions.first?.state == .waiting)
         // Antwort des Nutzers: zuerst vorbereiten, nach dem Zustellen weg.
         #expect(b.prepareAnswer(item.id, .allow) == .success(.init(request: "r1", reply: ClaudeHookReply.permission(allow: true))))

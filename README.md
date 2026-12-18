@@ -104,14 +104,16 @@ you approved in `state/` and compares at launch.
   Code, write tools, skills, MCP entries and instructions for you. Everything they write waits for your approval.
 - **Watches** ([docs/watches.md](docs/watches.md)): "remind me every 20 minutes to drink water" or "tell me when the mail
   from Ada arrives": reminders and checks with read-only tools that run in the background, for up to 24 hours.
-- **Notices** ([docs/notices.md](docs/notices.md)): coding agents (via hooks or herdr) that wait for you or are done, anything you
-  send with `Lotse notify --title … --text …` (e.g. from a Claude Code hook), and messages from an ntfy topic show up
-  on the island with a sound; urgent ones stay in the menu bar until you mark them as done. Notices are only shown, they
-  never start the model or a tool.
-- **Agent sessions** ([docs/sessions.md](docs/sessions.md)): Lotse knows which coding agents run on this Mac (Claude
-  Code, Codex, pi; from herdr, from hooks it sets up with `Lotse hooks install <agent>`, and from running processes)
-  and what they do. Hold the push-to-talk key and a pill per session shows below the island, waiting ones first; a click
-  jumps to the herdr pane or the terminal. Ask "What are my agents doing?" and the `sessions` tool answers.
+- **Notices** ([docs/notices.md](docs/notices.md)): Claude Code sessions that wait for you or are done, anything you
+  send with `Lotse notify --title … --text …`, and messages from an ntfy topic show up on the island with a sound; urgent
+  ones stay in the menu bar until you mark them as done. Notices are only shown, they never start the model or a tool.
+- **Needs you** ([docs/sessions.md](docs/sessions.md)): Lotse follows your Claude Code sessions (`claude agents` plus
+  hooks it sets up with `Lotse hooks install claude`) and lists what needs you: a permission, a question, an error, a
+  finished session. Hold the push-to-talk key to see it, press ⌃⌥A for a panel you drive with the keyboard, or ask "Which
+  agent needs me?". One click or key jumps to the right terminal tab (tmux pane, Ghostty, Terminal, iTerm2); Y/N answers
+  a permission. Only you answer: by voice or through the model Lotse always asks first, in every mode.
+
+  ![Needs you below the island while holding the push-to-talk key](docs/screenshots/island-attention.png)
 - **Voice** ([docs/voice.md](docs/voice.md)): speech recognition with Apple's on-device engine or your own
   OpenAI-compatible server (e.g. whisper.cpp); read-aloud off, with system voices, or through your own server.
 

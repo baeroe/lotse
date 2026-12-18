@@ -44,7 +44,7 @@ public struct AttentionTools: ToolProvider {
             ToolSpec(name: Self.list,
                      description: "Lists what the user's Claude Code sessions need from them (permissions, questions, errors, finished work, "
                         + "notices; each with an id and the possible answers) and what each session is doing. Use it when the user "
-                        + "asks what their agents are doing or which one needs them.",
+                        + "asks what their agents are doing or which one needs them. Lead with what needs the user; mention the rest only briefly.",
                      parameters: object([:]), readOnly: true),
             ToolSpec(name: Self.jump, description: "Brings the terminal of that entry's session to the front so the user can act there.",
                      parameters: object(["id": id], required: ["id"])),

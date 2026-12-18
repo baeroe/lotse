@@ -29,7 +29,7 @@ shots: build
 
 # Bilder fürs README (englische Oberfläche, nur Demo-Daten) nach docs/screenshots/. Über das Debug-Binary von `swift build`,
 # nicht über build/Lotse.app: baut das Bundle nicht neu und beendet keine laufende Lotse; LOTSE_HOME zeigt auf einen Temp-Ordner.
-README_SHOTS := island-confirm-readme-dark.png:island-confirm.png island-pills-3-dark.png:island-pills.png settings-tools-readme-light.png:settings-tools.png settings-changes-tool-light.png:settings-changes-tool.png
+README_SHOTS := island-confirm-readme-dark.png:island-confirm.png island-attention-3-dark.png:island-attention.png attention-panel-dark.png:attention-panel.png settings-tools-readme-light.png:settings-tools.png settings-changes-tool-light.png:settings-changes-tool.png
 readme-shots:
 	swift build --product Lotse
 	rm -rf build/readme-shots && mkdir -p build/readme-shots/home docs/screenshots

@@ -92,21 +92,19 @@ Die Karte zeigt: die Frage des Nutzers (klein), eine menschliche Zeile („Ticke
 - Der Entwurf kürzt lange Werte am Ende (mehr kann CSS nicht). In Swift bitte wie heute in der Mitte kürzen (`lineLimit(2)`, `.truncationMode(.middle)`), damit Anfang und Ende eines Werts sichtbar bleiben.
 - Antwortet man per Sprache, bleibt die Karte stehen, der Indikator bleibt bernsteinfarben und hört zu, die Tastenzeile wird zur Zeile mit dem Gesagten.
 
-### Pills der Agenten-Sitzungen (umgesetzt)
+### Liste „Das musst du tun“ (umgesetzt, vorher Pills der Agenten-Sitzungen)
 
-Szenen „Pills, …“ im Entwurf; umgesetzt in `PillsView.swift` (Pill, Reihen-Layout `CenteredRows`), Sichtbarkeit in Core (`SessionPills.shown`, `shortName`), Zustand in `IslandModel` (`sessions`, `pillsEnabled`, `tapPills`, `pillHint`).
+Szenen „Pills, …“ im Entwurf (seit der Leitstelle eine Liste statt Pills); umgesetzt in `AttentionListView.swift` (Zeilen) und `AttentionPanel.swift` (Panel mit Fokus, ⌃⌥A), Sichtbarkeit in Core (`AttentionList.shown`), Zustand in `IslandModel` (`attention`, `listEnabled`, `tapList`, `listHint`).
 
 | | Wert |
 |---|---|
-| Wann | beim Halten der Sprechtaste (Zuhören ohne offene Rückfrage); kurz angetippt in Ruhe 3 s (`SessionPills.tapSeconds`); beim Loslassen weg; ohne Sitzungen oder mit Schalter aus nie |
+| Wann | beim Halten der Sprechtaste (Zuhören ohne offene Rückfrage); kurz angetippt in Ruhe 3 s (`AttentionList.tapSeconds`); beim Loslassen weg; ohne Einträge oder mit Schalter aus nie |
 | Lage | 10 pt unter dem Indikator, die Blase rückt um ihre Höhe plus 10 pt nach unten (gemessen per `onGeometryChange`, gleiche Feder); angetippt 14 pt unter der Leiste |
-| Pill | 26 pt hoch, Glas wie die Blase, Punkt 7 pt in der Farbe des Zustands, Zeichen des Agenten (SF Symbol, pi als „π“), Name 12 pt, höchstens 18 Zeichen |
-| Zustände | wartet: Bernstein-Rand 1,5 pt und Schein, Name halbfett; arbeitet: Akzent; fertig: ganze Pill 55 %; bereit: gedämpft; unbekannt: Ring |
-| Reihen | zentriert, höchstens 540 pt breit (breiter als die Blase, damit drei lange Namen in eine Reihe passen), 6 pt Abstand; höchstens sechs Pills, dann „+N“ |
-| Klick | das Panel nimmt Klicks nur über den Rahmen der Pills an (wie bei „Stopp“, Abfrage alle 50 ms); Klick verwirft eine laufende Aufnahme und springt: herdr `pane.focus`, dann die erste normale App in der Eltern-Kette (`SessionJump`) |
-| Vorführung | nach dem Schritt „Agenten“ einmal 8 s mit Hinweis „Halte ⌥ rechts, …“ unter den Pills (auch ohne Sitzungen) |
+| Liste | „Das musst du tun“ (Leitstelle, ersetzt die Pills am 2026-12-18): eine Glaskarte 420 pt breit, je Eintrag eine Zeile 30 pt mit Punkt 8 pt (Freigabe/Frage Bernstein, Fehler Rot, fertig Akzent, Meldung gedämpft) und Titel 12,5 pt (wartende halbfett, eine Zeile, Mitte gekürzt); höchstens vier, dann „und N weitere“ |
+| Klick | das Panel nimmt Klicks nur über den Rahmen der Zeilen an (wie bei „Stopp“, Abfrage alle 50 ms); Klick verwirft eine laufende Aufnahme und springt (`SessionJump`, Sprung-Leiter) |
+| Vorführung | nach dem Schritt „Agenten“ einmal 8 s mit Hinweis „Halte ⌥ rechts, …“ unter der Liste (auch ohne Einträge) |
 
-Bilder: `island-pills-1|3|8|tap|hint-<hell|dunkel>.png` per `--render-shots`.
+Bilder: `island-attention-1|3|6|tap|hint-<hell|dunkel>.png` und `attention-panel-<hell|dunkel>.png` per `--render-shots`.
 
 ## Änderungen am Datenfluss
 

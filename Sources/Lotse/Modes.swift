@@ -155,12 +155,15 @@ enum Modes {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let all: [AttentionItem] = [
             AttentionItem(id: "a1", session: "s1", kind: .permission, place: "shop", tool: "Bash", preview: "make test",
-                          since: now.addingTimeInterval(-300), answers: [.allow, .deny]),
+                          since: now.addingTimeInterval(-300), answers: [.allow, .deny],
+                          summary: demo("Hat den Warenkorb-Fehler behoben und prüft jetzt die Tests", "Fixed the cart bug and is checking the tests")),
             AttentionItem(id: "a2", session: "s2", kind: .question, place: "billing",
                           detail: demo("Welche Datenbank soll ich nehmen?", "Which database should I use?"),
-                          since: now.addingTimeInterval(-200), answers: [.option(0, "PostgreSQL"), .option(1, "SQLite")]),
+                          since: now.addingTimeInterval(-200), answers: [.option(0, "PostgreSQL"), .option(1, "SQLite")],
+                          summary: demo("Baut den Export für Rechnungen", "Builds the invoice export")),
             AttentionItem(id: "a3", session: "s3", kind: .error, place: "portfolio", detail: "API error 529", since: now.addingTimeInterval(-150)),
-            AttentionItem(id: "a4", session: "s4", kind: .done, place: "shop-api", since: now.addingTimeInterval(-100)),
+            AttentionItem(id: "a4", session: "s4", kind: .done, place: "shop-api", since: now.addingTimeInterval(-100),
+                          summary: demo("Neuer Endpunkt für Gutscheine ist fertig, alle Tests grün", "New coupon endpoint is done, all tests green")),
             AttentionItem(id: "a5", session: "s5", kind: .done, place: "docs", since: now.addingTimeInterval(-60)),
             AttentionItem(id: "a6", session: "", kind: .notice, place: "", detail: demo("Build für BILL ist rot", "BILL build is red"),
                           since: now.addingTimeInterval(-30)),
