@@ -78,9 +78,11 @@ Nicht nach draußen: App öffnen (nur ein Name), Einstellungen öffnen, Screensh
 
 ### Regeln in „Auto“ (in dieser Reihenfolge)
 
-1. Frei: Lesen (`look`, `skill`), MCP mit „Ja, immer“, Skript-Tool mit `confirm: never` vor Fremdinhalt, MCP mit `readOnlyHint` vor Fremdinhalt (lesen braucht keinen Prüfer).
+1. Frei: Lesen (`look`, `skill`), MCP mit „Ja, immer“, Skript-Tool mit `confirm: never` vor Fremdinhalt, MCP mit `readOnlyHint` auch nach Fremdinhalt (lesen braucht keinen Prüfer).
 2. Nur angekündigt: App/Einstellungen öffnen, Screenshot ablegen, Wachen; Skript-Tool mit `confirm: announce` vor Fremdinhalt; Adresse, deren Host der Nutzer genannt hat, vor Fremdinhalt.
-3. Nach Fremdinhalt fragt alles, was nach draußen geht, **ohne** Prüfer (Grund in der Rückfrage: „… nachdem Fremdinhalt gelesen wurde“).
+3. Nach Fremdinhalt fragt alles, was nach draußen geht, **ohne** Prüfer (Grund in der Rückfrage: „… nachdem Fremdinhalt gelesen wurde“). Ausnahme lesende Werkzeuge (MCP mit `readOnlyHint`, Skript-Tool mit `readonly`): sie gelten wie vor Fremdinhalt.
+
+**Lesen nach Fremdinhalt (Entscheidung 2026-12-18):** Vorher fragte „Auto“ nach Fremdinhalt auch vor jedem lesenden MCP-Aufruf („Fass die Mail zusammen“ fragte vor `get-mail`). Das war sicher, aber im Alltag lästig. Jetzt bleiben lesende Werkzeuge frei. Restrisiko: Eingeschleuster Text kann Daten in den Suchbegriff eines lesenden Aufrufs schmuggeln; sie gehen nur an einen bestätigten Server bzw. ein bestätigtes Skript. Schreibende Aufrufe, Adressen, `remember` und die Shell mit Netz fragen weiter.
 4. Sonst (MCP mit Wirkung, unbekannte Adresse, `remember`, Skript-Tool mit `confirm: ask`) entscheidet der Prüfer: `allow` → nur angekündigt (Beleg `judged`), `ask` → Rückfrage mit dem Grund des Prüfers.
 
 Folge: Liest ein Zug erst per MCP nach (z. B. Projekte, dann Ticket anlegen), fragt das Anlegen wie früher auf „Normal“; der Prüfer wirkt vor allem bei Aktionen ohne vorheriges Lesen und bei `open`, `remember` und eigenen Tools.
