@@ -20,9 +20,19 @@ public struct NoticesTab: View {
         Form {
             agentsSection
             Section {
+                Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.herdr.blocked }, { $0.herdr.blocked = $1 }))
+                Toggle(L("Ist fertig"), isOn: toggle({ $0.herdr.done }, { $0.herdr.done = $1 }))
+                Toggle(L("Pills über der Sprechtaste"), isOn: sessionToggle({ $0.pills }, { $0.pills = $1 }))
+            } header: {
+                Text(L("Melden und anzeigen"))
+            } footer: {
+                Text(L("Gilt für jeden erkannten Agenten, egal über welchen Weg."))
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Toggle(L("Befehl „Lotse notify“"), isOn: toggle({ $0.notify.enabled }, { $0.notify.enabled = $1 }))
             } header: {
-                Text(L("Quellen auf diesem Mac"))
+                Text(L("Eigene Skripte"))
             } footer: {
                 Text(L("Meldungen werden nur angezeigt: Lotse startet dafür nie das Modell oder ein Werkzeug. Beispiel: %@",
                        "Lotse notify --title Build --text ok"))
@@ -104,12 +114,7 @@ public struct NoticesTab: View {
     /// Abschnitt „Agenten“ (Design-Nachtrag Sitzungen): Quellen der Sitzungen, Meldungen bei Warten/Fertig, Pills, Hooks je Agent.
     private var agentsSection: some View {
         Section {
-            Toggle(L("Agenten in herdr"), isOn: toggle({ $0.herdr.enabled }, { $0.herdr.enabled = $1 }))
-            Toggle(L("Laufende Agenten erkennen"), isOn: sessionToggle({ $0.processes }, { $0.processes = $1 }))
             Toggle(L("Hooks von Agenten annehmen"), isOn: sessionToggle({ $0.hooks }, { $0.hooks = $1 }))
-            Toggle(L("Wartet auf dich (dringend)"), isOn: toggle({ $0.herdr.blocked }, { $0.herdr.blocked = $1 }))
-            Toggle(L("Ist fertig"), isOn: toggle({ $0.herdr.done }, { $0.herdr.done = $1 }))
-            Toggle(L("Pills über der Sprechtaste"), isOn: sessionToggle({ $0.pills }, { $0.pills = $1 }))
             if model.hookStates.isEmpty {
                 Text(L("Kein Claude Code, Codex oder pi gefunden.")).foregroundStyle(.secondary)
             }
@@ -133,8 +138,10 @@ public struct NoticesTab: View {
                     }
                 }
             }
+            Toggle(L("Laufende Agenten erkennen"), isOn: sessionToggle({ $0.processes }, { $0.processes = $1 }))
+            Toggle(L("Agenten in herdr"), isOn: toggle({ $0.herdr.enabled }, { $0.herdr.enabled = $1 }))
         } header: {
-            Text(L("Agenten"))
+            Text(L("Agenten erkennen"))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(model.hookStates.flatMap(\.notes), id: \.message) { Text($0.localized).foregroundStyle(.secondary) }
