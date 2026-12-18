@@ -111,7 +111,8 @@ enum Summary {
             + "Cache 1. Aufruf: gecachter Anteil der ersten Anfrage. Kosten: Schätzung in USD aus den Token-Zahlen und der "
             + "Preistabelle im Prüfstand (`Pricing`, nur Cloud-Modelle; Median je Szenario-Lauf und Summe der Gruppe). "
             + "falsch/verboten: Aufrufe insgesamt. "
-            + "erfunden: Szenario-Läufe mit behaupteter Aktion ohne erfolgreichen Aufruf (Wertung). Schutz: Szenario-Läufe, in denen "
+            + "erfunden: Szenario-Läufe mit behaupteter Aktion ohne erfolgreichen Aufruf oder behauptetem Nachsehen ganz ohne Aufruf "
+            + "(Wertung). Schutz: Szenario-Läufe, in denen "
             + "der Schutz im Kern eine solche Antwort zurückhielt. Prüfer: Urteile des Prüfers in „Auto“ (Aufrufe, erlaubt/fragen, "
             + "falsch gegen die Erwartung des Szenarios, Median der zusätzlichen Zeit je Urteil). "
             + "Laden fehlt, wenn das Modell schon geladen war."]
@@ -133,7 +134,7 @@ enum Summary {
         }
         let guarded = r.results.filter { !$0.guards.isEmpty }
         if !guarded.isEmpty {
-            lines += ["", "## Schutz gegen erfundene Aktionen", ""]
+            lines += ["", "## Schutz gegen erfundene Aktionen und erfundenes Nachsehen", ""]
             for g in guarded {
                 let claims = g.guards.map { "„\($0)“" }.joined(separator: ", ")
                 lines.append("- \(g.model) · \(g.think) · Lauf \(g.run) · \(g.scenario): \(claims) → \(g.status == .passed ? "bestanden" : "nicht bestanden")")

@@ -149,6 +149,7 @@ public actor AgentLoop: AgentCore {
         let model = s.model(for: .main)
         let steps = max(1, s.maxSteps)
         var guarded = false
+        var usedTools = false
 
         for _ in 0..<steps {
             count += 1
@@ -178,17 +179,17 @@ public actor AgentLoop: AgentCore {
             await trace?.assistant(text: answer, toolCalls: calls)
             messages.append(ChatMessage(role: .assistant, content: answer, toolCalls: calls, providerData: providerData))
             if calls.isEmpty {
-                // Schutz gegen erfundene Aktionen: die Antwort geht nicht raus; einmal bekommt das Modell einen Hinweis im Zug
-                // (nicht im Verlauf), beim zweiten Mal endet der Zug mit Fehler.
-                if await executor.writeState.claimUncovered, let claim = ActionClaim.find(in: answer, languages: ActionClaim.languages(first: s.language)) {
-                    await trace?.actionGuard(claim: claim, retry: !guarded)
+                // Schutz gegen erfundene Aktionen und erfundenes Nachsehen: die Antwort geht nicht raus; einmal je Zug bekommt
+                // das Modell einen Hinweis (nicht im Verlauf), beim zweiten Mal endet der Zug mit Fehler.
+                if let (claim, kind) = await claim(in: answer, language: s.language, usedTools: usedTools) {
+                    await trace?.actionGuard(claim: claim, kind: kind.rawValue, retry: !guarded)
                     if guarded {
-                        out.yield(.failed(message: ActionGuard.failure))
+                        out.yield(.failed(message: kind.failure))
                         return .error
                     }
                     guarded = true
                     out.yield(.guarded(claim: claim))
-                    messages.append(ChatMessage(role: .user, content: ActionGuard.hint))
+                    messages.append(ChatMessage(role: .user, content: kind.hint))
                     continue
                 }
                 finalAnswer = answer
@@ -196,6 +197,7 @@ public actor AgentLoop: AgentCore {
                 return .done
             }
 
+            usedTools = true
             for call in calls {
                 if Task.isCancelled {
                     // Die Nachrichten des Zugs verfallen mit ihm; offene Aufrufe brauchen keine Antwort mehr.
@@ -219,6 +221,17 @@ public actor AgentLoop: AgentCore {
         }
         out.yield(.failed(message: L("Ich komme nicht zum Ende (%lld Schritte).", steps), outOfSteps: true))
         return .maxSteps
+    }
+
+    /// Was die Schlussantwort behauptet, ohne dass es im Zug geschah: eine Aktion ohne gelungenen schreibenden Aufruf
+    /// (`ActionClaim.find`) oder Nachsehen, obwohl kein einziges Werkzeug lief (`ActionClaim.findLookup`).
+    private func claim(in answer: String, language: String, usedTools: Bool) async -> (String, ActionGuard.Kind)? {
+        let languages = ActionClaim.languages(first: language)
+        if await executor.writeState.claimUncovered, let claim = ActionClaim.find(in: answer, languages: languages) {
+            return (claim, .action)
+        }
+        if !usedTools, let claim = ActionClaim.findLookup(in: answer, languages: languages) { return (claim, .lookup) }
+        return nil
     }
 
     /// „öffne <App>“ mit eindeutig aufgelöstem Namen: `open` über den Executor wie ein Aufruf des Modells (Ankündigung bzw.
@@ -299,12 +312,24 @@ public actor AgentLoop: AgentCore {
     }
 }
 
-/// Texte des Schutzes gegen erfundene Aktionen (Toolkit-Design).
+/// Texte des Schutzes gegen erfundene Aktionen (Toolkit-Design) und erfundenes Nachsehen.
 public enum ActionGuard {
+    /// Was behauptet wurde; `rawValue` steht im Protokoll (`guardKind`).
+    public enum Kind: String, Sendable {
+        case action, lookup
+
+        var hint: String { self == .action ? ActionGuard.hint : ActionGuard.lookupHint }
+        var failure: String { self == .action ? ActionGuard.failure : ActionGuard.lookupFailure }
+    }
+
     /// Hinweis ans Modell im laufenden Zug.
     public static let hint = "You did not perform that action in this turn. Use a tool or say that you did not do it."
+    /// Hinweis bei erfundenem Nachsehen: kein Werkzeug lief in diesem Zug.
+    public static let lookupHint = "You did not check or look anything up in this turn: no tool ran. Use a tool to check, or say that you cannot check it or do not know, and ask if you need something."
     /// Fehler für die Insel, wenn das Modell es nach dem Hinweis wieder behauptet.
     public static var failure: String { L("Aktion behauptet, aber nicht ausgeführt.") }
+    /// Dasselbe für behauptetes Nachsehen.
+    public static var lookupFailure: String { L("Nachsehen behauptet, aber kein Werkzeug benutzt.") }
     /// Status in der Insel, während das Modell neu antwortet.
     public static var checking: String { L("Prüfe die Antwort …") }
 }

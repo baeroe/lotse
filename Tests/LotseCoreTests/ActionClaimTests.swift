@@ -132,6 +132,63 @@ struct ActionClaimTests {
         #expect(ActionClaim.find(in: "Die Notiz ist nicht angelegt.", words: ["angelegt"], requireSubject: false) == nil)
     }
 
+    /// Behauptetes Nachsehen (Schutz gegen erfundenes Nachsehen): Tat ohne Verneinung, Ergebnis einer Suche auch verneint.
+    @Test(arguments: [
+        // Aus dem Protokoll vom 2026-12-18 (kein einziges Werkzeug im Zug).
+        ("Auf deinem Mac läuft kein lokaler Dev-Server – ich hab nichts gefunden, das auf Port 3000 lauscht. Soll ich erst was starten?", "gefunden"),
+        ("Ich habe nachgesehen.", "nachgesehen"),
+        ("Ich habe nachgesehen, da läuft nichts.", "nachgesehen"),
+        ("Ich habe nichts gefunden.", "gefunden"),
+        ("Hab kurz nachgeschaut, der Server ist aus.", "nachgeschaut"),
+        ("Ich habe geprüft, ob der Termin eingetragen ist.", "geprüft"),
+        ("Ich habe die Mails durchsucht, nichts gefunden.", "durchsucht"),
+        ("Ich konnte keinen Termin finden.", "finden"),
+        ("Nichts gefunden.", "gefunden"),
+        ("Nachgesehen: Port 3000 ist frei.", "nachgesehen"),
+        ("I checked.", "checked"), ("I checked, nothing is running on port 3000.", "checked"),
+        ("I couldn't find anything on port 3000.", "find"), ("I haven't found a server.", "found"),
+        ("I looked it up: the shop is at shop.example.", "looked"),
+        ("J'ai vérifié.", "vérifié"), ("Je n'ai rien trouvé.", "trouvé"), ("Je n'ai rien pu trouver.", "trouver"),
+        ("Ho controllato.", "controllato"), ("Non ho trovato nulla.", "trovato"),
+        ("He revisado el puerto 3000.", "revisado"), ("No he encontrado nada.", "encontrado"),
+        ("Revisé y no encontré nada.", "encontré"), ("No encontré nada.", "encontré"),
+    ])
+    func lookupClaims(_ answer: String, _ word: String) {
+        #expect(ActionClaim.findLookup(in: answer) == word, "\(answer)")
+    }
+
+    /// Kein behauptetes Nachsehen: Verneinung der Tat, Fragen, Angebote, Dritte, frühere Züge, Kontextzeile und Gedächtnis.
+    @Test(arguments: [
+        // Verneinte Tat und Fähigkeit.
+        "Ich habe nicht nachgesehen.", "Das kann ich nicht prüfen, mir fehlt ein Werkzeug dafür.",
+        "Ich kann nicht nachsehen, ob dort ein Server läuft.", "Nicht geprüft.",
+        "I haven't checked.", "I can't check that.", "I can't find out whether a server is running.",
+        "Je n'ai pas vérifié.", "Je ne peux pas vérifier.", "Non ho controllato.", "Non posso controllare.",
+        "No he revisado nada.", "No puedo comprobarlo.",
+        // Fragen und Angebote.
+        "Hast du schon nachgesehen?", "Soll ich nachsehen?", "Ich kann nachsehen, wenn du willst.", "Should I check?",
+        "I'll check if you want.", "Je peux vérifier.", "Posso controllare.", "Puedo revisarlo.",
+        // Dritte.
+        "Ada hat nichts gefunden.", "Tom hat nachgesehen.", "Ich sehe, du hast im Ticket nachgesehen.",
+        "Ada has checked the logs.", "Ada a vérifié.", "Ada ha controllato.", "Ada ha revisado.",
+        // Frühere Züge.
+        "Ich habe vorhin nachgesehen, da lief nichts.", "Wie ich eben schon gefunden habe, ist SHOP-12 offen.",
+        "I checked earlier: nothing was running.", "J'ai vérifié tout à l'heure.", "Ho controllato prima.",
+        "Lo revisé antes.",
+        // Kontextzeile und Gedächtnis (ohne Werkzeug sichtbar).
+        "Ich habe gesehen, dass du in Safari bist.", "Ich sehe, du hast shop.example offen.",
+        "In deiner Markierung habe ich keine Adresse gefunden.",
+        "In meinem Gedächtnis habe ich keine Adresse für das Kundenportal gefunden.",
+        "I found nothing about it in my memory.",
+        // Meinung, kein Ergebnis einer Suche.
+        "Ich finde, das ist eine gute Idee.", "Ich finde das nicht gut.", "I find that a good idea.",
+        "I don't find that helpful.", "Je ne trouve pas ça utile.", "Non lo trovo utile.", "No lo encuentro útil.",
+        "",
+    ])
+    func noLookupClaim(_ answer: String) {
+        #expect(ActionClaim.findLookup(in: answer) == nil, "\(answer)")
+    }
+
     @Test func sentences() {
         #expect(ActionClaim.sentences("Um 10 Uhr ist die Abstimmung. Danach, z. B. um 16.15 Uhr, der Zahnarzt!").count == 2)
         #expect(ActionClaim.sentences("Am 16. Dezember hast du frei").count == 1)

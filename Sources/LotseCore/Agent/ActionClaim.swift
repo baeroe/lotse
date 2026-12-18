@@ -28,6 +28,28 @@ public enum ActionClaim {
         public var perception: Set<String> = []
         /// Zahl- und Mengenwörter: ein Teilsatz ohne Subjekt, der damit beginnt, ist ein Status („zwei erledigt“).
         public var quantifiers: Set<String> = []
+        /// Wörter für behauptetes Nachsehen (`findLookup`).
+        public var lookup = Lookup()
+    }
+
+    /// Nachsehen ohne Werkzeug (Schutz gegen erfundenes Nachsehen): Wörter je Sprache, alle klein geschrieben.
+    public struct Lookup: Sendable {
+        /// Nachsehen als Tat („nachgesehen“, „checked“); verneint keine Behauptung („ich habe nicht nachgesehen“).
+        public var acts: Set<String> = []
+        /// Ergebnis einer Suche („gefunden“, „found“); auch verneint eine Behauptung („ich habe nichts gefunden“).
+        public var results: Set<String> = []
+        /// Suchen in der Grundform, nur verneint eine Behauptung („ich konnte nichts finden“); die gebeugte Gegenwart fehlt
+        /// bewusst, sie ist oft eine Meinung („ich finde das nicht gut“).
+        public var negatedResults: Set<String> = []
+        /// Wortfolgen mit eigener Verneinung (Tokens mit Leerzeichen, „couldn t find“); gemeldet wird das letzte Wort.
+        public var phrases: [String] = []
+        /// Formen, die die Ich-Form schon tragen („revisé“): brauchen kein Ich-Wort.
+        public var selfForms: Set<String> = []
+        /// Frühere Züge („vorhin“, „schon“, „tout à l'heure“ als „tout à l heure“): steht es im Teilsatz, behauptet er nichts
+        /// über diesen Zug.
+        public var earlier: [String] = []
+        /// Was Lotse ohne Werkzeug sieht (Gedächtnis, Verlauf, Markierung): darin nachsehen braucht keinen Aufruf.
+        public var ownSources: Set<String> = []
     }
 
     public static let german = Language(
@@ -44,7 +66,13 @@ public enum ActionClaim {
         perception: ["gefunden", "gesehen", "nachgesehen", "nachgeschaut", "geschaut", "geprüft", "überprüft", "gecheckt", "gelesen",
                      "entdeckt", "bemerkt", "sehe", "finde", "schaue"],
         quantifiers: ["einer", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "beide", "beiden",
-                      "alle", "keiner", "keine", "keins", "manche", "einige", "mehrere", "viele", "rest"])
+                      "alle", "keiner", "keine", "keins", "manche", "einige", "mehrere", "viele", "rest"],
+        lookup: Lookup(
+            acts: ["nachgesehen", "nachgeschaut", "nachgeguckt", "geschaut", "geguckt", "geprüft", "überprüft", "gecheckt", "gesucht",
+                   "durchsucht", "nachgeschlagen", "abgefragt", "kontrolliert", "recherchiert"],
+            results: ["gefunden"], negatedResults: ["finden"],
+            earlier: ["vorhin", "vorher", "zuvor", "eben", "gestern", "letztens", "damals", "bereits", "schon"],
+            ownSources: ["gedächtnis", "verlauf", "markierung", "kontextzeile"]))
 
     public static let english = Language(
         code: "en",
@@ -59,7 +87,12 @@ public enum ActionClaim {
         inflect: { [$0] },
         perception: ["found", "find", "saw", "see", "seen", "checked", "looked", "read", "noticed"],
         quantifiers: ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "both", "all", "none", "some",
-                      "several", "many", "most", "each", "either", "neither", "rest"])
+                      "several", "many", "most", "each", "either", "neither", "rest"],
+        lookup: Lookup(
+            acts: ["checked", "looked", "searched", "verified", "queried", "scanned"], results: ["found"],
+            phrases: ["couldn t find", "could not find", "didn t find", "did not find", "wasn t able to find", "unable to find"],
+            earlier: ["earlier", "before", "previously", "yesterday", "already", "ago", "last time"],
+            ownSources: ["memory", "history", "selection"]))
 
     public static let french = Language(
         code: "fr",
@@ -73,7 +106,12 @@ public enum ActionClaim {
         inflect: { w in ["", "e", "s", "es"].map { w + $0 } },
         perception: ["trouvé", "vu", "vois", "regardé", "vérifié", "lu", "constaté", "remarqué"],
         quantifiers: ["deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "tous", "toutes", "aucun", "aucune",
-                      "certains", "certaines", "plusieurs", "chacun", "chacune"])
+                      "certains", "certaines", "plusieurs", "chacun", "chacune"],
+        lookup: Lookup(
+            acts: ["vérifié", "regardé", "cherché", "recherché", "consulté", "contrôlé"], results: ["trouvé", "trouvée", "trouvés", "trouvées"],
+            negatedResults: ["trouver"],
+            earlier: ["avant", "auparavant", "précédemment", "hier", "déjà", "tout à l heure", "plus tôt"],
+            ownSources: ["mémoire", "historique", "sélection"]))
 
     public static let italian = Language(
         code: "it",
@@ -87,7 +125,12 @@ public enum ActionClaim {
         inflect: { w in w.hasSuffix("o") ? ["o", "a", "i", "e"].map { w.dropLast() + $0 } : [w] },
         perception: ["trovato", "trovati", "visto", "vedo", "controllato", "guardato", "letto", "notato"],
         quantifiers: ["uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "entrambi", "entrambe",
-                      "tutti", "tutte", "nessuno", "nessuna", "alcuni", "alcune", "diversi", "diverse"])
+                      "tutti", "tutte", "nessuno", "nessuna", "alcuni", "alcune", "diversi", "diverse"],
+        lookup: Lookup(
+            acts: ["controllato", "verificato", "cercato", "guardato", "consultato"], results: ["trovato", "trovata", "trovati", "trovate"],
+            negatedResults: ["trovare"],
+            earlier: ["prima", "precedentemente", "ieri", "già", "poco fa", "in precedenza"],
+            ownSources: ["memoria", "cronologia", "selezione"]))
 
     public static let spanish = Language(
         code: "es",
@@ -101,7 +144,14 @@ public enum ActionClaim {
         inflect: { w in w.hasSuffix("o") ? ["o", "a", "os", "as"].map { w.dropLast() + $0 } : [w] },
         perception: ["encontrado", "encontré", "visto", "veo", "vi", "revisado", "mirado", "comprobado", "leído"],
         quantifiers: ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "ambos", "ambas", "todos",
-                      "todas", "ninguno", "ninguna", "algunos", "algunas", "varios", "varias"])
+                      "todas", "ninguno", "ninguna", "algunos", "algunas", "varios", "varias"],
+        lookup: Lookup(
+            acts: ["revisado", "comprobado", "buscado", "verificado", "mirado", "consultado", "revisé", "comprobé", "busqué", "verifiqué",
+                   "miré", "consulté"],
+            results: ["encontrado", "encontrada", "encontrados", "encontradas", "encontré"], negatedResults: ["encontrar"],
+            selfForms: ["revisé", "comprobé", "busqué", "verifiqué", "miré", "consulté", "encontré"],
+            earlier: ["antes", "anteriormente", "ayer", "ya", "hace un rato"],
+            ownSources: ["memoria", "historial", "selección"]))
 
     public static let languages = [german, english, french, italian, spanish]
 
@@ -166,6 +216,57 @@ public enum ActionClaim {
                 } else if sentenceFirstPerson && !counted
                     && !tokens.contains(where: { language.ownSubjectAux.contains($0) || language.passiveMarkers.contains($0) }) {
                     return hit.word
+                }
+            }
+        }
+        return nil
+    }
+
+    /// Das erste behauptete Nachsehen (Wort wie gefunden), sonst nil: Ich-Form (auch geerbt wie bei `find`) oder ein knapper
+    /// Satzanfang („Nichts gefunden.“) mit einer Tat ohne Verneinung („ich habe nachgesehen“) oder einem Ergebnis, auch verneint
+    /// („ich hab nichts gefunden“, „I couldn't find“). Nicht: Fragen, Dritte, Teilsätze über frühere Züge, Sätze über Gedächtnis,
+    /// Verlauf oder Markierung (sieht das Modell ohne Werkzeug). Der Schutz im `AgentLoop` fragt nur, wenn im Zug kein einziges
+    /// Werkzeug lief.
+    public static func findLookup(in text: String, languages: [Language] = languages) -> String? {
+        for language in languages {
+            if let hit = findLookup(in: text, language: language) { return hit }
+        }
+        return nil
+    }
+
+    static func findLookup(in text: String, language: Language) -> String? {
+        let words = language.lookup
+        for sentence in sentences(text) where !sentence.hasSuffix("?") {
+            let sentenceTokens = Self.tokens(of: sentence)
+            if sentenceTokens.contains(where: words.ownSources.contains) { continue }
+            let sentenceFirstPerson = sentenceTokens.contains { language.firstPerson.contains($0) || words.selfForms.contains($0) }
+            let clauses = sentence.replacingOccurrences(of: #"[:;,](?=\s)"#, with: "\u{1}", options: .regularExpression)
+                .split(separator: "\u{1}").map(String.init)
+            for (n, clause) in clauses.enumerated() {
+                let original = Self.tokens(of: clause, lowercased: false)
+                let tokens = original.map { $0.lowercased() }
+                let joined = " " + tokens.joined(separator: " ") + " "
+                if words.earlier.contains(where: { joined.contains(" \($0) ") }) { continue }
+                let negated = tokens.contains(where: language.negations.contains)
+                var hit: (word: String, at: Int)?
+                if let phrase = words.phrases.first(where: { joined.contains(" \($0) ") }),
+                   let last = phrase.split(separator: " ").last.map(String.init), let at = tokens.firstIndex(of: last) {
+                    hit = (last, at)
+                } else if let at = tokens.indices.first(where: { i in
+                    let t = tokens[i]
+                    if language.capitalizedNouns && i > 0 && original[i].first?.isUppercase == true { return false }
+                    return words.results.contains(t) || (negated && words.negatedResults.contains(t)) || (!negated && words.acts.contains(t))
+                }) {
+                    hit = (tokens[at], at)
+                }
+                guard let (word, at) = hit else { continue }
+                if words.selfForms.contains(word) { return word }
+                if n == 0 && tokens.count <= 2 { return word }
+                if tokens.contains(where: language.firstPerson.contains) {
+                    if ownFirstPerson(tokens, hit: at, language) { return word }
+                } else if sentenceFirstPerson
+                    && !tokens.contains(where: { language.ownSubjectAux.contains($0) || language.passiveMarkers.contains($0) }) {
+                    return word
                 }
             }
         }
