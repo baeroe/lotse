@@ -2,7 +2,8 @@ import Foundation
 @testable import LotseCore
 
 /// herdr im Kleinen: Unix-Socket in einem Temp-Ordner, je Verbindung eine Anfrage-Zeile; `reply` liefert die Antwortzeilen
-/// (danach schließt die Verbindung). Merkt sich die Anfragen. Nie das echte herdr.
+/// (danach schließt die Verbindung; `<wait>` wartet 0,2 s, `<hold>` hält sie offen bis `release()`). Merkt sich die Anfragen.
+/// Nie das echte herdr.
 final class FakeHerdr: @unchecked Sendable {
     let path: URL
     private let fd: Int32
@@ -10,6 +11,8 @@ final class FakeHerdr: @unchecked Sendable {
     private var _requests: [JSONValue] = []
     var requests: [JSONValue] { lock.withLock { _requests } }
     private let reply: @Sendable (JSONValue) -> [String]
+    private let held = NSCondition()
+    private var released = false
 
     init(reply: @escaping @Sendable (JSONValue) -> [String]) throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true).appendingPathComponent("hd-" + UUID().uuidString.prefix(8))
@@ -45,12 +48,22 @@ final class FakeHerdr: @unchecked Sendable {
         lock.withLock { _requests.append(request) }
         for line in reply(request) {
             if line == "<wait>" { Thread.sleep(forTimeInterval: 0.2); continue }
+            if line == "<hold>" {
+                held.withLock { while !released { held.wait() } }
+                continue
+            }
             let d = Data((line + "\n").utf8)
             _ = d.withUnsafeBytes { write(c, $0.baseAddress, d.count) }
         }
     }
 
+    /// Lässt alle `<hold>` weiterlaufen (danach schließen ihre Verbindungen).
+    func release() {
+        held.withLock { released = true; held.broadcast() }
+    }
+
     func stop() {
+        release()
         shutdown(fd, SHUT_RDWR)
         close(fd)
         try? FileManager.default.removeItem(at: path.deletingLastPathComponent())

@@ -177,16 +177,21 @@ public struct HerdrFeed: Sendable {
         defer { book.herdrClear(); onList() }
         while !Task.isCancelled {
             let socket = socket
-            // Blockierendes Lesen nicht im kooperativen Pool; der Abbruch muss bis in die Sitzung durchreichen.
-            let work = Task.detached { () -> HerdrSocket.Failure? in
-                do {
-                    try self.session(socket)
-                    return nil
-                } catch {
-                    return error as? HerdrSocket.Failure ?? .closed
+            // Blockierendes Lesen auf eigenem Thread: auch `Task.detached` läuft im kooperativen Pool (so viele Threads wie Kerne)
+            // und hielte dort für die ganze Sitzung einen Thread fest. Der Abbruch reicht über `stop` bis in die Sitzung.
+            let stop = OSAllocatedUnfairLock(initialState: false)
+            let outcome = await withTaskCancellationHandler {
+                await withCheckedContinuation { (done: CheckedContinuation<HerdrSocket.Failure?, Never>) in
+                    Thread.detachNewThread {
+                        do throws(HerdrSocket.Failure) {
+                            try self.session(socket, stopped: { stop.withLock { $0 } })
+                            done.resume(returning: nil)
+                        } catch {
+                            done.resume(returning: error)
+                        }
+                    }
                 }
-            }
-            let outcome = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            } onCancel: { stop.withLock { $0 = true } }
             if Task.isCancelled { return }
             switch outcome {
             case nil:
@@ -209,14 +214,14 @@ public struct HerdrFeed: Sendable {
     }
 
     /// Auflisten, abonnieren, Ereignisse lesen, bis sich Panes ändern (regulär zurück) oder die Verbindung endet (wirft).
-    /// Blockiert (1-s-Lesezeitlimit); prüft dazwischen den Abbruch.
-    func session(_ socket: HerdrSocket) throws(HerdrSocket.Failure) {
+    /// Blockiert (1-s-Lesezeitlimit); prüft dazwischen `stopped`.
+    func session(_ socket: HerdrSocket, stopped: () -> Bool) throws(HerdrSocket.Failure) {
         let agents = try socket.listAgents()
         var panes = Set(agents.map(\.paneID))
         book.herdrSnapshot(agents)
         onList()
         let sub = try socket.subscribe(panes: panes.sorted())
-        while !Task.isCancelled {
+        while !stopped() {
             guard let line = try sub.nextLine() else { continue }
             switch HerdrSocket.event(line) {
             case .changed: return

@@ -39,7 +39,7 @@ import Testing
             case "agent.list": [Self.list]
             case "events.subscribe": [#"{"id":"lotse-sub","result":{"type":"subscription_started"}}"#, "<wait>",
                                       Self.status("w1:p1", "working"), Self.status("w1:p1", "blocked"), Self.status("w1:p1", "done"),
-                                      Self.status("w1:p2", "done"), Self.status("w1:p1", "idle"), "<wait>", "<wait>", "<wait>"]
+                                      Self.status("w1:p2", "done"), Self.status("w1:p1", "idle"), "<hold>"]
             default: []
             }
         }
@@ -49,10 +49,11 @@ import Testing
         let feed = HerdrFeed(socket: HerdrSocket(path: herdr.path), book: book, onChange: { inbox.add($0) },
                              sleep: { _ in try? await Task.sleep(for: .milliseconds(50)) })
         let task = Task { await feed.run() }
-        for _ in 0..<100 where inbox.drafts(.init()).isEmpty { try await Task.sleep(for: .milliseconds(20)) }
-        try await Task.sleep(for: .milliseconds(300))
+        // Das Abo bleibt offen (`<hold>`), bis alles geprüft ist: der Stand hängt nicht davon ab, wie schnell dieser Test drankommt.
+        for _ in 0..<100 where !inbox.drafts(.init()).contains(where: { $0.source == "codex" }) { try await Task.sleep(for: .milliseconds(20)) }
         #expect(book.sessions.contains { $0.id == "herdr:w1:p1" && $0.name == "lotse Meldungen" && $0.folder == "/Users/x/lotse" })
         task.cancel()
+        herdr.release()
         let options = SessionChange.Options(waiting: true, done: false)
         #expect(inbox.drafts(options).first == Notice.Draft(source: "claude", title: "lotse Meldungen", text: "wartet auf dich", priority: 4))
         #expect(!inbox.drafts(options).contains { $0.text == "ist fertig" })  // „fertig“ abgeschaltet
