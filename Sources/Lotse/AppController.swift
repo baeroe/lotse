@@ -1242,8 +1242,13 @@ final class AppController: NSObject {
     private func jump(to session: AgentSession) {
         if machine.state == .recording { drive(.otherKey) }
         model.endTap()
-        SessionJump.perform(session)
-        leitstelle.jumped(session: session.id)
+        jump(session: session.id)
+    }
+
+    /// Zur Sitzung springen (Sprung-Leiter); danach gelten „fertig“ und Fehler dieser Sitzung als gesehen.
+    private func jump(session id: String) {
+        if let location = leitstelle.location(session: id) { SessionJump.perform(location, folder: leitstelle.book.folder(session: id)) }
+        leitstelle.jumped(session: id)
     }
 
     /// Schritt „Agenten“: Hooks je Agent per Schalter; „Fertig“ führt die Pills einmal vor.

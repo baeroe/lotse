@@ -100,6 +100,18 @@ public final class Leitstelle: @unchecked Sendable {
         }
     }
 
+    /// Ort für den Sprung. Ohne Hook (nur aus der Liste) liest Lotse tmux und Terminal aus der Umgebung des claude-Prozesses
+    /// (`KERN_PROCARGS2`, nur eigene Prozesse) und das tty über libproc.
+    public func location(session: String, environment: (Int32) -> [String: String]? = ProcessScan.environment(of:),
+                         tty: (Int32) -> String? = ProcessScan.tty(of:)) -> SessionLocation? {
+        guard var l = book.location(session: session) else { return nil }
+        if let pid = l.pid, l.tty == nil, l.tmuxPane == nil, l.termProgram == nil, let env = environment(pid) {
+            let found = SessionLocation.from(environment: env, pid: pid, tty: tty(pid))
+            l = found
+        }
+        return l
+    }
+
     public func dismiss(_ item: String) { handle(book.dismiss(item)) }
 
     public func jumped(session: String) { handle(book.seen(session: session)) }

@@ -80,7 +80,7 @@ public final class SettingsWindowController: NSObject, NSToolbarDelegate {
                 case .skills: SkillsTab(model: skills, active: selection.windowOpen)
                 case .tools: ToolsTab(model: tools, active: selection.windowOpen)
                 case .packs: PacksTab(model: packs, active: selection.windowOpen)
-                case .permissions: permissions.map(PermissionsView.init(sample:)) ?? PermissionsView()
+                case .permissions: permissions.map { PermissionsView(sample: $0, terminals: [AutomationRow.Terminal(bundleID: "com.mitchellh.ghostty", name: "Ghostty", status: .granted), AutomationRow.Terminal(bundleID: "com.apple.Terminal", name: "Terminal", status: .notDetermined)]) } ?? PermissionsView()
                 case .changes: ChangesTab(model: changes)
                 }
             }

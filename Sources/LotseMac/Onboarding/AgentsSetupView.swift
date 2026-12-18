@@ -8,19 +8,25 @@ public struct AgentsSetupView: View {
     let onDone: () -> Void
     let onLater: () -> Void
 
-    public init(model: NoticesViewModel, onDone: @escaping () -> Void, onLater: @escaping () -> Void) {
+    /// Terminal-Apps für den Sprung (Bilder: feste Stände).
+    let terminals: [AutomationRow.Terminal]
+    let fixedTerminals: Bool
+
+    public init(model: NoticesViewModel, terminals: [AutomationRow.Terminal]? = nil, onDone: @escaping () -> Void, onLater: @escaping () -> Void) {
         self.model = model
+        self.terminals = terminals ?? AutomationRow.installed().filter { $0.bundleID == "com.mitchellh.ghostty" }
+        self.fixedTerminals = terminals != nil
         self.onDone = onDone
         self.onLater = onLater
     }
 
-    public static let size = CGSize(width: 520, height: 390)
+    public static let size = CGSize(width: 520, height: 470)
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L("Agenten")).font(.title2.weight(.semibold))
-                Text(L("Lotse zeigt über der Sprechtaste, was deine Coding-Agenten tun: wer auf dich wartet, wer arbeitet, wer fertig ist. Ein Klick springt hin."))
+                Text(L("Lotse zeigt dir, welche Claude-Code-Sitzung dich gerade braucht: eine Freigabe, eine Frage, fertig oder ein Fehler. Ein Klick springt hin."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -43,6 +49,7 @@ public struct AgentsSetupView: View {
                         }
                         .disabled(!Self.canToggle(state.status))
                     }
+                    ForEach(terminals, id: \.bundleID) { AutomationRow(terminal: $0, fixed: fixedTerminals) }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("Lotse trägt Hooks in die Konfiguration des Agenten ein und sichert die Datei vorher nach %@. Ausschalten entfernt nur Lotses eigene Einträge.",

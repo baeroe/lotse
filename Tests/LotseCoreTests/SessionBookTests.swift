@@ -250,6 +250,17 @@ import Testing
         #expect(center.book.sessions.isEmpty)
     }
 
+    /// Ohne Hook: der Ort kommt aus der Umgebung des claude-Prozesses.
+    @Test func locationWithoutHooks() async {
+        let center = Leitstelle(home: URL(fileURLWithPath: "/nirgends"), fetch: { Data(ClaudeAgentsTests.list.utf8) }, alive: { _ in true },
+                                onChanged: {}, onNotice: { _ in })
+        await center.refreshNow()
+        let l = center.location(session: "f0cbe1c6-1", environment: { $0 == 74181 ? ["TMUX": "/tmp/s,1,0", "TMUX_PANE": "%7"] : nil },
+                                tty: { _ in "/dev/ttys021" })
+        #expect(l == SessionLocation(pid: 74181, tty: "/dev/ttys021", tmuxSocket: "/tmp/s", tmuxPane: "%7"))
+        #expect(center.location(session: "q-3") == nil)  // ohne PID
+    }
+
     @Test func listFromTheFeed() async {
         let center = Leitstelle(home: URL(fileURLWithPath: "/nirgends"), fetch: { Data(ClaudeAgentsTests.list.utf8) }, alive: { _ in true },
                                 onChanged: {}, onNotice: { _ in })

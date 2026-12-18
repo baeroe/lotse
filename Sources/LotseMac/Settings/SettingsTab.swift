@@ -64,7 +64,7 @@ public enum SettingsTab: Int, CaseIterable, Sendable {
         case .skills: 470
         case .tools: 520
         case .packs: 600
-        case .permissions: 210
+        case .permissions: 380
         case .changes: 460
         }
     }

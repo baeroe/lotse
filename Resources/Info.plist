@@ -18,6 +18,8 @@
 	<string>27.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Lotse holt das Terminal-Fenster einer Claude-Code-Sitzung nach vorn, wenn du dorthin springst. Lotse liest dafür nur, welches Fenster zu welcher Sitzung gehört, und tippt nie etwas ein.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lotse hört zu, solange du die Sprechtaste hältst. Erkannt wird auf diesem Mac oder auf dem Server, den du unter Einstellungen › Sprache wählst.</string>
 	<key>NSAppTransportSecurity</key>

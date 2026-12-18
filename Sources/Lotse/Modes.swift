@@ -338,7 +338,7 @@ enum Modes {
         }
         // Einrichtungsschritt „Agenten“ beim ersten Start (Beispiel-Hooks wie im Reiter).
         for dark in [false, true] {
-            try shot(AgentsSetupView(model: noticesModel, onDone: {}, onLater: {}),
+            try shot(AgentsSetupView(model: noticesModel, terminals: [AutomationRow.Terminal(bundleID: "com.mitchellh.ghostty", name: "Ghostty", status: .notDetermined)], onDone: {}, onLater: {}),
                      name: "onboarding-agents-\(dark ? "dark" : "light").png", size: AgentsSetupView.size, dark: dark, into: folder)
         }
         // README: Reiter Tools so hoch, dass alle Beispiel-Tools ganz zu sehen sind.

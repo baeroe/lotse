@@ -1599,6 +1599,40 @@
         }
       }
     },
+    "%@ steuern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ steuern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôler %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controllare %@"
+          }
+        }
+      }
+    },
     "%@ und %@": {
       "localizations": {
         "de": {
@@ -11119,6 +11153,40 @@
         }
       }
     },
+    "Erlauben": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti"
+          }
+        }
+      }
+    },
     "Erlaubt": {
       "localizations": {
         "de": {
@@ -11557,6 +11625,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiede prima di eseguire"
+          }
+        }
+      }
+    },
+    "Für den Sprung zu einer Claude-Code-Sitzung: Lotse holt Fenster, Tab und Split nach vorn, tippt aber nie etwas ein.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für den Sprung zu einer Claude-Code-Sitzung: Lotse holt Fenster, Tab und Split nach vorn, tippt aber nie etwas ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For jumping to a Claude Code session: Lotse brings the window, tab and split to the front, but never types anything."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para saltar a una sesión de Claude Code: Lotse trae al frente la ventana, la pestaña y el panel, pero nunca escribe nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour aller à une session Claude Code : Lotse met la fenêtre, l'onglet et le panneau au premier plan, mais ne tape jamais rien."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per passare a una sessione di Claude Code: Lotse porta in primo piano finestra, scheda e riquadro, ma non digita mai nulla."
           }
         }
       }
@@ -14553,36 +14655,36 @@
         }
       }
     },
-    "Lotse zeigt über der Sprechtaste, was deine Coding-Agenten tun: wer auf dich wartet, wer arbeitet, wer fertig ist. Ein Klick springt hin.": {
+    "Lotse zeigt dir, welche Claude-Code-Sitzung dich gerade braucht: eine Freigabe, eine Frage, fertig oder ein Fehler. Ein Klick springt hin.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse zeigt über der Sprechtaste, was deine Coding-Agenten tun: wer auf dich wartet, wer arbeitet, wer fertig ist. Ein Klick springt hin."
+            "value": "Lotse zeigt dir, welche Claude-Code-Sitzung dich gerade braucht: eine Freigabe, eine Frage, fertig oder ein Fehler. Ein Klick springt hin."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse shows above the push-to-talk key what your coding agents are doing: who is waiting for you, who is working, who is done. One click jumps there."
+            "value": "Lotse shows you which Claude Code session needs you right now: a permission, a question, done or an error. One click jumps there."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse muestra sobre la tecla para hablar lo que hacen tus agentes de programación: quién te espera, quién trabaja, quién ha terminado. Un clic te lleva allí."
+            "value": "Lotse te muestra qué sesión de Claude Code te necesita ahora: una autorización, una pregunta, terminada o un error. Un clic te lleva allí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse affiche au-dessus de la touche de parole ce que font tes agents de code : qui t'attend, qui travaille, qui a fini. Un clic t'y amène."
+            "value": "Lotse te montre quelle session Claude Code a besoin de toi : une autorisation, une question, terminé ou une erreur. Un clic t'y emmène."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lotse mostra sopra il tasto per parlare cosa fanno i tuoi agenti di programmazione: chi ti aspetta, chi lavora, chi ha finito. Un clic ti porta lì."
+            "value": "Lotse ti mostra quale sessione di Claude Code ha bisogno di te: un'autorizzazione, una domanda, finito o un errore. Un clic ti porta lì."
           }
         }
       }
@@ -14651,6 +14753,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lotse: Bypass, senza conferme"
+          }
+        }
+      }
+    },
+    "Läuft nicht, erst starten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft nicht, erst starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not running, start it first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está abierto, ábrelo primero"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas lancé, à démarrer d'abord"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non in esecuzione, avvialo prima"
           }
         }
       }
@@ -21315,6 +21451,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premi un tasto…"
+          }
+        }
+      }
+    },
+    "Terminal steuern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal steuern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control the terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlar el terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôler le terminal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controllare il terminale"
           }
         }
       }
