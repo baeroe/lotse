@@ -116,11 +116,9 @@ public actor TraceLog {
     }
 
     /// Spracherkennung (`stt`) oder Vorlesen (`tts`): Engine, Host (nur bei Endpunkten), Dauer, Ausgang. Nie Text, Audio oder Schlüssel.
-    /// `interim`: Zwischenanfragen der Aufnahme (Endpunkt mit Zwischentext), nur als Zahl.
-    public func voice(_ kind: String, engine: String, host: String?, ms: Int, status: String, interim: Int? = nil) {
+    public func voice(_ kind: String, engine: String, host: String?, ms: Int, status: String) {
         var f: [String: Any] = ["kind": kind, "engine": engine, "ms": ms, "status": status]
         if let host { f["host"] = host }
-        if let interim { f["interim"] = interim }
         write(f)
     }
 

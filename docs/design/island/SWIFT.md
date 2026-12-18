@@ -120,17 +120,7 @@ Bilder: `island-pills-1|3|8|tap|hint-<hell|dunkel>.png` per `--render-shots`.
 
 ## Zwischentext für den Endpunkt
 
-Heute liefert `EndpointTranscriber` bis zum Loslassen keinen Text. Vorschlag: denselben Endpunkt während des Sprechens wiederholt mit dem wachsenden Puffer fragen.
-
-- Takt: alle 0,8 s, frühestens 0,7 s nach der letzten Antwort, nur wenn mindestens 0,4 s neuer Ton dazugekommen ist, der nicht still ist (`isSilent`), und erst ab 1 s Aufnahme (auf sehr kurzen Stücken erfinden solche Modelle gern Text). Nie zwei Anfragen zugleich; ist eine unterwegs, fällt der Takt aus.
-- Anzeige nach „LocalAgreement": Ein Wort gilt als fest, wenn zwei Durchläufe hintereinander es an derselben Stelle liefern (Vergleich ohne Groß/klein und Satzzeichen). Gezeigt wird immer der neueste Durchlauf, der feste Anfang normal, der Rest gedämpft. Im Entwurf ist das die Einstellung „Endpunkt, alle 0,8 s".
-- Loslassen: laufende Zwischenanfrage abbrechen, dann wie heute den ganzen Puffer einmal senden. Nur dieses Ergebnis geht an das Modell.
-- Eigene Wörter (`WordList`) auch auf den Zwischentext, wie heute schon bei Apple.
-- Fehler einer Zwischenanfrage werden verworfen und nicht angezeigt. Im Protokoll keine Zeile je Zwischenanfrage, höchstens Anzahl und Summe in der einen `stt`-Zeile.
-- Kosten: 16 kHz mono sind 32 KB je Sekunde. Weil jedes Mal der ganze Puffer geht, wächst die Summe quadratisch: 10 s Sprechen sind rund 12 Anfragen mit zusammen etwa 2 MB. Darum nach 20 s nur noch die letzten 15 s senden und den festen Anfang behalten, und den Takt strecken oder abschalten, wenn eine Antwort länger als der Takt braucht.
-- Schalter: `voice.stt.interim`, an nur für Hosts im eigenen Netz (`VoiceEndpoint.isLocalNetwork`). Bei einem bezahlten Dienst kostete es ein Vielfaches je Aufnahme.
-
-Alternativen: Apples Erkennung nur für die Anzeige mitlaufen lassen (echtes Strömen, lokal, aber zwei Erkenner, deren Texte sich unterscheiden können) oder ein strömendes Protokoll des Servers (kein Standard, bindet an einen Server).
+Entfallen (2026-12-18): Gebaut war er als `InterimTranscription` mit Schalter `voice.stt.interim`, wieder entfernt, weil der Nutzen den Aufwand nicht trägt. Beim Endpunkt erscheint der Text erst nach dem Loslassen; Zwischentext gibt es nur bei Apple.
 
 ## Leistung und Energie
 

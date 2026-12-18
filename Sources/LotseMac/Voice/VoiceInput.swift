@@ -59,26 +59,24 @@ public final class VoiceInput: Transcribing {
         let trace = trace
         let result: Recognition
         do { result = try await engine.stop() } catch {
-            _ = try await Self.measured({ throw error }, stt: stt, trace: trace, started: started, interim: 0)
+            _ = try await Self.measured({ throw error }, stt: stt, trace: trace, started: started)
             return .done("")
         }
-        let interim = await engine.interimRequests()
         switch result {
         case .done(let text):
-            return .done(list.apply(to: try await Self.measured({ text }, stt: stt, trace: trace, started: started, interim: interim)))
+            return .done(list.apply(to: try await Self.measured({ text }, stt: stt, trace: trace, started: started)))
         case .pending(let work):
-            return .pending { list.apply(to: try await Self.measured(work, stt: stt, trace: trace, started: started, interim: interim)) }
+            return .pending { list.apply(to: try await Self.measured(work, stt: stt, trace: trace, started: started)) }
         }
     }
 
     /// Erkennung samt Zeile `stt` im Messprotokoll (Dauer ab dem Loslassen).
-    /// `interim`: Zwischenanfragen dieser Aufnahme; nur die Zahl steht in der Zeile, keine Zeile je Anfrage.
     nonisolated private static func measured(_ work: @Sendable () async throws -> String, stt: VoiceSettings.STT, trace: TraceLog?,
-                                             started: ContinuousClock.Instant, interim: Int) async throws -> String {
+                                             started: ContinuousClock.Instant) async throws -> String {
         let host = stt.engine == .apple ? nil : VoiceEndpoint.host(stt.url)
         func log(_ status: String) async {
             await trace?.voice("stt", engine: stt.engine.rawValue, host: host, ms: Int((ContinuousClock.now - started) / .milliseconds(1)),
-                               status: status, interim: interim > 0 ? interim : nil)
+                               status: status)
         }
         do {
             let text = try await work()

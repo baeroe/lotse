@@ -25,10 +25,7 @@ API, typically one the user runs locally or in their own network.
   too). Only `http`/`https` with a host, no user name or password, no query.
 - Recognition: after the talk key is released, the recording goes up as 16 kHz mono 16-bit WAV (`multipart/form-data`:
   `file`, `model`, `language` from Lotse's language, `response_format=json`); Lotse expects `{"text": "…"}`. Silent
-  recordings are not sent. Longest recording about 5 minutes (10 MB).
-- Interim text (`voice.stt.interim`): while the key is held Lotse can send the growing recording repeatedly to show
-  live text (every ~0.8 s, from 1 s of audio, up to 20 s). Only the final result after release reaches the model.
-  Default: on for hosts in the local network, off otherwise (a paid service would bill every pass).
+  recordings are not sent. Longest recording about 5 minutes (10 MB). No live text while speaking (only Apple has it).
 - Read-aloud: Lotse posts `{"model", "voice", "input", "response_format": "wav"}` per sentence (short pieces joined),
   plays parts in order, fetches at most two ahead. Only the final answer is read, without Markdown, at most 4096
   characters. The talk key or Esc stops it.

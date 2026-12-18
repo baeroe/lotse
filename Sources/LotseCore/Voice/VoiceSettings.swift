@@ -18,16 +18,13 @@ public struct VoiceSettings: Codable, Equatable, Sendable {
         /// Basisadresse des Servers (`<url>/v1/audio/transcriptions`); nur bei `openai-compatible`.
         public var url = ""
         public var model = "whisper-1"
-        /// Zwischentext beim Endpunkt (`InterimTranscription`): nil heißt Standard, an nur für Hosts im eigenen Netz (bei einem
-        /// bezahlten Dienst kostete jede Aufnahme ein Vielfaches). Keine Lockerung: es geht nur dieselbe Aufnahme an denselben
-        /// Server, öfter.
-        public var interim: Bool?
 
-        public init(engine: STTEngine = .apple, url: String = "", model: String = "whisper-1", interim: Bool? = nil) {
-            self.engine = engine; self.url = url; self.model = model; self.interim = interim
+        public init(engine: STTEngine = .apple, url: String = "", model: String = "whisper-1") {
+            self.engine = engine; self.url = url; self.model = model
         }
 
-        private enum CodingKeys: String, CodingKey { case engine, url, model, interim }
+        /// Unbekannte Felder (z. B. `interim` aus älteren Fassungen) werden übergangen.
+        private enum CodingKeys: String, CodingKey { case engine, url, model }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -35,12 +32,6 @@ public struct VoiceSettings: Codable, Equatable, Sendable {
             engine = try c.decodeIfPresent(STTEngine.self, forKey: .engine) ?? d.engine
             url = try c.decodeIfPresent(String.self, forKey: .url) ?? d.url
             model = try c.decodeIfPresent(String.self, forKey: .model) ?? d.model
-            interim = try c.decodeIfPresent(Bool.self, forKey: .interim)
-        }
-
-        /// Wirksam: der Schalter, sonst an genau für Endpunkte im eigenen Netz (`VoiceEndpoint.isLocalNetwork`).
-        public var interimEnabled: Bool {
-            interim ?? VoiceEndpoint.isLocalNetwork(host: VoiceEndpoint.base(url)?.host() ?? "")
         }
 
         /// Endpunkt, an den die Aufnahme geht; nil bei Apple. Leere oder ungültige Adresse zählt als Ziel (sie ändert sich ja).

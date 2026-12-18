@@ -25,16 +25,10 @@ run yourself in your own network.
 - `url` is the base address. Lotse appends `/v1/audio/transcriptions` or `/v1/audio/speech`; a base that already ends in `/v1` works too.
   Only `http` and `https` with a host are accepted, without user name or password in the address.
 - Recognition: after you release the push-to-talk key, Lotse uploads the recording as WAV (16 kHz, mono, 16 bit) as `multipart/form-data`
-  with `file`, `model`, `language` (from Lotse's language setting, e.g. `de`) and `response_format=json`, and expects `{"text": "…"}`. The
-  island keeps the last live text until the server answers. Pressing the push-to-talk key again (holding it)
-  or Esc cancels the upload. Silent recordings are not sent (no 100 ms stretch reaches an RMS of 0.008, about -42 dBFS). Longest
-  recording: about 5 minutes (10 MB).
-- Live text (`"interim": true|false` in `stt`, "Live text while speaking" in the Voice tab; default on for servers in your own network,
-  off otherwise): while you hold the key, Lotse sends the growing recording to the same endpoint about every 0.8 s (from 1 s of audio, only
-  with at least 0.4 s of new non-silent audio, never two requests at once, up to 20 s; after that the last live text stays). Words two
-  passes agree on are shown normally, the rest dimmed. Releasing the key cancels a running pass; only the upload after release counts and
-  goes to the model. Word-list replacements apply to live text too. The trace has one `stt` line per recording with the number of live
-  passes (`interim`).
+  with `file`, `model`, `language` (from Lotse's language setting, e.g. `de`) and `response_format=json`, and expects `{"text": "…"}`. There
+  is no live text while you speak; the island shows that recognition is running until the server answers. Pressing the push-to-talk key
+  again (holding it) or Esc cancels the upload. Silent recordings are not sent (no 100 ms stretch reaches an RMS of 0.008, about -42 dBFS).
+  Longest recording: about 5 minutes (10 MB).
 - Read-aloud: Lotse posts `{"model", "voice", "input", "response_format": "wav"}` and plays the audio it gets back. Only the final answer
   is read, without Markdown, at most 4096 characters; pressing the push-to-talk key or Esc stops it.
 - Sentence by sentence: Lotse splits the answer into sentences by the rules of the answer language (abbreviations like "e.g." or "z. B."
