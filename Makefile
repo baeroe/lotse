@@ -1,6 +1,8 @@
 .PHONY: cert build run test live shots readme-shots target selftest eval bench stt-demo stt-bench stt-record logs trace
 
 ROOT := $(CURDIR)
+# Eigene Einstellungen ohne Commit, z. B. export LOTSE_SIGN_IDENTITY := Apple Development: … (siehe README)
+-include local.mk
 APP := build/Lotse.app
 SELFTEST_RESULT := $(ROOT)/build/selftest.txt
 TRACE ?= $(HOME)/Library/Logs/Lotse/trace-$(shell date +%F).jsonl

@@ -44,6 +44,16 @@ make build    # builds and signs build/Lotse.app
 open build/Lotse.app
 ```
 
+With a self-signed certificate macOS asks for your login password once per secret after every rebuild: keychain
+items of apps without a team ID are bound to the exact binary. A free "Apple Development" certificate (Xcode › Settings ›
+Accounts › Manage Certificates) has a team ID and avoids that. Put it in a file `local.mk`, which git ignores:
+
+```make
+export LOTSE_SIGN_IDENTITY := Apple Development: Your Name (TEAMID)
+```
+
+After switching the certificate, grant the permissions once more.
+
 On first start Lotse asks for Microphone and Speech Recognition (to hear you), Accessibility (for the talk key and to read
 the front app, window and selection) and Screen Recording (for the `screenshot` tool). The talk key is the right Option key
 by default; hold it while you speak.

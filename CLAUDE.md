@@ -73,7 +73,7 @@ Insel-Entwurf (verbindlich für die Insel, löst `docs/design/echolot.html` ab):
 - Keine Sandbox, keine Entitlements. Texte für Nutzer lokalisiert (de, en, fr, it, es), String Catalog `Sources/LotseCore/Resources/Localizable.xcstrings` (Schlüssel = deutscher Text, Aufruf `L("…", args…)`); Texte, die das Modell sieht (Werkzeugergebnisse, Tool-Fehler, Schutz-Hinweis, Beschreibungen), englisch. Bezeichner Englisch.
 - Tests: Swift Testing; nie echte Maus/Tastatur/Mikrofon/Bildschirm/Ollama (außer Suites "Live" mit `LOTSE_LIVE=1`). Lotse selbst sendet keine Maus- oder Tastatureingaben. HTTP-Tests gegen `URLProtocol`-Stubs oder `LocalHTTPServer` (127.0.0.1, `Tests/LotseCoreTests/Support`), nie gegen echte Server.
 - Logging per `os.Logger(subsystem: "dev.hauss.lotse", …)`, kein `print`.
-- Signatur nur mit `LOTSE_SIGN_IDENTITY` (Standard `Lotse Dev`), nie ad hoc.
+- Signatur nur mit `LOTSE_SIGN_IDENTITY` (Standard `Lotse Dev`; eigene Identität in `local.mk`, gitignored, vom Makefile gelesen), nie ad hoc. Selbst signiert (ohne Team-ID) bindet der Schlüsselbund Secrets an den `cdhash`: nach jedem Build eine Passwortabfrage je Secret; ein „Apple Development“-Zertifikat hat eine Team-ID und vermeidet das.
 - Rechte hängen an Bundle-ID, Signatur und Pfad (`build/Lotse.app`) — nichts davon ändern.
 - Signatur `Lotse Dev` (selbst signiert): Rechte überleben Neu-Build — geprüft am 2026-12-16 (alter `make selftest` nach Neu-Signatur 20/20)
 - Selbsttest meldet „Bildschirmaufnahme fehlt“ trotz unveränderter Signatur: macOS hat das Recht zurückgenommen → in Datenschutz › Bildschirmaufnahme Lotse aus- und wieder einschalten.
