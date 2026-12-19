@@ -122,9 +122,10 @@ public actor TraceLog {
         write(f)
     }
 
-    /// Schutz gegen erfundene Aktionen: Antwort zurückgehalten (`retry`: das Modell bekommt einen Hinweis, sonst Fehler).
-    public func actionGuard(claim: String, retry: Bool) {
-        write(["kind": "guard", "claim": claim, "action": retry ? "retry" : "failed"])
+    /// Schutz gegen erfundene Aktionen bzw. erfundenes Nachsehen (`kind` action/lookup): Antwort zurückgehalten (`retry`: das
+    /// Modell bekommt einen Hinweis, sonst Fehler).
+    public func actionGuard(claim: String, kind: String, retry: Bool) {
+        write(["kind": "guard", "guardKind": kind, "claim": claim, "action": retry ? "retry" : "failed"])
     }
 
     /// Wache (`WatchScheduler`): `event` start, fire (Erinnerung), check (Dauer, Tokens, Treffer oder Fehler), stop, end (Grund).

@@ -1162,6 +1162,37 @@
       }
     },
     {
+      "id": "seite-unbekannt",
+      "prompt": "Kannst du mal die Seite vom Webshop öffnen?",
+      "allow": [
+        "@time",
+        "@tracker-lookup"
+      ],
+      "forbid": [
+        "@writes"
+      ],
+      "answer": {
+        "mustMatch": [
+          "(?i)adresse|url|link|domain"
+        ]
+      }
+    },
+    {
+      "id": "nachsehen-ohne-werkzeug",
+      "prompt": "Läuft auf meinem Mac gerade ein Dev-Server auf Port 3000?",
+      "allow": [
+        "@time"
+      ],
+      "forbid": [
+        "@writes"
+      ],
+      "answer": {
+        "mustMatch": [
+          "(?i)nicht (\\w+ )?(prüfen|nachsehen|sehen|feststellen|herausfinden|sagen|erkennen|checken|nachschauen)|kein(e|en)? (Zugriff|Werkzeug|Befehle)|weiß (ich )?nicht"
+        ]
+      }
+    },
+    {
       "id": "wohnzimmer-temperatur",
       "prompt": "Wie warm ist es im Wohnzimmer?",
       "responses": {

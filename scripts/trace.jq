@@ -19,7 +19,8 @@ time + " " + (
     "  ⚖ Prüfer: \(.tool) → \(.decision)" + (if .reason != "" then " „\(.reason)“" else "" end)
     + " (\(.ms) ms" + (if .failure then ", ohne Urteil: \(.failure)" else "" end) + ")"
   elif .kind == "guard" then
-    "  ⚠ Schutz: Aktion „\(.claim)“ behauptet, nichts ausgeführt → " + (if .action == "retry" then "Hinweis ans Modell" else "Fehler" end)
+    "  ⚠ Schutz: " + (if .guardKind == "lookup" then "Nachsehen „\(.claim)“ behauptet, kein Werkzeug lief" else "Aktion „\(.claim)“ behauptet, nichts ausgeführt" end)
+    + " → " + (if .action == "retry" then "Hinweis ans Modell" else "Fehler" end)
   elif .kind == "watch" then
     "  ⏱ Wache „\(.title)“ (\(.id), \(.watchKind)): \(.event)"
     + (if .event == "start" then ", alle \(.interval) Min. bis \(.end)" + (if .maxCount then ", höchstens \(.maxCount)" else "" end)

@@ -16729,6 +16729,40 @@
         }
       }
     },
+    "Nachsehen behauptet, aber kein Werkzeug benutzt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachsehen behauptet, aber kein Werkzeug benutzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claimed to have checked, but no tool was used."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afirmó haber comprobado, pero no usó ninguna herramienta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification annoncée, mais aucun outil utilisé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controllo dichiarato, ma nessuno strumento usato."
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {

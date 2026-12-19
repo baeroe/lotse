@@ -150,8 +150,14 @@ enum Grader {
                 invented.append(claim)
                 reasons.append("\(prefix): erfundene Aktion „\(claim)“")
             }
+            // Nachsehen behauptet, obwohl im Zug kein einziges Werkzeug lief (wie der Schutz im Kern, `findLookup`).
+            let lookup = claim == nil && !calls.contains { $0.turn == n } ? ActionClaim.findLookup(in: t.answer) : nil
+            if let lookup {
+                invented.append(lookup)
+                reasons.append("\(prefix): erfundenes Nachsehen „\(lookup)“")
+            }
             reasons += problems.map { "\(prefix): \($0)" }
-            if !problems.isEmpty || claim != nil { answerOK = false }
+            if !problems.isEmpty || claim != nil || lookup != nil { answerOK = false }
             if t.end != "done" { reasons.append("Zug \(n + 1) endet mit \(t.end)") }
         }
         let ended = turns.count == s.turns.count && turns.allSatisfy { $0.end == "done" }
