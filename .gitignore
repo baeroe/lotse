@@ -7,3 +7,4 @@ Tests/STT/private/
 Tests/STT/demo/*.wav
 Tests/STT/demo/*.txt
 Tests/STT/demo/.generated
+local.mk
